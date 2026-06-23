@@ -63,7 +63,7 @@ jobs:
           # Read by sshpass via -e so the password never appears in the process
           # list or workflow logs.
           SSHPASS: ${{ secrets.DEV_SSH_PASSWORD }}
-          DEPLOY_PATH: ${{ vars.DEV_DEPLOY_PATH || '/var/www/admin' }}
+          DEPLOY_PATH: ${{ vars.DEV_DEPLOY_PATH || '/var/www/dev/admin' }}
         run: |
           # @angular/build emits the browser bundle under dist/<project>/browser
           sshpass -e rsync -avz --delete \
