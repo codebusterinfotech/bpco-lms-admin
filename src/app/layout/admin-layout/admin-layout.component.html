@@ -1,0 +1,60 @@
+<div class="admin-shell" [class.collapsed]="collapsed()">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <i class="pi pi-bolt brand-mark"></i>
+      <span class="brand-text">Elevity Hub</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      @for (group of navGroups; track group.label) {
+        <div class="nav-group">
+          <span class="nav-group-label">{{ group.label }}</span>
+          @for (item of group.items; track item.route) {
+            <a
+              class="nav-item"
+              [routerLink]="item.route"
+              routerLinkActive="active"
+              [routerLinkActiveOptions]="{ exact: item.route === '/' }"
+            >
+              <i [class]="item.icon"></i>
+              <span class="nav-item-label">{{ item.label }}</span>
+            </a>
+          }
+        </div>
+      }
+    </nav>
+  </aside>
+
+  <!-- Main column -->
+  <div class="main-column">
+    <header class="topbar">
+      <button class="icon-btn" type="button" (click)="toggleSidebar()" aria-label="Toggle sidebar">
+        <i class="pi pi-bars"></i>
+      </button>
+
+      <div class="search">
+        <i class="pi pi-search"></i>
+        <input type="text" placeholder="Search…" />
+      </div>
+
+      <div class="topbar-right">
+        <span class="tenant-pill">{{ subdomain }}</span>
+        <button class="icon-btn" type="button" aria-label="Notifications">
+          <i class="pi pi-bell"></i>
+        </button>
+        <div class="user-chip">
+          <span class="avatar">{{ userName().charAt(0) }}</span>
+          <span class="user-name">{{ userName() }}</span>
+          <button class="icon-btn" type="button" (click)="logout()" aria-label="Log out">
+            <i class="pi pi-sign-out"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

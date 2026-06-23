@@ -1,0 +1,17 @@
+// src/app/layout/auth-layout/auth-layout.component.ts
+import { Component } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
+
+/**
+ * Shared chrome for the admin auth screens (login / forgot / reset / forbidden):
+ * top brand bar, centered card, and a page footer. Each screen renders its own
+ * in-card header (login uses a large centered tenant header; forgot/reset use a
+ * compact tenant chip). Matches admin-ui-packet/mockups/admin-*-desktop.html.
+ */
+@Component({
+  selector: 'app-auth-layout',
+  imports: [RouterOutlet],
+  templateUrl: './auth-layout.component.html',
+  styleUrl: './auth-layout.component.scss',
+})
+export class AuthLayoutComponent {}

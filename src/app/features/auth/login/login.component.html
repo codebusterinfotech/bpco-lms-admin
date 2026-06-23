@@ -1,0 +1,65 @@
+<div class="tenant-header">
+  <div class="tenant-logo">{{ avatarLetter }}</div>
+  <h1 class="tenant-title">{{ subdomain | titlecase }}</h1>
+  <p class="tenant-subtitle">Sign in to continue</p>
+  <span class="admin-badge">Admin Console</span>
+</div>
+
+@if (errorMessage()) {
+  <div class="login-error" role="alert">
+    <i class="pi pi-exclamation-circle"></i>
+    <span>{{ errorMessage() }}</span>
+  </div>
+}
+
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <div class="form-group">
+    <label class="form-label" for="email">Email address</label>
+    <input
+      class="form-input"
+      [class.invalid]="emailInvalid()"
+      type="email"
+      id="email"
+      formControlName="email"
+      placeholder="you@company.com"
+      autocomplete="email"
+    />
+    @if (emailInvalid()) {
+      <span class="field-error">Enter a valid email address.</span>
+    }
+  </div>
+
+  <div class="form-group">
+    <label class="form-label" for="password">Password</label>
+    <div class="form-input-wrapper">
+      <input
+        class="form-input has-icon"
+        [type]="showPassword() ? 'text' : 'password'"
+        id="password"
+        formControlName="password"
+        placeholder="••••••••"
+        autocomplete="current-password"
+      />
+      <button
+        type="button"
+        class="password-toggle"
+        (click)="togglePassword()"
+        [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+      >
+        <i class="pi" [class.pi-eye]="!showPassword()" [class.pi-eye-slash]="showPassword()"></i>
+      </button>
+    </div>
+    <div class="form-meta">
+      <a routerLink="/forgot-password" class="link">Forgot password?</a>
+    </div>
+  </div>
+
+  <button type="submit" class="btn-primary" [disabled]="loading()">
+    {{ loading() ? 'Signing in…' : 'Sign in' }}
+  </button>
+</form>
+
+<div class="footer-link-wrapper">
+  Not an admin?
+  <a href="/login" class="link">Sign in as learner</a>
+</div>

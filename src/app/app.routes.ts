@@ -1,0 +1,126 @@
+import { Routes } from '@angular/router';
+import { AuthLayoutComponent } from './layout/auth-layout/auth-layout.component';
+import { AdminLayoutComponent } from './layout/admin-layout/admin-layout.component';
+import { adminRoleGuard } from './core/auth/role.guard';
+
+export const routes: Routes = [
+  // Protected admin surfaces — wrapped in AdminLayout, guarded by role.
+  // This block OWNS the empty root path: '/' resolves to the dashboard, the
+  // guard runs, and an unauthenticated user is redirected to /login.
+  {
+    path: '',
+    component: AdminLayoutComponent,
+    canActivate: [adminRoleGuard],
+    children: [
+      {
+        path: '',
+        title: 'Dashboard · Elevity Hub Admin',
+        loadComponent: () =>
+          import('./features/dashboard/dashboard.component').then(
+            (m) => m.DashboardComponent,
+          ),
+      },
+      {
+        path: 'users',
+        title: 'Users · Elevity Hub Admin',
+        loadComponent: () =>
+          import('./features/users/users.component').then(
+            (m) => m.UsersComponent,
+          ),
+      },
+      {
+        path: 'departments',
+        loadComponent: () =>
+          import('./features/departments/departments.component').then(
+            (m) => m.DepartmentsComponent,
+          ),
+      },
+      {
+        path: 'cohorts',
+        loadComponent: () =>
+          import('./features/cohorts/cohorts.component').then(
+            (m) => m.CohortsComponent,
+          ),
+      },
+      {
+        path: 'courses',
+        loadComponent: () =>
+          import('./features/courses/courses.component').then(
+            (m) => m.CoursesComponent,
+          ),
+      },
+      {
+        path: 'enrolments',
+        loadComponent: () =>
+          import('./features/enrolments/enrolments.component').then(
+            (m) => m.EnrolmentsComponent,
+          ),
+      },
+      {
+        path: 'notifications-settings',
+        loadComponent: () =>
+          import(
+            './features/notifications/notifications-settings.component'
+          ).then((m) => m.NotificationsSettingsComponent),
+      },
+      {
+        path: 'settings',
+        loadComponent: () =>
+          import('./features/settings/settings.component').then(
+            (m) => m.SettingsComponent,
+          ),
+      },
+      {
+        path: 'audit',
+        loadComponent: () =>
+          import('./features/audit/audit.component').then(
+            (m) => m.AuditComponent,
+          ),
+      },
+    ],
+  },
+
+  // Auth surfaces — centered card on slate, no role check. These are non-empty
+  // paths; the router reaches them by backtracking past the AdminLayout route
+  // (whose children don't match e.g. 'login').
+  {
+    path: '',
+    component: AuthLayoutComponent,
+    children: [
+      {
+        path: 'login',
+        title: 'Sign in · Elevity Hub Admin',
+        loadComponent: () =>
+          import('./features/auth/login/login.component').then(
+            (m) => m.LoginComponent,
+          ),
+      },
+      {
+        path: 'forgot-password',
+        title: 'Forgot password · Elevity Hub Admin',
+        loadComponent: () =>
+          import(
+            './features/auth/forgot-password/forgot-password.component'
+          ).then((m) => m.ForgotPasswordComponent),
+      },
+      {
+        path: 'reset-password',
+        title: 'Reset password · Elevity Hub Admin',
+        loadComponent: () =>
+          import('./features/auth/reset-password/reset-password.component').then(
+            (m) => m.ResetPasswordComponent,
+          ),
+      },
+      {
+        path: 'forbidden',
+        title: 'Access denied · Elevity Hub Admin',
+        loadComponent: () =>
+          import('./features/auth/forbidden/forbidden.component').then(
+            (m) => m.ForbiddenComponent,
+          ),
+      },
+    ],
+  },
+
+  { path: '**', redirectTo: '' },
+];

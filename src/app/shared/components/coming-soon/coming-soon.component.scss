@@ -1,0 +1,27 @@
+.page-header {
+  margin-bottom: var(--space-6);
+
+  h1 {
+    font-size: var(--text-3xl);
+    color: var(--color-text);
+  }
+
+  p {
+    margin-top: var(--space-2);
+    color: var(--color-text-muted);
+  }
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-16) var(--space-6);
+  color: var(--color-text-light);
+
+  i {
+    font-size: 2rem;
+    color: var(--color-accent);
+  }
+}
