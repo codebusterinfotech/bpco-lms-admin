@@ -1,6 +1,11 @@
 // src/app/layout/admin-layout/admin-layout.component.ts
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
 import { TenantContextService } from '../../core/tenant/tenant-context.service';
 import { AuthService } from '../../core/auth/auth.service';
 
@@ -27,6 +32,7 @@ interface NavGroup {
 export class AdminLayoutComponent {
   private tenantCtx = inject(TenantContextService);
   private auth = inject(AuthService);
+  private router = inject(Router);
 
   readonly collapsed = signal(false);
   readonly subdomain = this.tenantCtx.subdomain ?? 'workspace';
@@ -74,5 +80,6 @@ export class AdminLayoutComponent {
 
   async logout(): Promise<void> {
     await this.auth.logout();
+    await this.router.navigate(['/login']);
   }
 }

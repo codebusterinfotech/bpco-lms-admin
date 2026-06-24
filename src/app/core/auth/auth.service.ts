@@ -1,53 +1,162 @@
 // src/app/core/auth/auth.service.ts
-import { Injectable, inject, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import type { AdminCurrentUser } from './auth.models';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import type {
+  AdminCurrentUser,
+  LoginResponse,
+  MeResponse,
+  RefreshResponse,
+} from './auth.models';
+
+/** Thrown by login() when the authenticated user is not an admin (§10). */
+export interface AuthError {
+  code: string;
+  message: string;
+}
+
+const ADMIN_ROLES = ['tenant_admin', 'super_admin'];
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private http = inject(HttpClient);
+  private readonly base = environment.apiBaseUrl; // '/api/v1' (same-origin via proxy)
 
   private _currentUser = signal<AdminCurrentUser | null>(null);
+  private _me = signal<MeResponse | null>(null);
+
   readonly currentUser = this._currentUser.asReadonly();
+  /** Full /me profile (permissions, tenant brand, etc.) once loaded. */
+  readonly me = this._me.asReadonly();
+  readonly unreadNotificationCount = computed(
+    () => this._me()?.unreadNotificationCount ?? 0,
+  );
 
-  // Stubs — Module 1 (Auth & Sessions) wires these to the backend.
-  async login(_email: string, _password: string): Promise<void> {
-    throw new Error('Not yet implemented — wire in Module 1');
+  // ---- Login ---------------------------------------------------------------
+  /**
+   * Authenticate and store the session. Verifies the user is an admin (§10):
+   * a learner who logs in here is logged back out and an AuthError is thrown.
+   * Returns the redirect target ('/admin').
+   */
+  async login(email: string, password: string): Promise<LoginResponse> {
+    const res = await firstValueFrom(
+      this.http.post<LoginResponse>(
+        `${this.base}/auth/login`,
+        { email, password },
+        { headers: new HttpHeaders({ 'X-Client-Platform': 'web' }) },
+      ),
+    );
+
+    const isAdmin = res.user.roles.some((r) => ADMIN_ROLES.includes(r));
+    if (!isAdmin) {
+      await this.logout();
+      throw {
+        code: 'NOT_ADMIN',
+        message:
+          'This account does not have admin access. Please use the learner ' +
+          `login at https://${res.user.subdomain}.elevityhub.com/login`,
+      } as AuthError;
+    }
+
+    this._currentUser.set(res.user);
+    // Load the fuller profile (permissions, tenant brand) — best-effort.
+    void this.refreshUser();
+    return res;
   }
 
-  // Clears local auth state. Safe to call from the ErrorInterceptor on a 401.
+  // ---- Logout --------------------------------------------------------------
   async logout(): Promise<void> {
+    try {
+      await firstValueFrom(this.http.post(`${this.base}/auth/logout`, {}));
+    } catch {
+      // idempotent — ignore network / already-logged-out errors
+    }
+    this.clearSession();
+  }
+
+  /** Clear local auth state without a network call (used by the 401 interceptor). */
+  clearSession(): void {
     this._currentUser.set(null);
+    this._me.set(null);
   }
 
+  // ---- Session restore -----------------------------------------------------
+  /**
+   * App-boot session restore. Uses the refresh cookie to mint a fresh session
+   * (POST /auth/refresh is excluded from the 401 redirect), then loads /me.
+   * No valid session → leaves state null; route guards send the user to login.
+   */
+  async bootstrapSession(): Promise<void> {
+    const ok = await this.refresh();
+    if (ok) await this.refreshUser();
+  }
+
+  /** GET /me → populate full profile + compact user. Returns null on 401. */
   async refreshUser(): Promise<AdminCurrentUser | null> {
-    return null;
+    try {
+      const me = await firstValueFrom(
+        this.http.get<MeResponse>(`${this.base}/me`),
+      );
+      this._me.set(me);
+      const user = this.fromMe(me);
+      this._currentUser.set(user);
+      return user;
+    } catch {
+      return null;
+    }
   }
 
-  /**
-   * Request a password reset link. The backend endpoint always returns 200
-   * (anti-enumeration), so callers should show the success state regardless.
-   * Phase 0 stub — wired to POST /auth/forgot-password in Module 1.
-   */
-  async requestPasswordReset(_email: string): Promise<void> {
-    return;
+  /** POST /auth/refresh — rotate tokens. Returns true if a session was restored. */
+  async refresh(): Promise<boolean> {
+    try {
+      const res = await firstValueFrom(
+        this.http.post<RefreshResponse>(`${this.base}/auth/refresh`, {}),
+      );
+      this._currentUser.set(res.user);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
-  /**
-   * Complete a password reset with the token from the email link.
-   * On success the backend revokes all sessions and does NOT auto-login.
-   * Phase 0 stub — wired to POST /auth/reset-password in Module 1.
-   */
-  async resetPassword(_token: string, _newPassword: string): Promise<void> {
-    return;
+  // ---- Password reset ------------------------------------------------------
+  /** POST /auth/forgot-password — always resolves (anti-enumeration). */
+  async requestPasswordReset(email: string): Promise<void> {
+    await firstValueFrom(
+      this.http.post(`${this.base}/auth/forgot-password`, { email }),
+    );
   }
 
+  /** POST /auth/reset-password — throws ApiError on weak password / bad token. */
+  async resetPassword(token: string, newPassword: string): Promise<void> {
+    await firstValueFrom(
+      this.http.post(`${this.base}/auth/reset-password`, {
+        token,
+        newPassword,
+      }),
+    );
+  }
+
+  // ---- State helpers -------------------------------------------------------
   get isAuthenticated(): boolean {
     return this._currentUser() !== null;
   }
 
   get isAdminRole(): boolean {
     const roles = this._currentUser()?.roles ?? [];
-    return roles.includes('tenant_admin') || roles.includes('super_admin');
+    return roles.some((r) => ADMIN_ROLES.includes(r));
+  }
+
+  private fromMe(me: MeResponse): AdminCurrentUser {
+    return {
+      id: me.id,
+      email: me.email,
+      name: me.name,
+      avatarUrl: me.avatarUrl,
+      roles: me.roles,
+      tenantId: me.tenantId,
+      subdomain: me.tenant.subdomain,
+    };
   }
 }

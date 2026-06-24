@@ -6,6 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TitleCasePipe } from '@angular/common';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TenantContextService } from '../../../core/tenant/tenant-context.service';
+import { apiError } from '../../../core/api/api-error';
 
 /**
  * Admin reset-password screen (admin-reset-password-desktop.html). Reads the
@@ -36,6 +37,7 @@ export class ResetPasswordComponent {
   readonly showConfirm = signal(false);
   readonly submitting = signal(false);
   readonly done = signal(false);
+  readonly errorMessage = signal<string | null>(null);
 
   readonly form = this.fb.nonNullable.group({
     newPassword: ['', [Validators.required]],
@@ -87,11 +89,23 @@ export class ResetPasswordComponent {
       return;
     }
     this.submitting.set(true);
+    this.errorMessage.set(null);
     try {
       await this.auth.resetPassword(this.token, this.newPassword());
       this.done.set(true);
       // No auto-login by design — send the user to log in fresh.
       setTimeout(() => this.router.navigate(['/login']), 2000);
+    } catch (err) {
+      const e = apiError(err);
+      if (e.code === 'AUTH_RESET_TOKEN_INVALID') {
+        this.errorMessage.set(
+          'This reset link is invalid or expired. Request a new one.',
+        );
+      } else if (e.code === 'AUTH_PASSWORD_TOO_WEAK') {
+        this.errorMessage.set('Password does not meet the requirements.');
+      } else {
+        this.errorMessage.set(e.message || 'Could not reset your password.');
+      }
     } finally {
       this.submitting.set(false);
     }
