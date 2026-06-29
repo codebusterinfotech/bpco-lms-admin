@@ -1,0 +1,65 @@
+<div class="settings">
+  <div class="grid">
+    <div class="fg">
+      <label>Category</label>
+      <p-select styleClass="eh-select-full" [options]="categoryOptions()" [ngModel]="categoryId()"
+        (onChange)="categoryId.set($event.value)" optionLabel="label" optionValue="value"
+        placeholder="No category" [showClear]="true" appendTo="body" />
+    </div>
+    <div class="fg">
+      <label>Estimated duration (minutes)</label>
+      <input type="number" min="0" class="inp" [ngModel]="duration()" (ngModelChange)="duration.set($event)" />
+    </div>
+    <div class="fg">
+      <label>Slug @if (course.status !== 'draft') { <span class="lock">locked after publish</span> }</label>
+      <input type="text" class="inp" [disabled]="course.status !== 'draft'"
+        [ngModel]="slug()" (ngModelChange)="slug.set($event)" />
+    </div>
+    <div class="fg">
+      <label>Drip mode</label>
+      <p-select styleClass="eh-select-full" [options]="dripOptions" [ngModel]="dripMode()"
+        (onChange)="dripMode.set($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
+    </div>
+    <div class="fg">
+      <label>Default due date (days after enrolment)</label>
+      <input type="number" min="0" class="inp" [ngModel]="dueDays()" (ngModelChange)="dueDays.set($event)" />
+    </div>
+    <div class="fg">
+      <label>Validity period (days, blank = no expiry)</label>
+      <input type="number" min="1" class="inp" [ngModel]="validityDays()" (ngModelChange)="validityDays.set($event)" />
+    </div>
+    <div class="fg">
+      <label>Re-enrolment policy</label>
+      <p-select styleClass="eh-select-full" [options]="reEnrolOptions" [ngModel]="reEnrol()"
+        (onChange)="reEnrol.set($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
+    </div>
+    <div class="fg">
+      <label>Certificate trigger</label>
+      <p-select styleClass="eh-select-full" [options]="certOptions" [ngModel]="certTrigger()"
+        (onChange)="certTrigger.set($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
+    </div>
+  </div>
+
+  <div class="owner-row">
+    <div>
+      <div class="owner-label">Owner</div>
+      <div class="owner-name">{{ course.owner?.name ?? '—' }}</div>
+    </div>
+    <div class="reassign">
+      <p-select styleClass="eh-select" [options]="userOptions()" [(ngModel)]="reassignTo"
+        optionLabel="label" optionValue="value" placeholder="Reassign owner…"
+        [filter]="true" filterPlaceholder="Search users…" appendTo="body" />
+      <button class="btn btn-secondary" type="button" [disabled]="!reassignTo || savingOwner()" (click)="reassign()">
+        {{ savingOwner() ? 'Saving…' : 'Reassign' }}
+      </button>
+    </div>
+  </div>
+
+  @if (error()) { <div class="err">{{ error() }}</div> }
+  <div class="footer">
+    <button class="btn btn-primary" type="button" [disabled]="saving()" (click)="save()">
+      {{ saving() ? 'Saving…' : 'Save settings' }}
+    </button>
+    @if (savedAt()) { <span class="saved">Saved</span> }
+  </div>
+</div>

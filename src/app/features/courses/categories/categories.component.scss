@@ -1,0 +1,24 @@
+/* Category-specific styles (shared base in courses-shared.scss). */
+.breadcrumb-sep { color: var(--color-text-light); }
+.breadcrumb-item[routerLink] { cursor: pointer; &:hover { color: var(--color-primary); } }
+
+.cat-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+}
+.cat-name { font-weight: var(--weight-medium); color: var(--color-text); }
+.cat-desc { color: var(--color-text-muted); font-size: 0.8125rem; }
+.cat-desc--empty { color: var(--color-text-light); font-style: italic; }
+.form-color {
+  width: 64px;
+  height: 36px;
+  padding: 2px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  cursor: pointer;
+}

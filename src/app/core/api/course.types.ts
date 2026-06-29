@@ -1,0 +1,233 @@
+// src/app/core/api/course.types.ts
+// Shapes mirror the Module 3 backend DTOs (backend-packet/api-spec.md).
+// Course payloads are snake_case to match that API exactly.
+
+export type CourseStatus = 'draft' | 'published' | 'archived';
+
+export interface AuthorRef {
+  id: string;
+  name: string;
+  email: string;
+  avatar_url: string | null;
+}
+
+export interface CategoryRef {
+  id: string;
+  name: string;
+}
+
+/** Cursor-paginated envelope used by Module 3 list endpoints. */
+export interface CursorPage<T> {
+  items: T[];
+  page: { next_cursor: string | null; has_more: boolean };
+}
+
+export interface CourseListItem {
+  id: string;
+  title: string;
+  slug: string;
+  cover_image_url: string | null;
+  short_description: string;
+  status: CourseStatus;
+  category: CategoryRef | null;
+  owner: AuthorRef | null;
+  collaborator_count: number;
+  module_count: number;
+  lesson_count: number;
+  enrolment_count: number;
+  storage_bytes: number;
+  published_at: string | null;
+  archived_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CourseDetail extends CourseListItem {
+  full_description: string | null;
+  estimated_duration_minutes: number | null;
+  default_due_date_offset_days: number | null;
+  validity_period_days: number | null;
+  re_enrolment_policy: string;
+  drip_mode: string;
+  completion_quiz_id: string | null;
+  certificate_trigger: string;
+  certificate_quiz_id: string | null;
+  collaborators: AuthorRef[];
+}
+
+export interface CategoryDto {
+  id: string;
+  name: string;
+  description: string | null;
+  color: string | null;
+  course_count: number;
+  created_at: string;
+}
+
+export interface CreateCoursePayload {
+  title: string;
+  short_description: string;
+  category_id?: string;
+}
+
+export interface CourseListQuery {
+  status?: CourseStatus | 'all';
+  category_id?: string;
+  owner_id?: string;
+  sort?: 'created_at_desc' | 'updated_at_desc' | 'title_asc';
+  limit?: number;
+  cursor?: string;
+}
+
+// ---- modules & lessons ----
+
+export type LessonContentType =
+  | 'video'
+  | 'pdf'
+  | 'audio'
+  | 'text'
+  | 'quiz'
+  | 'image_gallery'
+  | 'youtube'
+  | 'external_link';
+
+export type CompletionCriteria = 'mark_complete' | 'quiz_passed';
+
+export interface ModuleDto {
+  id: string;
+  course_id: string;
+  title: string;
+  description: string | null;
+  sort_order: number;
+  lesson_count: number;
+  storage_bytes: number;
+  unlock_offset_days: number | null;
+  unlock_absolute_at: string | null;
+  is_required: boolean;
+  completion_rule_override: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LessonDto {
+  id: string;
+  module_id: string;
+  course_id: string;
+  content_type: LessonContentType;
+  title: string;
+  description: string | null;
+  sort_order: number;
+  is_required: boolean;
+  estimated_duration_minutes: number | null;
+  completion_criteria: CompletionCriteria;
+  unlock_offset_days: number | null;
+  unlock_absolute_at: string | null;
+  storage_bytes: number;
+  content_complete: boolean;
+  content: unknown;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TextContent {
+  lesson_id: string;
+  content_html: string;
+  auto_complete_on_scroll: boolean;
+}
+
+export interface YoutubeContent {
+  lesson_id: string;
+  youtube_video_id: string;
+  youtube_url: string;
+  min_watch_percent: number | null;
+  embed_url: string;
+}
+
+export interface ExternalLinkContent {
+  lesson_id: string;
+  external_url: string;
+  button_label: string;
+  short_description: string | null;
+}
+
+// ---- collaborators ----
+
+export interface CollaboratorDto extends AuthorRef {
+  added_at?: string;
+  added_by?: AuthorRef | null;
+}
+
+export interface CollaboratorsResponse {
+  owner: AuthorRef | null;
+  collaborators: CollaboratorDto[];
+}
+
+// ---- publish / destructive ----
+
+export interface ValidationIssue {
+  code: string;
+  message: string;
+  details?: Record<string, unknown>;
+}
+
+export interface PublishReadiness {
+  ready: boolean;
+  blocking_issues: ValidationIssue[];
+  warnings: ValidationIssue[];
+}
+
+export interface DestructiveImpact {
+  affected_learners: number;
+  affected_enrolments: number;
+  affected_certificates: number;
+  warning_message: string;
+}
+
+// ---- update payloads ----
+
+export type UpdateCoursePayload = Partial<{
+  title: string;
+  short_description: string;
+  full_description: string;
+  category_id: string | null;
+  slug: string;
+  estimated_duration_minutes: number | null;
+  default_due_date_offset_days: number | null;
+  validity_period_days: number | null;
+  re_enrolment_policy: string;
+  drip_mode: string;
+  schedule_granularity: string | null;
+  schedule_date_mode: string | null;
+  completion_quiz_id: string | null;
+  certificate_trigger: string;
+  certificate_quiz_id: string | null;
+}>;
+
+export interface CreateCategoryPayload {
+  name: string;
+  description?: string | null;
+  color?: string | null;
+}
+
+// ---- preview tree (course builder reads the module/lesson tree from here;
+//      api-spec §10 GET /preview/courses/{id}) ----
+
+export interface PreviewLesson {
+  id: string;
+  content_type: LessonContentType;
+  title: string;
+  sort_order: number;
+  estimated_duration_minutes: number | null;
+}
+
+export interface PreviewModule {
+  id: string;
+  title: string;
+  sort_order: number;
+  lessons: PreviewLesson[];
+}
+
+export interface PreviewTree {
+  course: CourseDetail;
+  modules: PreviewModule[];
+}

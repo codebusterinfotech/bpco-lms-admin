@@ -1,0 +1,40 @@
+<div class="collab">
+  <h2 class="collab__title">Who can edit this course</h2>
+
+  <div class="add-row">
+    <p-select styleClass="eh-select" [options]="userOptions()" [(ngModel)]="selectedUser"
+      optionLabel="label" optionValue="value" placeholder="Add a collaborator…"
+      [filter]="true" filterPlaceholder="Search users…" appendTo="body" />
+    <button class="btn btn-primary" type="button" [disabled]="!selectedUser || adding()" (click)="add()">
+      {{ adding() ? 'Adding…' : 'Add' }}
+    </button>
+  </div>
+
+  @if (error()) { <div class="err">{{ error() }}</div> }
+
+  <div class="people">
+    @if (owner()) {
+      <div class="person">
+        <div class="avatar">{{ initials(owner()!.name) }}</div>
+        <div class="person__main">
+          <div class="person__name">{{ owner()!.name }}</div>
+          <div class="person__email">{{ owner()!.email }}</div>
+        </div>
+        <span class="role-pill role-pill--owner">Owner</span>
+      </div>
+    }
+    @for (c of collaborators(); track c.id) {
+      <div class="person">
+        <div class="avatar">{{ initials(c.name) }}</div>
+        <div class="person__main">
+          <div class="person__name">{{ c.name }}</div>
+          <div class="person__email">{{ c.email }}</div>
+        </div>
+        <span class="role-pill">Editor</span>
+        <button class="remove" type="button" (click)="remove(c)" aria-label="Remove">Remove</button>
+      </div>
+    } @empty {
+      @if (!loading()) { <div class="empty">No collaborators yet. The owner can always edit.</div> }
+    }
+  </div>
+</div>

@@ -1,0 +1,206 @@
+<div class="breadcrumb-row">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a class="breadcrumb-item" routerLink="/courses">Courses</a>
+    <span class="breadcrumb-sep">›</span>
+    <span class="breadcrumb-item breadcrumb-item--current">{{ course()?.title ?? 'Course' }}</span>
+  </nav>
+</div>
+
+@if (loading()) {
+  <div class="builder-loading">Loading course…</div>
+} @else if (course(); as c) {
+  <!-- Header -->
+  <div class="page-header builder-header">
+    <div class="builder-title">
+      <h1 class="page-title">{{ c.title }}</h1>
+      <span class="badge badge--{{ c.status }}">{{ c.status }}</span>
+    </div>
+    <div class="builder-actions">
+      <button class="btn btn-secondary" type="button" disabled title="Learner preview ships with Module 8">Preview</button>
+      @if (c.status === 'draft') {
+        <button class="btn btn-primary" type="button" (click)="openPublish()">Publish</button>
+      }
+    </div>
+  </div>
+
+  @if (error()) { <div class="builder-error">{{ error() }}</div> }
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab" [class.tab--active]="tab() === 'content'" (click)="setTab('content')">Content</button>
+    <button class="tab" [class.tab--active]="tab() === 'settings'" (click)="setTab('settings')">Settings</button>
+    <button class="tab" [class.tab--active]="tab() === 'collaborators'" (click)="setTab('collaborators')">Collaborators</button>
+  </div>
+
+  <!-- Content tab -->
+  @if (tab() === 'content') {
+    @if (treeNotice()) { <div class="tree-notice">{{ treeNotice() }}</div> }
+    <div class="content-grid">
+      <!-- Tree -->
+      <aside class="tree">
+        @for (m of modules(); track m.id) {
+          <div class="tree-module">
+            <div class="tree-module__head">
+              <span class="tree-module__title">{{ m.title }}</span>
+              <button class="icon-btn" type="button" (click)="confirmDeleteModule(m)" aria-label="Delete module">✕</button>
+            </div>
+            <div class="tree-lessons">
+              @for (l of m.lessons; track l.id) {
+                <div class="tree-lesson" [class.tree-lesson--active]="selectedLessonId() === l.id" (click)="selectLesson(l)">
+                  <span class="tree-lesson__type">{{ lessonTypeLabel(l.content_type) }}</span>
+                  <span class="tree-lesson__title">{{ l.title }}</span>
+                  <button class="icon-btn" type="button" (click)="confirmDeleteLesson(m.id, l); $event.stopPropagation()" aria-label="Delete lesson">✕</button>
+                </div>
+              } @empty {
+                <div class="tree-empty">No lessons yet</div>
+              }
+              <button class="tree-add" type="button" (click)="openAddLesson(m.id)">+ Add lesson</button>
+            </div>
+          </div>
+        } @empty {
+          <div class="tree-empty-state">No modules yet. Add your first module to start building.</div>
+        }
+        <button class="btn btn-secondary tree-add-module" type="button" (click)="openAddModule()">+ Add module</button>
+      </aside>
+
+      <!-- Editor pane -->
+      <section class="editor-pane">
+        @if (selectedLessonId(); as lid) {
+          <div class="editor-head">
+            <span class="badge badge--draft">{{ lessonTypeLabel(selectedType()!) }}</span>
+            <span class="editor-head__title">{{ selectedTitle() }}</span>
+          </div>
+          <app-lesson-editor [lessonId]="lid" [contentType]="selectedType()!" />
+        } @else {
+          <div class="editor-placeholder">Select a lesson to edit its content, or add one to a module.</div>
+        }
+      </section>
+    </div>
+  }
+
+  <!-- Settings tab -->
+  @if (tab() === 'settings') {
+    <div class="tab-panel">
+      <app-course-settings [course]="c" (saved)="onSettingsSaved()" />
+    </div>
+  }
+
+  <!-- Collaborators tab -->
+  @if (tab() === 'collaborators') {
+    <div class="tab-panel">
+      <app-course-collaborators [courseId]="c.id" />
+    </div>
+  }
+}
+
+<!-- ===== Add module modal ===== -->
+@if (moduleModalOpen()) {
+  <div class="modal-overlay" (click)="moduleModalOpen.set(false)">
+    <div class="modal modal--sm" (click)="$event.stopPropagation()">
+      <div class="modal__header"><div class="modal__title">New module</div></div>
+      <div class="modal__body">
+        <div class="form-group">
+          <label class="form-label">Module title <span class="req">*</span></label>
+          <input type="text" class="form-input" maxlength="255" placeholder="e.g., Introduction"
+            [ngModel]="fModuleTitle()" (ngModelChange)="fModuleTitle.set($event)" />
+        </div>
+      </div>
+      <div class="modal__footer">
+        <button class="btn btn-secondary" type="button" (click)="moduleModalOpen.set(false)">Cancel</button>
+        <button class="btn btn-primary" type="button" [disabled]="!fModuleTitle().trim() || saving()" (click)="saveModule()">
+          {{ saving() ? 'Adding…' : 'Add module' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ===== Add lesson modal ===== -->
+@if (lessonModalOpen()) {
+  <div class="modal-overlay" (click)="lessonModalOpen.set(false)">
+    <div class="modal modal--sm" (click)="$event.stopPropagation()">
+      <div class="modal__header"><div class="modal__title">New lesson</div></div>
+      <div class="modal__body">
+        <div class="form-group">
+          <label class="form-label">Lesson title <span class="req">*</span></label>
+          <input type="text" class="form-input" maxlength="255" placeholder="e.g., Welcome"
+            [ngModel]="fLessonTitle()" (ngModelChange)="fLessonTitle.set($event)" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Content type</label>
+          <p-select styleClass="eh-select-full" [options]="lessonTypeOptions" [ngModel]="fLessonType()"
+            (onChange)="fLessonType.set($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
+        </div>
+      </div>
+      <div class="modal__footer">
+        <button class="btn btn-secondary" type="button" (click)="lessonModalOpen.set(false)">Cancel</button>
+        <button class="btn btn-primary" type="button" [disabled]="!fLessonTitle().trim() || saving()" (click)="saveLesson()">
+          {{ saving() ? 'Adding…' : 'Add lesson' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ===== Destructive warn modal ===== -->
+@if (warnOpen()) {
+  <div class="modal-overlay" (click)="cancelWarn()">
+    <div class="modal modal--sm" (click)="$event.stopPropagation()">
+      <div class="modal__header"><div class="modal__title">Confirm delete</div></div>
+      <div class="modal__body">
+        <p class="warn-text">{{ warnMessage() }}</p>
+      </div>
+      <div class="modal__footer">
+        <button class="btn btn-secondary" type="button" (click)="cancelWarn()">Cancel</button>
+        <button class="btn btn-danger" type="button" [disabled]="saving()" (click)="doDelete()">
+          {{ saving() ? 'Deleting…' : 'Delete' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ===== Publish drawer ===== -->
+@if (publishOpen()) {
+  <div class="drawer-overlay" (click)="closePublish()">
+    <div class="drawer" (click)="$event.stopPropagation()">
+      <div class="drawer__header">
+        <div class="modal__title">Publish course</div>
+        <button class="modal__close" type="button" (click)="closePublish()" aria-label="Close">✕</button>
+      </div>
+      <div class="drawer__body">
+        @if (!readiness()) {
+          <div class="muted">Checking readiness…</div>
+        } @else {
+          @if (readiness()!.blocking_issues.length) {
+            <div class="ready-section">
+              <div class="ready-head ready-head--blocking">{{ readiness()!.blocking_issues.length }} issue(s) blocking publish</div>
+              @for (i of readiness()!.blocking_issues; track i.code) {
+                <div class="issue issue--blocking">{{ i.message }}</div>
+              }
+            </div>
+          } @else {
+            <div class="ready-section">
+              <div class="ready-head ready-head--ok">Ready to publish</div>
+            </div>
+          }
+          @if (readiness()!.warnings.length) {
+            <div class="ready-section">
+              <div class="ready-head ready-head--warn">Warnings</div>
+              @for (w of readiness()!.warnings; track w.code) {
+                <div class="issue issue--warn">{{ w.message }}</div>
+              }
+            </div>
+          }
+        }
+      </div>
+      <div class="drawer__footer">
+        <button class="btn btn-secondary" type="button" (click)="closePublish()">Cancel</button>
+        <button class="btn btn-primary" type="button"
+          [disabled]="!readiness() || !readiness()!.ready || publishing()" (click)="doPublish()">
+          {{ publishing() ? 'Publishing…' : 'Publish' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

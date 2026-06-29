@@ -1,0 +1,59 @@
+<div class="editor">
+  @if (loading()) {
+    <div class="editor__loading">Loading content…</div>
+  } @else {
+    @switch (contentType) {
+      @case ('text') {
+        <label class="editor__label">Lesson content</label>
+        <textarea class="editor__rich" rows="14" placeholder="Write the lesson… (rich text)"
+          [ngModel]="html()" (ngModelChange)="html.set($event)"></textarea>
+        <label class="editor__check">
+          <input type="checkbox" [ngModel]="autoComplete()" (ngModelChange)="autoComplete.set($event)" />
+          Mark complete when the learner scrolls to the end
+        </label>
+      }
+      @case ('youtube') {
+        <label class="editor__label">YouTube URL</label>
+        <input class="editor__input" type="url" placeholder="https://www.youtube.com/watch?v=…"
+          [ngModel]="youtubeUrl()" (ngModelChange)="youtubeUrl.set($event)" />
+        <label class="editor__label">Minimum watch %</label>
+        <input class="editor__input editor__input--sm" type="number" min="1" max="100" placeholder="90"
+          [ngModel]="minWatch()" (ngModelChange)="minWatch.set($event)" />
+        @if (youtubeVideoId()) {
+          <a class="editor__videolink" [href]="'https://www.youtube.com/watch?v=' + youtubeVideoId()" target="_blank" rel="noopener">
+            Preview on YouTube ↗
+          </a>
+        }
+      }
+      @case ('external_link') {
+        <label class="editor__label">Resource URL</label>
+        <input class="editor__input" type="url" placeholder="https://example.com/resource"
+          [ngModel]="extUrl()" (ngModelChange)="extUrl.set($event)" />
+        <label class="editor__label">Button label</label>
+        <input class="editor__input" type="text" maxlength="100" placeholder="Open Resource"
+          [ngModel]="buttonLabel()" (ngModelChange)="buttonLabel.set($event)" />
+        <label class="editor__label">Short description</label>
+        <textarea class="editor__rich" rows="3" placeholder="What will the learner find?"
+          [ngModel]="extDesc()" (ngModelChange)="extDesc.set($event)"></textarea>
+      }
+      @default {
+        <div class="editor__stub">
+          <div class="editor__stub-icon">⏳</div>
+          <div class="editor__stub-title">{{ stubTitle() }}</div>
+          <div class="editor__stub-text">{{ stubText() }}</div>
+        </div>
+      }
+    }
+
+    @if (error()) { <div class="editor__error">{{ error() }}</div> }
+
+    @if (isEditable()) {
+      <div class="editor__footer">
+        <button class="btn btn-primary" type="button" [disabled]="saving()" (click)="save()">
+          {{ saving() ? 'Saving…' : 'Save content' }}
+        </button>
+        @if (savedAt()) { <span class="editor__saved">Saved</span> }
+      </div>
+    }
+  }
+</div>

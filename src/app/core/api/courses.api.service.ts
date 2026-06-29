@@ -1,0 +1,118 @@
+// src/app/core/api/courses.api.service.ts
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import {
+  CategoryDto,
+  CollaboratorsResponse,
+  CourseDetail,
+  CourseListItem,
+  CourseListQuery,
+  CreateCoursePayload,
+  CursorPage,
+  DestructiveImpact,
+  PreviewTree,
+  PublishReadiness,
+  UpdateCoursePayload,
+} from './course.types';
+
+/**
+ * Module 3 course-authoring endpoints (admin). Routes live under /admin/courses
+ * and /admin/categories on the backend.
+ */
+@Injectable({ providedIn: 'root' })
+export class CoursesApiService {
+  private http = inject(HttpClient);
+  private readonly base = `${environment.apiBaseUrl}/admin/courses`;
+  private readonly categoriesBase = `${environment.apiBaseUrl}/admin/categories`;
+
+  list(query: CourseListQuery = {}): Promise<CursorPage<CourseListItem>> {
+    let params = new HttpParams();
+    if (query.status) params = params.set('status', query.status);
+    if (query.category_id) params = params.set('category_id', query.category_id);
+    if (query.owner_id) params = params.set('owner_id', query.owner_id);
+    if (query.sort) params = params.set('sort', query.sort);
+    if (query.limit != null) params = params.set('limit', String(query.limit));
+    if (query.cursor) params = params.set('cursor', query.cursor);
+    return firstValueFrom(
+      this.http.get<CursorPage<CourseListItem>>(this.base, { params }),
+    );
+  }
+
+  get(id: string): Promise<CourseDetail> {
+    return firstValueFrom(this.http.get<CourseDetail>(`${this.base}/${id}`));
+  }
+
+  /** Module/lesson tree for the builder (api-spec §10 GET /preview/courses/{id}). */
+  tree(id: string): Promise<PreviewTree> {
+    return firstValueFrom(
+      this.http.get<PreviewTree>(`${environment.apiBaseUrl}/preview/courses/${id}`),
+    );
+  }
+
+  create(payload: CreateCoursePayload): Promise<CourseDetail> {
+    return firstValueFrom(this.http.post<CourseDetail>(this.base, payload));
+  }
+
+  update(id: string, payload: UpdateCoursePayload): Promise<CourseDetail> {
+    return firstValueFrom(this.http.patch<CourseDetail>(`${this.base}/${id}`, payload));
+  }
+
+  archive(id: string, reason?: string): Promise<CourseDetail> {
+    return firstValueFrom(
+      this.http.post<CourseDetail>(`${this.base}/${id}/archive`, reason ? { reason } : {}),
+    );
+  }
+
+  publishReadiness(id: string): Promise<PublishReadiness> {
+    return firstValueFrom(
+      this.http.get<PublishReadiness>(`${this.base}/${id}/publish-readiness`),
+    );
+  }
+
+  publish(id: string): Promise<{ id: string; status: string; published_at: string; warnings: PublishReadiness['warnings'] }> {
+    return firstValueFrom(this.http.post<any>(`${this.base}/${id}/publish`, {}));
+  }
+
+  reassignOwner(id: string, ownerId: string): Promise<CourseDetail> {
+    return firstValueFrom(
+      this.http.patch<CourseDetail>(`${this.base}/${id}/owner`, { owner_id: ownerId }),
+    );
+  }
+
+  destructiveImpact(
+    id: string,
+    action: string,
+    targetId: string,
+  ): Promise<DestructiveImpact> {
+    return firstValueFrom(
+      this.http.post<DestructiveImpact>(`${this.base}/${id}/destructive-impact`, {
+        action,
+        target_id: targetId,
+      }),
+    );
+  }
+
+  // ---- collaborators ----
+  listCollaborators(id: string): Promise<CollaboratorsResponse> {
+    return firstValueFrom(
+      this.http.get<CollaboratorsResponse>(`${this.base}/${id}/collaborators`),
+    );
+  }
+  addCollaborator(id: string, userId: string): Promise<unknown> {
+    return firstValueFrom(
+      this.http.post(`${this.base}/${id}/collaborators`, { user_id: userId }),
+    );
+  }
+  removeCollaborator(id: string, userId: string): Promise<void> {
+    return firstValueFrom(
+      this.http.delete<void>(`${this.base}/${id}/collaborators/${userId}`),
+    );
+  }
+
+  // ---- categories ----
+  listCategories(): Promise<{ items: CategoryDto[] }> {
+    return firstValueFrom(this.http.get<{ items: CategoryDto[] }>(this.categoriesBase));
+  }
+}

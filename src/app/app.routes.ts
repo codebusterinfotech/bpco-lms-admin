@@ -85,8 +85,24 @@ export const routes: Routes = [
       {
         path: 'courses',
         loadComponent: () =>
-          import('./features/courses/courses.component').then(
+          import('./features/courses/list/courses.component').then(
             (m) => m.CoursesComponent,
+          ),
+      },
+      {
+        path: 'course-categories',
+        title: 'Course categories · Elevity Hub Admin',
+        loadComponent: () =>
+          import('./features/courses/categories/categories.component').then(
+            (m) => m.CategoriesComponent,
+          ),
+      },
+      {
+        path: 'courses/:id',
+        title: 'Course builder · Elevity Hub Admin',
+        loadComponent: () =>
+          import('./features/courses/builder/course-builder.component').then(
+            (m) => m.CourseBuilderComponent,
           ),
       },
       {

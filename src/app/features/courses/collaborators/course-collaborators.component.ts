@@ -1,0 +1,83 @@
+// src/app/features/courses/course-collaborators.component.ts
+import { Component, Input, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Select } from 'primeng/select';
+import { CoursesApiService } from '../../../core/api/courses.api.service';
+import { UsersApiService } from '../../../core/api/users.api.service';
+import { AuthorRef, CollaboratorDto } from '../../../core/api/course.types';
+import { apiError } from '../../../core/api/api-error';
+
+interface Opt { label: string; value: string; }
+
+/** Collaborators tab (Module 3, mockup 14-collaborators-tab). */
+@Component({
+  selector: 'app-course-collaborators',
+  imports: [FormsModule, Select],
+  templateUrl: './course-collaborators.component.html',
+  styleUrl: './course-collaborators.component.scss',
+})
+export class CourseCollaboratorsComponent implements OnInit {
+  @Input({ required: true }) courseId!: string;
+
+  private api = inject(CoursesApiService);
+  private usersApi = inject(UsersApiService);
+
+  readonly owner = signal<AuthorRef | null>(null);
+  readonly collaborators = signal<CollaboratorDto[]>([]);
+  readonly userOptions = signal<Opt[]>([]);
+  readonly loading = signal(true);
+  readonly adding = signal(false);
+  readonly error = signal<string | null>(null);
+  selectedUser: string | null = null;
+
+  async ngOnInit(): Promise<void> {
+    await this.reload();
+    try {
+      const users = await this.usersApi.list({ pageSize: 100, status: 'active' });
+      this.userOptions.set(users.items.map((u) => ({ label: `${u.name} · ${u.email}`, value: u.id })));
+    } catch { /* non-fatal */ }
+  }
+
+  private async reload(): Promise<void> {
+    this.loading.set(true);
+    try {
+      const res = await this.api.listCollaborators(this.courseId);
+      this.owner.set(res.owner);
+      this.collaborators.set(res.collaborators ?? []);
+      this.error.set(null);
+    } catch {
+      this.error.set('Could not load collaborators.');
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  async add(): Promise<void> {
+    if (!this.selectedUser) return;
+    this.adding.set(true);
+    this.error.set(null);
+    try {
+      await this.api.addCollaborator(this.courseId, this.selectedUser);
+      this.selectedUser = null;
+      await this.reload();
+    } catch (err) {
+      this.error.set(apiError(err).message ?? 'Could not add collaborator.');
+    } finally {
+      this.adding.set(false);
+    }
+  }
+
+  async remove(c: CollaboratorDto): Promise<void> {
+    this.error.set(null);
+    try {
+      await this.api.removeCollaborator(this.courseId, c.id);
+      await this.reload();
+    } catch (err) {
+      this.error.set(apiError(err).message ?? 'Could not remove collaborator.');
+    }
+  }
+
+  initials(name: string): string {
+    return name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase();
+  }
+}
