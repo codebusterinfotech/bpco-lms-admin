@@ -2,7 +2,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { MultiSelect } from 'primeng/multiselect';
 import {
   CohortDto,
   CohortMemberDto,
@@ -12,9 +11,16 @@ import { UsersApiService } from '../../core/api/users.api.service';
 import { DepartmentsApiService } from '../../core/api/departments.api.service';
 import { apiError } from '../../core/api/api-error';
 
-interface Option {
-  label: string;
-  value: string;
+interface PickUser {
+  id: string;
+  name: string;
+  email: string;
+  dept: string | null;
+}
+interface PickDept {
+  id: string;
+  name: string;
+  count: number;
 }
 
 const ROLE_LABEL: Record<string, string> = {
@@ -24,13 +30,12 @@ const ROLE_LABEL: Record<string, string> = {
 };
 
 /**
- * Manage cohort members (Module 2). Matches admin-ui-packet/mockups/cohort-members-desktop.html.
- * Lists members (GET /cohorts/:id/members), adds by user and/or department
- * (POST /cohorts/:id/members), removes (DELETE .../members/:userId).
+ * Manage cohort members (Module 2). Matches admin-ui-packet/mockups/cohort-members-desktop.html
+ * including the two-pane "Add members" modal (Users/Departments picker + staging).
  */
 @Component({
   selector: 'app-cohort-members',
-  imports: [FormsModule, RouterLink, MultiSelect],
+  imports: [FormsModule, RouterLink],
   templateUrl: './cohort-members.component.html',
   styleUrl: './cohort-members.component.scss',
 })
@@ -55,26 +60,49 @@ export class CohortMembersComponent implements OnInit {
     return this.members().filter((m) => m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q));
   });
 
-  // Add panel
-  readonly showAdd = signal(false);
-  readonly userOptions = signal<Option[]>([]);
-  readonly deptOptions = signal<Option[]>([]);
-  readonly pickedUsers = signal<string[]>([]);
-  readonly pickedDepts = signal<string[]>([]);
+  // ---- Add-members modal ----
+  readonly modalOpen = signal(false);
+  readonly tab = signal<'users' | 'departments'>('users');
+  readonly pickerSearch = signal('');
+  readonly allUsers = signal<PickUser[]>([]);
+  readonly allDepts = signal<PickDept[]>([]);
+  readonly stagedUserIds = signal<string[]>([]);
+  readonly stagedDeptIds = signal<string[]>([]);
   readonly adding = signal(false);
-  readonly addResult = signal<string | null>(null);
-  readonly canAdd = computed(() => (this.pickedUsers().length > 0 || this.pickedDepts().length > 0) && !this.adding());
+  readonly addError = signal<string | null>(null);
+
+  readonly memberIds = computed(() => new Set(this.members().map((m) => m.id)));
+
+  readonly pickedUsers = computed(() => {
+    const q = this.pickerSearch().trim().toLowerCase();
+    return this.allUsers().filter((u) => !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q));
+  });
+  readonly pickedDepts = computed(() => {
+    const q = this.pickerSearch().trim().toLowerCase();
+    return this.allDepts().filter((d) => !q || d.name.toLowerCase().includes(q));
+  });
+
+  readonly stagedUserChips = computed(() =>
+    this.stagedUserIds()
+      .map((id) => this.allUsers().find((u) => u.id === id))
+      .filter((u): u is PickUser => !!u),
+  );
+  readonly stagedDeptChips = computed(() =>
+    this.stagedDeptIds()
+      .map((id) => this.allDepts().find((d) => d.id === id))
+      .filter((d): d is PickDept => !!d),
+  );
+  readonly stagedCount = computed(() => this.stagedUserIds().length + this.stagedDeptIds().length);
 
   async ngOnInit(): Promise<void> {
     await this.reload();
-    // Load pickers (best-effort).
     try {
       const [users, depts] = await Promise.all([
         this.usersApi.list({ pageSize: 100, status: 'active,locked,pending_invite' }),
         this.deptApi.list(),
       ]);
-      this.userOptions.set(users.items.map((u) => ({ label: `${u.name} · ${u.email}`, value: u.id })));
-      this.deptOptions.set(depts.items.map((d) => ({ label: d.name, value: d.id })));
+      this.allUsers.set(users.items.map((u) => ({ id: u.id, name: u.name, email: u.email, dept: u.department?.name ?? null })));
+      this.allDepts.set(depts.items.map((d) => ({ id: d.id, name: d.name, count: d.userCount })));
     } catch {
       /* non-fatal */
     }
@@ -98,29 +126,43 @@ export class CohortMembersComponent implements OnInit {
     return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
-  toggleAdd(): void {
-    this.showAdd.update((v) => !v);
-    this.addResult.set(null);
+  // ---- modal interactions ----
+  openModal(): void {
+    this.stagedUserIds.set([]);
+    this.stagedDeptIds.set([]);
+    this.pickerSearch.set('');
+    this.tab.set('users');
+    this.addError.set(null);
+    this.modalOpen.set(true);
   }
+  closeModal(): void { this.modalOpen.set(false); }
 
-  async add(): Promise<void> {
-    if (!this.canAdd()) return;
+  isStagedUser(id: string): boolean { return this.stagedUserIds().includes(id); }
+  isStagedDept(id: string): boolean { return this.stagedDeptIds().includes(id); }
+
+  toggleUser(u: PickUser): void {
+    if (this.memberIds().has(u.id)) return; // already a member
+    this.stagedUserIds.update((ids) => (ids.includes(u.id) ? ids.filter((x) => x !== u.id) : [...ids, u.id]));
+  }
+  toggleDept(d: PickDept): void {
+    this.stagedDeptIds.update((ids) => (ids.includes(d.id) ? ids.filter((x) => x !== d.id) : [...ids, d.id]));
+  }
+  removeStagedUser(id: string): void { this.stagedUserIds.update((ids) => ids.filter((x) => x !== id)); }
+  removeStagedDept(id: string): void { this.stagedDeptIds.update((ids) => ids.filter((x) => x !== id)); }
+
+  async confirmAdd(): Promise<void> {
+    if (this.stagedCount() === 0 || this.adding()) return;
     this.adding.set(true);
-    this.addResult.set(null);
+    this.addError.set(null);
     try {
-      const res = await this.api.addMembers(this.cohortId, {
-        userIds: this.pickedUsers().length ? this.pickedUsers() : undefined,
-        departmentIds: this.pickedDepts().length ? this.pickedDepts() : undefined,
+      await this.api.addMembers(this.cohortId, {
+        userIds: this.stagedUserIds().length ? this.stagedUserIds() : undefined,
+        departmentIds: this.stagedDeptIds().length ? this.stagedDeptIds() : undefined,
       });
-      const parts = [`${res.added} added`];
-      if (res.alreadyMembers) parts.push(`${res.alreadyMembers} already members`);
-      if (res.skippedDeactivated) parts.push(`${res.skippedDeactivated} skipped (deactivated)`);
-      this.addResult.set(parts.join(' · '));
-      this.pickedUsers.set([]);
-      this.pickedDepts.set([]);
+      this.modalOpen.set(false);
       await this.reload();
     } catch (err) {
-      this.addResult.set(apiError(err).message ?? 'Could not add members.');
+      this.addError.set(apiError(err).message ?? 'Could not add members.');
     } finally {
       this.adding.set(false);
     }

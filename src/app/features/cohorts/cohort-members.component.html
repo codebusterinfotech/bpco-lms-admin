@@ -16,34 +16,11 @@
     }
   </div>
   @if (cohort()?.status === 'active') {
-    <button class="btn btn-primary" type="button" (click)="toggleAdd()">
+    <button class="btn btn-primary" type="button" (click)="openModal()">
       <span class="icon-plus">+</span> Add members
     </button>
   }
 </div>
-
-@if (showAdd()) {
-  <div class="add-panel">
-    <div class="add-panel__title">Add members</div>
-    <div class="add-panel__row">
-      <div class="add-field">
-        <label>By user</label>
-        <p-multiSelect styleClass="eh-ms" [options]="userOptions()" [ngModel]="pickedUsers()"
-          (ngModelChange)="pickedUsers.set($event)" optionLabel="label" optionValue="value"
-          [filter]="true" placeholder="Search users…" appendTo="body" display="chip" />
-      </div>
-      <div class="add-field">
-        <label>By department</label>
-        <p-multiSelect styleClass="eh-ms" [options]="deptOptions()" [ngModel]="pickedDepts()"
-          (ngModelChange)="pickedDepts.set($event)" optionLabel="label" optionValue="value"
-          [filter]="deptOptions().length > 5" placeholder="Select departments…" appendTo="body" display="chip" />
-      </div>
-      <button class="btn btn-primary add-btn" type="button" [disabled]="!canAdd()" (click)="add()">Add</button>
-    </div>
-    @if (addResult()) { <div class="add-result">{{ addResult() }}</div> }
-    <p class="add-hint">Department adds are a snapshot — current members at the moment of adding. Deactivated users are skipped.</p>
-  </div>
-}
 
 <div class="filter-bar">
   <div class="search-input">
@@ -100,3 +77,124 @@
     </tbody>
   </table>
 </div>
+
+<!-- ============ Add members modal ============ -->
+@if (modalOpen()) {
+  <div class="modal-overlay" (click)="closeModal()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal__header">
+        <div class="modal__title-block">
+          <div class="modal__title">Add members to {{ cohort()?.name }}</div>
+          <div class="modal__subtitle">Pick individual users or add everyone from a department.</div>
+        </div>
+        <button class="modal__close" type="button" aria-label="Close" (click)="closeModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="modal__body">
+        <!-- LEFT: picker -->
+        <div class="picker-pane">
+          <div class="source-tabs">
+            <button class="source-tab" type="button" [class.source-tab--active]="tab() === 'users'" (click)="tab.set('users')">
+              Users <span class="source-tab__count">{{ allUsers().length }}</span>
+            </button>
+            <button class="source-tab" type="button" [class.source-tab--active]="tab() === 'departments'" (click)="tab.set('departments')">
+              Departments <span class="source-tab__count">{{ allDepts().length }}</span>
+            </button>
+          </div>
+
+          <div class="picker-search">
+            <input type="text" [placeholder]="tab() === 'users' ? 'Search users by name or email' : 'Search departments'"
+              [value]="pickerSearch()" (input)="pickerSearch.set($any($event.target).value)" />
+          </div>
+
+          <div class="picker-list">
+            @if (tab() === 'users') {
+              @for (u of pickedUsers(); track u.id) {
+                @let isMember = memberIds().has(u.id);
+                <div class="picker-list__item"
+                  [class.picker-list__item--selected]="isStagedUser(u.id)"
+                  [class.picker-list__item--member]="isMember"
+                  (click)="toggleUser(u)">
+                  <span class="picker-check"></span>
+                  <div>
+                    <div class="picker-list__primary">{{ u.name }}</div>
+                    <div class="picker-list__secondary">{{ u.email }}{{ u.dept ? ' · ' + u.dept : '' }}</div>
+                  </div>
+                  @if (isMember) { <span class="picker-list__already-tag">Member</span> }
+                </div>
+              } @empty {
+                <div class="picker-empty">No users found.</div>
+              }
+            } @else {
+              @for (d of pickedDepts(); track d.id) {
+                <div class="picker-list__item" [class.picker-list__item--selected]="isStagedDept(d.id)" (click)="toggleDept(d)">
+                  <span class="picker-check"></span>
+                  <div>
+                    <div class="picker-list__primary">{{ d.name }}</div>
+                    <div class="picker-list__secondary">{{ d.count }} member{{ d.count === 1 ? '' : 's' }}</div>
+                  </div>
+                </div>
+              } @empty {
+                <div class="picker-empty">No departments found.</div>
+              }
+            }
+          </div>
+        </div>
+
+        <!-- RIGHT: staging -->
+        <div class="staging-pane">
+          <div class="staging-header">
+            <span class="staging-title">Selected to add</span>
+            <span class="staging-count">{{ stagedCount() }}</span>
+          </div>
+
+          @if (stagedCount() === 0) {
+            <div class="staging-empty">Nothing selected yet. Pick users or departments on the left.</div>
+          } @else {
+            <div class="staging-chips">
+              @for (d of stagedDeptChips(); track d.id) {
+                <div class="staging-chip staging-chip--department">
+                  <svg class="staging-chip__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>
+                  <div style="flex:1">
+                    <div class="staging-chip__label">{{ d.name }}</div>
+                    <div class="staging-chip__sub">{{ d.count }} member{{ d.count === 1 ? '' : 's' }}</div>
+                  </div>
+                  <button class="staging-chip__remove" type="button" aria-label="Remove" (click)="removeStagedDept(d.id)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  </button>
+                </div>
+              }
+              @for (u of stagedUserChips(); track u.id) {
+                <div class="staging-chip">
+                  <svg class="staging-chip__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                  <div style="flex:1">
+                    <div class="staging-chip__label">{{ u.name }}</div>
+                    <div class="staging-chip__sub">{{ u.dept || u.email }}</div>
+                  </div>
+                  <button class="staging-chip__remove" type="button" aria-label="Remove" (click)="removeStagedUser(u.id)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  </button>
+                </div>
+              }
+            </div>
+          }
+
+          <div class="staging-note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            <span>Adding by department captures current members only. Future joiners are not automatically added.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal__footer">
+        @if (addError()) { <span class="modal__error">{{ addError() }}</span> }
+        <button class="btn btn-secondary" type="button" (click)="closeModal()">Cancel</button>
+        <button class="btn btn-primary" type="button" [disabled]="stagedCount() === 0 || adding()" (click)="confirmAdd()">
+          {{ adding() ? 'Adding…' : 'Add to cohort' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
