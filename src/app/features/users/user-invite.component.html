@@ -1,0 +1,133 @@
+<!-- Breadcrumb -->
+<div class="breadcrumb-row">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a class="breadcrumb-item" routerLink="/users">Users</a>
+    <span class="breadcrumb-separator">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+    </span>
+    <span class="breadcrumb-item breadcrumb-item--current">Invite user</span>
+  </nav>
+</div>
+
+<!-- Page header -->
+<div class="page-header">
+  <h1 class="page-title">Invite user</h1>
+</div>
+
+<!-- Form -->
+<form class="form-container" (ngSubmit)="submit()">
+  <!-- Required -->
+  <div class="form-section">
+    <div class="form-section__title">Required details</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Full name <span class="form-label__required">*</span></label>
+        <input type="text" class="form-input" placeholder="e.g., Aanya Sharma" [ngModel]="fullName()" (ngModelChange)="fullName.set($event)" name="fullName" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email <span class="form-label__required">*</span></label>
+        <input type="email" class="form-input" placeholder="name@company.com" [ngModel]="email()" (ngModelChange)="email.set($event)" name="email" />
+        <span class="form-help">Invite link will be sent to this address.</span>
+      </div>
+    </div>
+
+    <div class="form-row form-row--full">
+      <div class="form-group">
+        <label class="form-label">Roles <span class="form-label__required">*</span></label>
+        <div class="role-chips">
+          <button type="button" class="role-chip role-chip--locked" title="Every user is at least a Learner">
+            <span class="role-chip__check"></span>
+            Learner
+            <svg class="role-chip__lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </button>
+          <button type="button" class="role-chip" [class.role-chip--checked]="roleInstructor()" (click)="roleInstructor.set(!roleInstructor())">
+            <span class="role-chip__check"></span>
+            Instructor
+          </button>
+          <button type="button" class="role-chip" [class.role-chip--checked]="roleAdmin()" (click)="roleAdmin.set(!roleAdmin())">
+            <span class="role-chip__check"></span>
+            Tenant Admin
+          </button>
+        </div>
+        <span class="form-help">Select all that apply. Learner is included by default.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Optional -->
+  <div class="form-section">
+    <div class="form-section__title">Optional details</div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Department <span class="form-label__optional">optional</span></label>
+        <p-select
+          styleClass="eh-select eh-select--full"
+          [options]="deptOptions()"
+          [ngModel]="department()"
+          (onChange)="department.set($event.value)"
+          name="department"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Select department"
+          [filter]="deptOptions().length > 5"
+          [showClear]="true"
+          filterPlaceholder="Search departments…"
+          appendTo="body"
+        />
+        <button type="button" class="dept-create-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Create new department
+        </button>
+        @if (department()) {
+          <div class="checkbox-row">
+            <input type="checkbox" id="setAsHead" [ngModel]="setAsHead()" (ngModelChange)="setAsHead.set($event)" name="setAsHead" />
+            <label for="setAsHead">Set as department head</label>
+          </div>
+        }
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Designation <span class="form-label__optional">optional</span></label>
+        <input type="text" class="form-input" placeholder="e.g., Senior Engineer" [ngModel]="designation()" (ngModelChange)="designation.set($event)" name="designation" />
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Employee ID <span class="form-label__optional">optional</span></label>
+        <input type="text" class="form-input" placeholder="e.g., EMP-1024" [ngModel]="employeeId()" (ngModelChange)="employeeId.set($event)" name="employeeId" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Mobile number <span class="form-label__optional">optional</span></label>
+        <input type="tel" class="form-input" placeholder="e.g., +91 98765 43210" [ngModel]="mobile()" (ngModelChange)="mobile.set($event)" name="mobile" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Reporting structure (Phase 1.5 read-only) -->
+  <div class="form-section">
+    <div class="form-section__title">Reporting structure</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">
+          Reporting manager
+          <span class="tag-future">Phase 1.5</span>
+        </label>
+        <div class="form-readonly">
+          <span class="form-readonly__placeholder">Editing this field is coming soon</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="form-footer">
+    @if (error()) {
+      <span class="form-error">{{ error() }}</span>
+    }
+    <button type="button" class="btn btn-secondary" (click)="cancel()">Cancel</button>
+    <button type="submit" class="btn btn-primary" [disabled]="!canSubmit()">Send invite</button>
+  </div>
+</form>

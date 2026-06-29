@@ -11,7 +11,7 @@ import { AuthService } from '../../core/auth/auth.service';
 
 interface NavItem {
   label: string;
-  icon: string;
+  key: string; // selects the inline SVG icon (see template @switch)
   route: string;
 }
 interface NavGroup {
@@ -38,38 +38,39 @@ export class AdminLayoutComponent {
   readonly subdomain = this.tenantCtx.subdomain ?? 'workspace';
   readonly userName = computed(() => this.auth.currentUser()?.name ?? 'Admin');
 
+  /** Workspace chip in the topbar (tenant name + its initial). */
+  readonly workspaceName = computed(
+    () => this.auth.me()?.tenant.name ?? this.subdomain,
+  );
+  readonly workspaceInitial = computed(() =>
+    (this.workspaceName().charAt(0) || 'W').toUpperCase(),
+  );
+  /** User avatar initials (up to two). */
+  readonly userInitials = computed(() => {
+    const parts = this.userName().trim().split(/\s+/);
+    const initials = (parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '');
+    return (initials || 'A').toUpperCase();
+  });
+
+  // Mirrors admin-ui-packet/mockups/departments-list-desktop.html sidebar.
   readonly navGroups: NavGroup[] = [
     {
-      label: 'Overview',
-      items: [{ label: 'Dashboard', icon: 'pi pi-home', route: '/' }],
-    },
-    {
-      label: 'People',
+      label: 'Workspace',
       items: [
-        { label: 'Users', icon: 'pi pi-users', route: '/users' },
-        { label: 'Departments', icon: 'pi pi-sitemap', route: '/departments' },
-        { label: 'Cohorts', icon: 'pi pi-th-large', route: '/cohorts' },
+        { label: 'Dashboard', key: 'dashboard', route: '/' },
+        { label: 'Users', key: 'users', route: '/users' },
+        { label: 'Departments', key: 'departments', route: '/departments' },
+        { label: 'Cohorts', key: 'cohorts', route: '/cohorts' },
       ],
     },
     {
       label: 'Content',
-      items: [{ label: 'Courses', icon: 'pi pi-book', route: '/courses' }],
-    },
-    {
-      label: 'Enrolments',
-      items: [
-        { label: 'Enrolments', icon: 'pi pi-check-square', route: '/enrolments' },
-      ],
+      items: [{ label: 'Courses', key: 'courses', route: '/courses' }],
     },
     {
       label: 'Settings',
       items: [
-        {
-          label: 'Notifications',
-          icon: 'pi pi-bell',
-          route: '/notifications-settings',
-        },
-        { label: 'Settings', icon: 'pi pi-cog', route: '/settings' },
+        { label: 'Workspace settings', key: 'settings', route: '/settings' },
       ],
     },
   ];

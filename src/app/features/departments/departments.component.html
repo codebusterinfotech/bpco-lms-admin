@@ -1,1 +1,100 @@
-<app-coming-soon title="Departments" />
+<!-- Breadcrumb -->
+<div class="breadcrumb-row">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <span class="breadcrumb-item breadcrumb-item--current">Departments</span>
+  </nav>
+</div>
+
+<!-- Page header -->
+<div class="page-header">
+  <h1 class="page-title">Departments</h1>
+  <button class="btn btn-primary" type="button">
+    <span class="icon-plus">+</span>
+    New department
+  </button>
+</div>
+
+<!-- Filter bar -->
+<div class="filter-bar">
+  <div class="search-input">
+    <input
+      type="text"
+      placeholder="Search by name, code, or description"
+      [value]="search()"
+      (input)="onSearch($any($event.target).value)"
+    />
+  </div>
+</div>
+
+<!-- Table -->
+<div class="table-wrapper">
+  <table>
+    <thead>
+      <tr>
+        <th
+          class="sortable"
+          [class.sorted]="sortKey() === 'name'"
+          (click)="toggleSort('name')"
+        >
+          Name
+          <span class="sort-indicator">{{ sortKey() === 'name' ? (sortDir() === 'asc' ? '▲' : '▾') : '▲' }}</span>
+        </th>
+        <th>Description</th>
+        <th>Department head</th>
+        <th
+          class="sortable numeric"
+          [class.sorted]="sortKey() === 'users'"
+          (click)="toggleSort('users')"
+        >
+          Users
+          <span class="sort-indicator">{{ sortKey() === 'users' ? (sortDir() === 'asc' ? '▲' : '▾') : '▾' }}</span>
+        </th>
+        <th class="row-actions"></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (dept of rows(); track dept.id) {
+        <tr>
+          <td>
+            <span class="dept-name">{{ dept.name }}</span>
+            <span class="short-code-pill">{{ dept.shortCode }}</span>
+          </td>
+          <td>
+            @if (dept.description) {
+              <div class="dept-description">{{ dept.description }}</div>
+            } @else {
+              <div class="dept-description dept-description--empty">No description</div>
+            }
+          </td>
+          <td>
+            @if (dept.headName) {
+              <span class="dept-head">{{ dept.headName }}</span>
+            } @else {
+              <span class="dept-head dept-head--empty">No head</span>
+            }
+          </td>
+          <td class="numeric">
+            <span class="user-count" [class.user-count--zero]="dept.userCount === 0">
+              {{ dept.userCount }}
+            </span>
+          </td>
+          <td class="row-actions">
+            <button class="row-actions-btn" type="button" aria-label="Row actions">
+              <span class="icon-more">
+                <svg viewBox="0 0 16 16" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="8" cy="3" r="1.5" />
+                  <circle cx="8" cy="8" r="1.5" />
+                  <circle cx="8" cy="13" r="1.5" />
+                </svg>
+              </span>
+            </button>
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="5" class="empty-state">No departments match your search.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

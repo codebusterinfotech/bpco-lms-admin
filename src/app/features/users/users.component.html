@@ -1,1 +1,193 @@
-<app-coming-soon title="Users" subtitle="User management arrives in Module 4." />
+<!-- Breadcrumb -->
+<div class="breadcrumb-row">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <span class="breadcrumb-item breadcrumb-item--current">Users</span>
+  </nav>
+</div>
+
+<!-- Page header -->
+<div class="page-header">
+  <h1 class="page-title">Users</h1>
+  <a class="btn btn-primary" routerLink="/users/invite">
+    <span class="icon-plus">+</span>
+    Invite user
+  </a>
+</div>
+
+<!-- Filter bar -->
+<div class="filter-bar">
+  <div class="search-input">
+    <input
+      type="text"
+      placeholder="Search by name, email, designation, or employee ID"
+      [value]="search()"
+      (input)="onSearch($any($event.target).value)"
+    />
+    @if (search()) {
+      <button class="search-input__clear" type="button" aria-label="Clear search" (click)="clearSearch()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    }
+  </div>
+
+  <p-select
+    styleClass="eh-select"
+    [options]="roleOptions"
+    [ngModel]="roleFilter()"
+    (onChange)="setRole($event.value)"
+    optionLabel="label"
+    optionValue="value"
+    [filter]="roleOptions.length > 5"
+    appendTo="body"
+  />
+
+  <p-select
+    styleClass="eh-select"
+    [options]="deptOptions()"
+    [ngModel]="deptFilter()"
+    (onChange)="setDept($event.value)"
+    optionLabel="label"
+    optionValue="value"
+    [filter]="deptOptions().length > 5"
+    filterPlaceholder="Search departments…"
+    appendTo="body"
+  />
+
+  <button
+    class="filter-toggle"
+    type="button"
+    [class.filter-toggle--on]="showDeactivated()"
+    (click)="toggleDeactivated()"
+  >
+    <span class="filter-toggle__check" [class.checked]="showDeactivated()">
+      @if (showDeactivated()) {
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      }
+    </span>
+    Show deactivated
+  </button>
+
+  <div class="filter-divider"></div>
+  <button class="filter-clear" type="button" (click)="clearFilters()">Clear</button>
+</div>
+
+<!-- Table -->
+<div class="table-wrapper">
+  <table>
+    <thead>
+      <tr>
+        <th class="sortable" [class.sorted]="sortKey() === 'name'" (click)="toggleSort('name')">
+          Name <span class="sort-indicator">{{ sortKey() === 'name' ? (sortDir() === 'asc' ? '▲' : '▾') : '▲' }}</span>
+        </th>
+        <th class="sortable" [class.sorted]="sortKey() === 'status'" (click)="toggleSort('status')">Status</th>
+        <th>Roles</th>
+        <th>Department</th>
+        <th class="sortable" [class.sorted]="sortKey() === 'lastLogin'" (click)="toggleSort('lastLogin')">Last login</th>
+        <th class="row-actions"></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (u of rows(); track u.id) {
+        <tr>
+          <td>
+            <div class="user-cell">
+              <div class="user-name">{{ u.name }}</div>
+              <div class="user-email">{{ u.email }}</div>
+            </div>
+          </td>
+          <td>
+            <span class="badge" [class]="'badge--' + (u.status === 'pending_invite' ? 'pending' : u.status)">{{ u.status === 'pending_invite' ? 'Pending' : (u.status | titlecase) }}</span>
+            @if (u.inviteExpired) {
+              <span class="warn-icon" title="Invite expired. Resend to issue a new one.">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              </span>
+            }
+          </td>
+          <td>
+            <div class="role-pills">
+              @for (r of u.roles; track r) {
+                <span class="role-pill" [class]="'role-pill--' + r">{{ ROLE_LABEL[r] }}</span>
+              }
+            </div>
+          </td>
+          <td>
+            @if (u.department) {
+              <span class="dept-text">{{ u.department.name }}</span>
+            } @else {
+              <span class="dept-text dept-text--empty">No department</span>
+            }
+          </td>
+          <td>
+            <span class="last-login" [class.last-login--never]="!u.lastLoginAt">{{ lastLoginLabel(u) }}</span>
+          </td>
+          <td class="row-actions">
+            <button
+              class="btn-icon"
+              type="button"
+              aria-label="Row actions"
+              [class.row-actions__btn--open]="openMenuId() === u.id"
+              (click)="toggleMenu(u.id)"
+            >
+              <span class="icon-more">
+                <svg viewBox="0 0 16 16" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><circle cx="8" cy="3" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="8" cy="13" r="1.5"/></svg>
+              </span>
+            </button>
+
+            @if (openMenuId() === u.id) {
+              <div class="action-menu">
+                <a class="action-menu__item" [routerLink]="['/users', u.id, 'edit']">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                  Edit user
+                </a>
+                @if (u.status === 'pending_invite') {
+                  <button class="action-menu__item action-menu__item--highlighted" type="button" (click)="resendInvite(u)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                    Resend invite
+                  </button>
+                }
+                <div class="action-menu__divider"></div>
+                @if (u.status === 'deactivated') {
+                  <button class="action-menu__item action-menu__item--highlighted" type="button" (click)="reactivate(u)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    Reactivate
+                  </button>
+                } @else {
+                  <button class="action-menu__item action-menu__item--danger" type="button" (click)="deactivate(u)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+                    Deactivate
+                  </button>
+                }
+              </div>
+            }
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="6" class="empty-state">No users match your filters.</td></tr>
+      }
+    </tbody>
+  </table>
+
+  <!-- Pagination -->
+  <div class="pagination">
+    <div class="pagination__info">
+      <span>Showing {{ rangeStart() }}–{{ rangeEnd() }} of {{ total() }} users</span>
+      <p-select
+        styleClass="eh-pagesize"
+        [options]="pageSizeOptions"
+        [ngModel]="pageSize()"
+        (onChange)="setPageSize($event.value)"
+        optionLabel="label"
+        optionValue="value"
+        [filter]="pageSizeOptions.length > 5"
+        appendTo="body"
+      />
+    </div>
+    <div class="pagination__controls">
+      <button class="page-btn page-btn--arrow" type="button" [class.page-btn--disabled]="page() === 1" (click)="goTo(page() - 1)">‹</button>
+      @for (p of pageNumbers(); track p) {
+        <button class="page-btn" type="button" [class.page-btn--active]="p === page()" (click)="goTo(p)">{{ p }}</button>
+      }
+      <button class="page-btn page-btn--arrow" type="button" [class.page-btn--disabled]="page() === totalPages()" (click)="goTo(page() + 1)">›</button>
+    </div>
+  </div>
+</div>

@@ -8,6 +8,15 @@
   --color-accent: #3b82f6; /* electric blue (links, focus, interactive) */
   --color-accent-hover: #2563eb;
   --color-accent-soft: #dbeafe;
+  --color-brand-dot: #ea580c; /* Elevity orange — wordmark dot */
+
+  /* Sidebar (slate-900, darker than navy primary — matches Module-2 mockups) */
+  --color-sidebar: #0f172a; /* slate-900 */
+  --color-sidebar-text: #cbd5e1; /* slate-300 */
+  --color-sidebar-muted: #64748b; /* slate-500 — section labels */
+  --color-sidebar-hover: rgba(255, 255, 255, 0.05);
+  --color-sidebar-active: rgba(59, 130, 246, 0.15); /* electric-blue tint */
+  --color-workspace-icon: #4f46e5; /* indigo — topbar workspace chip */
 
   /* Surfaces */
   --color-bg: #f8fafc; /* slate-50 — overall app background */

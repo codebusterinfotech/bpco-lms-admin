@@ -29,6 +29,22 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'users/invite',
+        title: 'Invite user · Elevity Hub Admin',
+        loadComponent: () =>
+          import('./features/users/user-invite.component').then(
+            (m) => m.UserInviteComponent,
+          ),
+      },
+      {
+        path: 'users/:id/edit',
+        title: 'Edit user · Elevity Hub Admin',
+        loadComponent: () =>
+          import('./features/users/user-edit.component').then(
+            (m) => m.UserEditComponent,
+          ),
+      },
+      {
         path: 'departments',
         loadComponent: () =>
           import('./features/departments/departments.component').then(
