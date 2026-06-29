@@ -1,0 +1,102 @@
+<div class="breadcrumb-row">
+  <nav class="breadcrumb">
+    <a class="breadcrumb-item" routerLink="/cohorts">Cohorts</a>
+    <span class="breadcrumb-sep">›</span>
+    <span class="breadcrumb-item breadcrumb-item--current">Members</span>
+  </nav>
+</div>
+
+<div class="page-header">
+  <div class="page-title-block">
+    <h1 class="page-title">{{ cohort()?.name || 'Cohort' }}</h1>
+    @if (cohort()) {
+      <span class="badge" [class.badge--active]="cohort()!.status === 'active'" [class.badge--archived]="cohort()!.status === 'archived'">
+        {{ cohort()!.status === 'active' ? 'Active' : 'Archived' }}
+      </span>
+    }
+  </div>
+  @if (cohort()?.status === 'active') {
+    <button class="btn btn-primary" type="button" (click)="toggleAdd()">
+      <span class="icon-plus">+</span> Add members
+    </button>
+  }
+</div>
+
+@if (showAdd()) {
+  <div class="add-panel">
+    <div class="add-panel__title">Add members</div>
+    <div class="add-panel__row">
+      <div class="add-field">
+        <label>By user</label>
+        <p-multiSelect styleClass="eh-ms" [options]="userOptions()" [ngModel]="pickedUsers()"
+          (ngModelChange)="pickedUsers.set($event)" optionLabel="label" optionValue="value"
+          [filter]="true" placeholder="Search users…" appendTo="body" display="chip" />
+      </div>
+      <div class="add-field">
+        <label>By department</label>
+        <p-multiSelect styleClass="eh-ms" [options]="deptOptions()" [ngModel]="pickedDepts()"
+          (ngModelChange)="pickedDepts.set($event)" optionLabel="label" optionValue="value"
+          [filter]="deptOptions().length > 5" placeholder="Select departments…" appendTo="body" display="chip" />
+      </div>
+      <button class="btn btn-primary add-btn" type="button" [disabled]="!canAdd()" (click)="add()">Add</button>
+    </div>
+    @if (addResult()) { <div class="add-result">{{ addResult() }}</div> }
+    <p class="add-hint">Department adds are a snapshot — current members at the moment of adding. Deactivated users are skipped.</p>
+  </div>
+}
+
+<div class="filter-bar">
+  <div class="search-input">
+    <input type="text" placeholder="Search members by name or email"
+      [value]="search()" (input)="search.set($any($event.target).value)" />
+  </div>
+</div>
+
+<div class="table-wrapper">
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Department</th>
+        <th>Roles</th>
+        <th>Added on</th>
+        <th>Added by</th>
+        <th class="row-actions"></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (m of filtered(); track m.id) {
+        <tr>
+          <td>
+            <div class="user-cell">
+              <div class="user-name">{{ m.name }}</div>
+              <div class="user-email">{{ m.email }}</div>
+            </div>
+          </td>
+          <td>
+            @if (m.department) { <span class="dept-text">{{ m.department.name }}</span> }
+            @else { <span class="dept-text dept-text--empty">No department</span> }
+          </td>
+          <td>
+            <div class="role-pills">
+              @for (r of m.roles; track r) {
+                <span class="role-pill" [class]="'role-pill--' + r">{{ ROLE_LABEL[r] || r }}</span>
+              }
+            </div>
+          </td>
+          <td><span class="meta-text">{{ formatDate(m.addedAt) }}</span></td>
+          <td><span class="meta-text">{{ m.addedBy?.name || '—' }}</span></td>
+          <td class="row-actions">
+            @if (cohort()?.status === 'active') {
+              <button class="btn-icon btn-icon--danger" type="button" title="Remove from cohort" (click)="remove(m)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            }
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="6" class="empty-state">{{ loading() ? 'Loading…' : 'No members yet. Add some above.' }}</td></tr>
+      }
+    </tbody>
+  </table>
+</div>

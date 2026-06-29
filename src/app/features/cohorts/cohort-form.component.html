@@ -1,0 +1,65 @@
+<div class="breadcrumb-row">
+  <nav class="breadcrumb">
+    <a class="breadcrumb-item" routerLink="/cohorts">Cohorts</a>
+    <span class="breadcrumb-sep">›</span>
+    <span class="breadcrumb-item breadcrumb-item--current">{{ isEdit() ? 'Edit' : 'New cohort' }}</span>
+  </nav>
+</div>
+
+<div class="page-header">
+  <div class="page-title-block">
+    <h1 class="page-title">{{ isEdit() ? (name() || 'Cohort') : 'New cohort' }}</h1>
+    @if (isEdit()) {
+      <span class="badge" [class]="'badge--' + status()">{{ status() | titlecase }}</span>
+    }
+  </div>
+  @if (isEdit() && status() === 'active') {
+    <button class="btn btn-danger" type="button" (click)="archive()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+      Archive
+    </button>
+  }
+</div>
+
+<form class="form-container" (ngSubmit)="submit()">
+  <div class="form-section">
+    <div class="form-section__title">Cohort details</div>
+    <div class="form-group">
+      <label class="form-label">Name <span class="form-label__required">*</span></label>
+      <input type="text" class="form-input" maxlength="255" placeholder="e.g., Compliance Training 2026"
+        [ngModel]="name()" (ngModelChange)="name.set($event)" name="name" [disabled]="status() === 'archived'" />
+      <span class="form-help">Must be unique among active cohorts.</span>
+    </div>
+    <div class="form-group" style="margin-top:1rem">
+      <label class="form-label">Description <span class="form-label__optional">optional</span></label>
+      <textarea class="form-textarea" maxlength="500" placeholder="What is this cohort for? Who is included?"
+        [ngModel]="description()" (ngModelChange)="description.set($event)" name="description" [disabled]="status() === 'archived'"></textarea>
+      <div class="form-help form-help--row">
+        <span>A short description helps your team recognise this cohort later.</span>
+        <span class="form-help__counter">{{ descCount() }} / 500</span>
+      </div>
+    </div>
+  </div>
+
+  @if (isEdit()) {
+    <div class="form-section">
+      <div class="form-section__title">Cohort information</div>
+      <div class="metadata-grid">
+        <div class="metadata-item"><span class="metadata-label">Created by</span><span class="metadata-value">{{ meta().createdBy }}</span></div>
+        <div class="metadata-item"><span class="metadata-label">Created</span><span class="metadata-value">{{ meta().created }}</span></div>
+        <div class="metadata-item"><span class="metadata-label">Members</span><span class="metadata-value">{{ meta().members }}</span></div>
+        @if (meta().archived) {
+          <div class="metadata-item"><span class="metadata-label">Archived</span><span class="metadata-value">{{ meta().archived }}</span></div>
+        }
+      </div>
+    </div>
+  }
+
+  <div class="form-footer">
+    @if (error()) { <span class="form-error">{{ error() }}</span> }
+    <button type="button" class="btn btn-secondary" (click)="cancel()">Cancel</button>
+    @if (status() === 'active') {
+      <button type="submit" class="btn btn-primary" [disabled]="!canSubmit()">{{ isEdit() ? 'Save changes' : 'Create cohort' }}</button>
+    }
+  </div>
+</form>

@@ -59,6 +59,30 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'cohorts/new',
+        title: 'New cohort · Elevity Hub Admin',
+        loadComponent: () =>
+          import('./features/cohorts/cohort-form.component').then(
+            (m) => m.CohortFormComponent,
+          ),
+      },
+      {
+        path: 'cohorts/:id/edit',
+        title: 'Edit cohort · Elevity Hub Admin',
+        loadComponent: () =>
+          import('./features/cohorts/cohort-form.component').then(
+            (m) => m.CohortFormComponent,
+          ),
+      },
+      {
+        path: 'cohorts/:id/members',
+        title: 'Cohort members · Elevity Hub Admin',
+        loadComponent: () =>
+          import('./features/cohorts/cohort-members.component').then(
+            (m) => m.CohortMembersComponent,
+          ),
+      },
+      {
         path: 'courses',
         loadComponent: () =>
           import('./features/courses/courses.component').then(

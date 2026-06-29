@@ -1,0 +1,56 @@
+:host { display: block; }
+
+.breadcrumb-row { padding: 0.75rem 2rem 0; }
+.breadcrumb { display: flex; align-items: center; gap: 0.375rem; font-size: 0.8125rem; font-weight: var(--weight-medium); }
+.breadcrumb-item { color: var(--color-text-muted); text-decoration: none; &:hover { color: var(--color-primary); } &--current { color: var(--color-primary); } }
+.breadcrumb-sep { color: var(--color-border-strong); }
+
+.page-header { display: flex; justify-content: space-between; align-items: center; padding: 0.625rem 2rem 0.875rem; }
+.page-title-block { display: flex; align-items: center; gap: 0.75rem; }
+.page-title { font-size: 1.5rem; font-weight: var(--weight-semibold); letter-spacing: -0.01em; color: var(--color-text); }
+
+.badge {
+  display: inline-flex; align-items: center; padding: 0.125rem 0.625rem; border-radius: var(--radius-full);
+  font-size: 0.6875rem; font-weight: var(--weight-semibold); border: 1px solid;
+}
+.badge--active { background: #d1fae5; color: #047857; border-color: #a7f3d0; }
+.badge--archived { background: var(--color-surface-alt); color: #475569; border-color: var(--color-border-strong); }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.625rem 1rem; border-radius: var(--radius-md);
+  font-size: 0.875rem; font-weight: var(--weight-semibold); border: 1px solid transparent; cursor: pointer; transition: all var(--transition-fast);
+  svg { width: 14px; height: 14px; }
+}
+.btn-primary { background: var(--color-primary); color: #fff; border-color: var(--color-primary); &:hover { background: var(--color-primary-hover); } &:disabled { opacity: 0.5; cursor: not-allowed; } }
+.btn-secondary { background: var(--color-surface); color: var(--color-primary); border-color: var(--color-border-strong); &:hover { background: var(--color-bg); border-color: #94a3b8; } }
+.btn-danger { background: var(--color-surface); color: #b91c1c; border-color: #fecaca; &:hover { background: #fef2f2; border-color: #fca5a5; } }
+
+.form-container { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); margin: 0 2rem 2rem; max-width: 1100px; }
+.form-section { padding: 1.5rem 2rem; border-bottom: 1px solid var(--color-surface-alt); &:last-of-type { border-bottom: none; } }
+.form-section__title { font-size: 0.6875rem; font-weight: var(--weight-semibold); letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-muted); margin-bottom: 1rem; }
+.form-group { display: flex; flex-direction: column; gap: 0.375rem; }
+.form-label { font-size: 0.8125rem; font-weight: var(--weight-medium); color: #334155; display: flex; align-items: center; gap: 0.25rem; }
+.form-label__required { color: var(--color-danger); font-weight: var(--weight-semibold); }
+.form-label__optional { font-size: 0.6875rem; color: var(--color-text-light); font-weight: var(--weight-regular); margin-left: 0.25rem; }
+.form-input, .form-textarea {
+  padding: 0.5rem 0.75rem; border: 1px solid var(--color-border-strong); border-radius: var(--radius-md);
+  background: var(--color-surface); color: var(--color-text); font-size: 0.875rem; font-family: inherit;
+  transition: border-color 150ms, box-shadow 150ms;
+  &:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 3px rgba(59,130,246,.15); }
+  &::placeholder { color: var(--color-text-light); }
+  &:disabled { background: var(--color-bg); color: var(--color-text-muted); }
+}
+.form-textarea { min-height: 110px; line-height: 1.5; resize: vertical; }
+.form-help { font-size: 0.75rem; color: var(--color-text-muted); &--row { display: flex; justify-content: space-between; align-items: center; } }
+.form-help__counter { color: var(--color-text-light); font-variant-numeric: tabular-nums; }
+
+.metadata-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.875rem 2rem; }
+.metadata-item { display: flex; flex-direction: column; gap: 0.125rem; }
+.metadata-label { font-size: 0.75rem; color: var(--color-text-muted); font-weight: var(--weight-medium); }
+.metadata-value { font-size: 0.875rem; color: var(--color-text); font-weight: var(--weight-medium); }
+
+.form-footer {
+  display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; padding: 1.25rem 2rem;
+  background: #f9fafb; border-top: 1px solid var(--color-border); border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+.form-error { margin-right: auto; color: var(--color-danger); font-size: var(--text-sm); font-weight: var(--weight-medium); }
