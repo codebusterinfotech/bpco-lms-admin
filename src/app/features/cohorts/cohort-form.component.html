@@ -56,7 +56,6 @@
   }
 
   <div class="form-footer">
-    @if (error()) { <span class="form-error">{{ error() }}</span> }
     <button type="button" class="btn btn-secondary" (click)="cancel()">Cancel</button>
     @if (status() === 'active') {
       <button type="submit" class="btn btn-primary" [disabled]="!canSubmit()">{{ isEdit() ? 'Save changes' : 'Create cohort' }}</button>

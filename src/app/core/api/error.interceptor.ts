@@ -2,23 +2,63 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { catchError, throwError } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
+import { apiError } from './api-error';
+
+/** Short, human title per HTTP status for the toast summary. */
+function titleFor(status: number): string {
+  switch (status) {
+    case 400:
+      return 'Invalid request';
+    case 403:
+      return 'Not allowed';
+    case 404:
+      return 'Not found';
+    case 409:
+      return 'Conflict';
+    case 429:
+      return 'Too many requests';
+    case 0:
+      return 'Network error';
+    default:
+      return 'Something went wrong';
+  }
+}
 
 /**
- * On 401: clear local auth state and bounce to /login (rendered at /admin/login).
- * Auth endpoints (login/refresh/logout/forgot/reset) are skipped — they surface
- * their own errors to the calling component instead of redirecting.
+ * Centralised error handling:
+ *  - 401 on a non-auth endpoint → clear session, bounce to /login (+ a toast).
+ *  - any other error on a non-auth endpoint → toast the backend's message.
+ * Auth endpoints (login/refresh/logout/forgot/reset) are skipped — those screens
+ * render their own inline errors.
  */
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   const auth = inject(AuthService);
+  const toast = inject(MessageService);
+  const isAuthEndpoint = req.url.includes('/auth/');
 
   return next(req).pipe(
     catchError((err: HttpErrorResponse) => {
-      if (err.status === 401 && !req.url.includes('/auth/')) {
+      if (err.status === 401 && !isAuthEndpoint) {
         auth.clearSession();
         void router.navigate(['/login']);
+        toast.add({
+          severity: 'warn',
+          summary: 'Session expired',
+          detail: 'Please sign in again.',
+          life: 4000,
+        });
+      } else if (!isAuthEndpoint) {
+        const body = apiError(err);
+        toast.add({
+          severity: 'error',
+          summary: titleFor(err.status),
+          detail: body.message ?? 'Something went wrong. Please try again.',
+          life: 5000,
+        });
       }
       return throwError(() => err);
     }),

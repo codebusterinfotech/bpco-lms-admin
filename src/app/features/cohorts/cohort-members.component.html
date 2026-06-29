@@ -189,7 +189,6 @@
       </div>
 
       <div class="modal__footer">
-        @if (addError()) { <span class="modal__error">{{ addError() }}</span> }
         <button class="btn btn-secondary" type="button" (click)="closeModal()">Cancel</button>
         <button class="btn btn-primary" type="button" [disabled]="stagedCount() === 0 || adding()" (click)="confirmAdd()">
           {{ adding() ? 'Adding…' : 'Add to cohort' }}

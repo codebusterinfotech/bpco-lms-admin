@@ -11,6 +11,7 @@ import {
   withInterceptors,
 } from '@angular/common/http';
 import { providePrimeNG } from 'primeng/config';
+import { MessageService } from 'primeng/api';
 import Aura from '@primeuix/themes/aura';
 
 import { routes } from './app.routes';
@@ -30,6 +31,8 @@ export const appConfig: ApplicationConfig = {
       withFetch(),
       withInterceptors([tokenInterceptor, errorInterceptor]),
     ),
+    // Global toast bus (PrimeNG) — error.interceptor + components pop messages.
+    MessageService,
     // Restore the session (refresh cookie → /me) before the app renders.
     provideAppInitializer(() => inject(AuthService).bootstrapSession()),
     // PrimeNG 21 styled theming — Aura preset. darkModeSelector pinned to an

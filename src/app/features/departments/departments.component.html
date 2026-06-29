@@ -154,7 +154,6 @@
       </form>
 
       <div class="modal__footer">
-        @if (modalError()) { <span class="modal__error">{{ modalError() }}</span> }
         <button class="btn btn-secondary" type="button" (click)="closeModal()">Cancel</button>
         <button class="btn btn-primary" type="button" [disabled]="!canSave()" (click)="save()">
           {{ saving() ? 'Saving…' : (isEdit() ? 'Save changes' : 'Create department') }}

@@ -155,9 +155,6 @@
 
   <!-- Footer -->
   <div class="form-footer">
-    @if (error()) {
-      <span class="form-error">{{ error() }}</span>
-    }
     <button type="button" class="btn btn-secondary" (click)="cancel()">Cancel</button>
     <button type="submit" class="btn btn-primary" [disabled]="!canSubmit()">Save changes</button>
   </div>
