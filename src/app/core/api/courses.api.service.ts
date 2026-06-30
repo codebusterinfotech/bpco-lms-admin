@@ -44,11 +44,9 @@ export class CoursesApiService {
     return firstValueFrom(this.http.get<CourseDetail>(`${this.base}/${id}`));
   }
 
-  /** Module/lesson tree for the builder (api-spec §10 GET /preview/courses/{id}). */
+  /** Module/lesson tree for the builder (GET /admin/courses/{id}/tree). */
   tree(id: string): Promise<PreviewTree> {
-    return firstValueFrom(
-      this.http.get<PreviewTree>(`${environment.apiBaseUrl}/preview/courses/${id}`),
-    );
+    return firstValueFrom(this.http.get<PreviewTree>(`${this.base}/${id}/tree`));
   }
 
   create(payload: CreateCoursePayload): Promise<CourseDetail> {

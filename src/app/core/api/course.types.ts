@@ -150,6 +150,118 @@ export interface ExternalLinkContent {
   short_description: string | null;
 }
 
+export interface VideoContent {
+  lesson_id: string;
+  video_provider: string;
+  video_url: string;
+  file_size_bytes: number;
+  duration_seconds: number | null;
+  processing_status: string;
+  min_watch_percent: number;
+}
+
+export interface AudioContent {
+  lesson_id: string;
+  audio_url: string;
+  file_name: string;
+  file_size_bytes: number;
+  file_format: string;
+  duration_seconds: number | null;
+  min_listen_percent: number;
+}
+
+export interface PdfContent {
+  lesson_id: string;
+  pdf_url: string;
+  file_name: string;
+  file_size_bytes: number;
+  page_count: number | null;
+  auto_complete_on_last_page: boolean;
+}
+
+export interface GalleryImage {
+  id: string;
+  image_url: string;
+  file_name: string;
+  file_size_bytes: number;
+  caption: string | null;
+  sort_order: number;
+  width: number | null;
+  height: number | null;
+}
+
+export interface GalleryContent {
+  lesson_id: string;
+  image_count: number;
+  max_images: number;
+  images: GalleryImage[];
+}
+
+// ---- quiz ----
+
+export type QuestionType = 'single_choice' | 'multiple_choice' | 'true_false';
+
+export interface QuizOption {
+  id?: string;
+  option_text: string;
+  is_correct: boolean;
+  sort_order?: number;
+}
+
+export interface QuizQuestion {
+  id: string;
+  question_type: QuestionType;
+  question_text: string;
+  explanation: string | null;
+  points: number;
+  partial_credit_enabled: boolean;
+  sort_order: number;
+  options: QuizOption[];
+}
+
+export interface QuizContent {
+  id: string;
+  course_id: string;
+  lesson_id: string | null;
+  title: string;
+  instructions: string | null;
+  pass_mark_percent: number;
+  randomise_question_order: boolean;
+  randomise_option_order: boolean;
+  max_attempts: number | null;
+  cooldown_hours: number | null;
+  time_limit_minutes: number | null;
+  show_correct_answers: 'always' | 'never' | 'only_after_pass';
+  show_explanations: boolean;
+  questions_per_screen: 'one' | 'all';
+  question_count: number;
+  total_points: number;
+  questions: QuizQuestion[];
+}
+
+export interface UpsertQuestionPayload {
+  question_type: QuestionType;
+  question_text: string;
+  explanation?: string | null;
+  points?: number;
+  partial_credit_enabled?: boolean;
+  options?: { option_text: string; is_correct: boolean }[];
+}
+
+export type UpdateQuizPayload = Partial<{
+  title: string;
+  instructions: string | null;
+  pass_mark_percent: number;
+  randomise_question_order: boolean;
+  randomise_option_order: boolean;
+  max_attempts: number | null;
+  cooldown_hours: number | null;
+  time_limit_minutes: number | null;
+  show_correct_answers: 'always' | 'never' | 'only_after_pass';
+  show_explanations: boolean;
+  questions_per_screen: 'one' | 'all';
+}>;
+
 // ---- collaborators ----
 
 export interface CollaboratorDto extends AuthorRef {
@@ -170,10 +282,23 @@ export interface ValidationIssue {
   details?: Record<string, unknown>;
 }
 
+export interface ChecklistGate {
+  label: string;
+  status: 'pass' | 'fail';
+  sub?: string;
+  fix_field?: string;
+}
+
+export interface ChecklistSection {
+  title: string;
+  gates: ChecklistGate[];
+}
+
 export interface PublishReadiness {
   ready: boolean;
   blocking_issues: ValidationIssue[];
   warnings: ValidationIssue[];
+  checklist: ChecklistSection[];
 }
 
 export interface DestructiveImpact {
@@ -189,6 +314,7 @@ export type UpdateCoursePayload = Partial<{
   title: string;
   short_description: string;
   full_description: string;
+  cover_image_url: string | null;
   category_id: string | null;
   slug: string;
   estimated_duration_minutes: number | null;
@@ -201,6 +327,9 @@ export type UpdateCoursePayload = Partial<{
   completion_quiz_id: string | null;
   certificate_trigger: string;
   certificate_quiz_id: string | null;
+  signatory_name_override: string | null;
+  signatory_title_override: string | null;
+  signatory_image_url_override: string | null;
 }>;
 
 export interface CreateCategoryPayload {
@@ -218,6 +347,7 @@ export interface PreviewLesson {
   title: string;
   sort_order: number;
   estimated_duration_minutes: number | null;
+  is_required: boolean;
 }
 
 export interface PreviewModule {

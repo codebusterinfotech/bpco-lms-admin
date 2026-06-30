@@ -4,37 +4,491 @@
   } @else {
     @switch (contentType) {
       @case ('text') {
-        <label class="editor__label">Lesson content</label>
-        <textarea class="editor__rich" rows="14" placeholder="Write the lesson… (rich text)"
-          [ngModel]="html()" (ngModelChange)="html.set($event)"></textarea>
-        <label class="editor__check">
-          <input type="checkbox" [ngModel]="autoComplete()" (ngModelChange)="autoComplete.set($event)" />
-          Mark complete when the learner scrolls to the end
-        </label>
+        <!-- RTE card -->
+        <div class="rte">
+          <div class="rte-card-head">
+            <span class="rte-card-head__text">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="14" y2="18"/></svg>
+              Lesson content
+            </span>
+            <span class="rte-card-head__count">{{ textWords() }} words</span>
+          </div>
+          <div class="rte-toolbar">
+            <p-select styleClass="rte-tool-select" [options]="headingOptions" [ngModel]="headingSel()"
+              (onChange)="onHeading($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
+            <span class="rte-tool-sep"></span>
+            <button class="rte-tool" type="button" title="Bold" (click)="exec('bold')"><b>B</b></button>
+            <button class="rte-tool" type="button" title="Italic" (click)="exec('italic')"><i>I</i></button>
+            <button class="rte-tool" type="button" title="Underline" (click)="exec('underline')"><u>U</u></button>
+            <span class="rte-tool-sep"></span>
+            <button class="rte-tool" type="button" title="Bullet list" (click)="exec('insertUnorderedList')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></button>
+            <button class="rte-tool" type="button" title="Numbered list" (click)="exec('insertOrderedList')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg></button>
+            <button class="rte-tool" type="button" title="Quote" (click)="exec('formatBlock', 'blockquote')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2-2-2H4c-1.25 0-2 .75-2 2v6c0 1.25.75 2 2 2h2.5"/><path d="M14 21c3 0 7-1 7-8V5c0-1.25-.757-2-2-2h-4c-1.25 0-2 .75-2 2v6c0 1.25.75 2 2 2h2.5"/></svg></button>
+            <span class="rte-tool-sep"></span>
+            <button class="rte-tool" type="button" title="Link" (click)="insertLink()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button>
+            <button class="rte-tool" type="button" title="Image" (click)="insertImage()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></button>
+            <button class="rte-tool" type="button" title="Code block" (click)="exec('formatBlock', 'pre')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></button>
+            <span class="rte-tool-sep"></span>
+            <button class="rte-tool" type="button" title="Undo" (click)="exec('undo')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg></button>
+            <button class="rte-tool" type="button" title="Redo" (click)="exec('redo')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg></button>
+          </div>
+          <div #rteCanvas class="rte-canvas" contenteditable="true"
+            (input)="syncHtml()" (paste)="onPaste($event)" (blur)="save()" data-placeholder="Write the lesson content…"></div>
+          <div class="rte-footer">
+            <span class="rte-footer__text">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+              Autosaves on blur · sanitized on save
+            </span>
+            <span class="rte-footer__size" [class.rte-footer__size--over]="textBytes() > TEXT_MAX_BYTES">
+              <strong>{{ (textBytes() / 1024).toFixed(1) }} KB</strong> / 50 KB
+            </span>
+          </div>
+        </div>
+
+        <!-- Completion rule card -->
+        <div class="lc-card">
+          <div class="lc-card__head">
+            <div>
+              <div class="lc-card__title">Completion rule</div>
+              <div class="lc-card__sub">Auto-complete the lesson once the learner scrolls to the bottom. Turn off to require manual mark-complete.</div>
+            </div>
+            <label class="toggle"><input type="checkbox" [ngModel]="autoComplete()" (ngModelChange)="autoComplete.set($event)" (change)="save()" /><span class="toggle__slider"></span></label>
+          </div>
+        </div>
       }
       @case ('youtube') {
-        <label class="editor__label">YouTube URL</label>
-        <input class="editor__input" type="url" placeholder="https://www.youtube.com/watch?v=…"
-          [ngModel]="youtubeUrl()" (ngModelChange)="youtubeUrl.set($event)" />
-        <label class="editor__label">Minimum watch %</label>
-        <input class="editor__input editor__input--sm" type="number" min="1" max="100" placeholder="90"
-          [ngModel]="minWatch()" (ngModelChange)="minWatch.set($event)" />
-        @if (youtubeVideoId()) {
-          <a class="editor__videolink" [href]="'https://www.youtube.com/watch?v=' + youtubeVideoId()" target="_blank" rel="noopener">
-            Preview on YouTube ↗
-          </a>
+        <!-- Source URL card -->
+        <div class="lc-card">
+          <div class="lc-card__head">
+            <div>
+              <div class="lc-card__title">Source URL</div>
+              <div class="lc-card__sub">Paste a YouTube link. We extract the video ID and embed YouTube's player at lesson time.</div>
+            </div>
+          </div>
+
+          <div class="url-input-wrap">
+            <span class="url-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"/></svg></span>
+            <input class="url-input" [class.url-input--valid]="ytId()" [class.url-input--invalid]="youtubeUrl().trim() && !ytId()"
+              type="url" placeholder="https://www.youtube.com/watch?v=…"
+              [ngModel]="youtubeUrl()" (ngModelChange)="youtubeUrl.set($event)" (blur)="saveYoutube()" />
+            @if (youtubeUrl()) {
+              <button class="url-clear-btn" type="button" (click)="clearYoutube()">Clear</button>
+            }
+          </div>
+
+          @if (ytId()) {
+            <div class="extracted-id">
+              <span class="extracted-id__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></span>
+              <span class="extracted-id__text">Extracted video ID: <span class="extracted-id__id">{{ ytId() }}</span></span>
+            </div>
+
+            <div class="yt-preview">
+              <img [src]="ytThumb()" alt="" />
+              <a class="yt-play" [href]="ytWatchUrl()" target="_blank" rel="noopener" aria-label="Open on YouTube">
+                <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              </a>
+            </div>
+            <div class="yt-actions">
+              <span class="yt-actions__text">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                <span class="yt-actions__url">youtu.be/{{ ytId() }}</span>
+              </span>
+              <a class="yt-actions__open" [href]="ytWatchUrl()" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg> Open
+              </a>
+            </div>
+            @if (savedAt()) { <span class="editor__saved">Saved</span> }
+          } @else if (youtubeUrl().trim()) {
+            <div class="url-error-sample">
+              <span class="url-error-sample__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+              <span class="url-error-sample__text">Doesn't match <code>youtube.com/watch?v=…</code> or <code>youtu.be/…</code></span>
+            </div>
+          }
+        </div>
+
+        <!-- Completion rule card -->
+        @if (ytId()) {
+          <div class="lc-card">
+            <div class="lc-card__head">
+              <div>
+                <div class="lc-card__title">Completion rule</div>
+                <div class="lc-card__sub">How much of this video a learner must watch. Tracking uses YouTube's player API on a best-effort basis.</div>
+              </div>
+            </div>
+            <div class="lc-field">
+              <label class="lc-field__label">Minimum watch percentage</label>
+              <div class="slider-row">
+                <input class="slider" type="range" min="1" max="100" [ngModel]="minWatch() ?? 90" (ngModelChange)="minWatch.set($event)" (change)="saveYoutube()" />
+                <span class="slider-value">{{ minWatch() ?? 90 }}%</span>
+              </div>
+              <div class="lc-field__hint">Watch tracking on YouTube embeds is approximate — if a learner blocks the YouTube API, progress falls back to "watched once."</div>
+            </div>
+          </div>
         }
       }
       @case ('external_link') {
-        <label class="editor__label">Resource URL</label>
-        <input class="editor__input" type="url" placeholder="https://example.com/resource"
-          [ngModel]="extUrl()" (ngModelChange)="extUrl.set($event)" />
-        <label class="editor__label">Button label</label>
-        <input class="editor__input" type="text" maxlength="100" placeholder="Open Resource"
-          [ngModel]="buttonLabel()" (ngModelChange)="buttonLabel.set($event)" />
-        <label class="editor__label">Short description</label>
-        <textarea class="editor__rich" rows="3" placeholder="What will the learner find?"
-          [ngModel]="extDesc()" (ngModelChange)="extDesc.set($event)"></textarea>
+        <!-- Source link card -->
+        <div class="lc-card">
+          <div class="lc-card__head">
+            <div>
+              <div class="lc-card__title">Source link</div>
+              <div class="lc-card__sub">Where the learner will go when they click the button. Opens in a new tab.</div>
+            </div>
+          </div>
+
+          <div class="lc-field">
+            <label class="lc-field__label">URL <span class="lc-field__req">*</span></label>
+            <div class="url-input-wrap">
+              <span class="url-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
+              <input class="url-input url-input--mono"
+                [class.url-input--valid]="extValid()" [class.url-input--invalid]="extUrl().trim() && !extValid()"
+                type="text" placeholder="https://example.com/resource"
+                [ngModel]="extUrl()" (ngModelChange)="extUrl.set($event)" (blur)="saveExternalLink()" />
+              @if (extValid()) {
+                <span class="url-status url-status--valid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></span>
+              }
+            </div>
+            @if (extUrl().trim() && !extValid()) {
+              <div class="url-error-sample">
+                <span class="url-error-sample__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+                <span class="url-error-sample__text">
+                  @if (extDangerous()) { <code>javascript:</code>, <code>data:</code>, or <code>file:</code> URLs are blocked (security risk). }
+                  @else { Only <code>http://</code> and <code>https://</code> URLs are allowed. }
+                </span>
+              </div>
+            } @else {
+              <div class="lc-field__hint">Only <code>http://</code> and <code>https://</code> URLs are allowed.</div>
+            }
+          </div>
+
+          <div class="lc-field">
+            <label class="lc-field__label">Button label <span class="lc-field__opt">(optional)</span></label>
+            <input class="lc-input" type="text" maxlength="100" placeholder="Open resource"
+              [ngModel]="buttonLabel()" (ngModelChange)="buttonLabel.set($event)" (blur)="saveExternalLink()" />
+            <div class="lc-field__hint">Up to 100 characters. Defaults to "Open resource" if blank.</div>
+          </div>
+
+          <div class="lc-field">
+            <label class="lc-field__label">Short description <span class="lc-field__opt">(optional)</span></label>
+            <textarea class="lc-input lc-textarea" rows="2" maxlength="280" placeholder="Short description shown to learners…"
+              [ngModel]="extDesc()" (ngModelChange)="extDesc.set($event)" (blur)="saveExternalLink()"></textarea>
+          </div>
+
+          <!-- Learner preview -->
+          @if (extValid()) {
+            <div class="preview-card">
+              <div class="preview-label">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                Learner preview
+              </div>
+              <div class="preview-content">
+                <span class="preview-host">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                  {{ extHost() }}
+                </span>
+                @if (extDesc().trim()) { <div class="preview-desc">{{ extDesc() }}</div> }
+                <a class="preview-btn" [href]="extUrl()" target="_blank" rel="noopener">
+                  {{ buttonLabel().trim() || 'Open resource' }}
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                </a>
+              </div>
+            </div>
+          }
+          @if (savedAt()) { <span class="editor__saved">Saved</span> }
+        </div>
+      }
+      @case ('video') {
+        <input #videoInput type="file" accept="video/*" hidden (change)="onVideoSelected($event)" />
+
+        <!-- Source video card -->
+        <div class="lc-card">
+          <div class="lc-card__head">
+            <div>
+              <div class="lc-card__title">Source video</div>
+              <div class="lc-card__sub">Stored on the media server. Replacing the source resets the player.</div>
+            </div>
+            @if (videoUrl()) {
+              <button class="btn btn-secondary" type="button" [disabled]="videoUploading()" (click)="videoInput.click()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                {{ videoUploading() ? 'Uploading…' : 'Replace…' }}
+              </button>
+            }
+          </div>
+
+          @if (videoUrl()) {
+            <video class="editor__video" [src]="videoUrl()" controls preload="metadata" (loadedmetadata)="onVideoMeta($event)"></video>
+            <div class="meta-strip">
+              <span class="meta-strip__item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Duration <strong>{{ fmtDuration(videoDuration()) }}</strong></span>
+              <span class="meta-strip__sep"></span>
+              <span class="meta-strip__item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> File <strong>{{ fmtSize(videoSize()) }} · {{ videoFormat() }}</strong></span>
+              @if (videoQuality()) {
+                <span class="meta-strip__sep"></span>
+                <span class="meta-strip__item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg> Quality <strong>{{ videoQuality() }} (original)</strong></span>
+              }
+              <a class="meta-strip__dl" [href]="videoUrl()" download target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Download original
+              </a>
+            </div>
+            @if (savedAt()) { <span class="editor__saved">Saved</span> }
+          } @else {
+            <div class="editor__dropzone" (click)="videoInput.click()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+              <span class="editor__dz-text">{{ videoUploading() ? 'Uploading…' : 'Click to upload a video' }}</span>
+              <span class="editor__dz-hint">MP4, WebM, or MOV · up to 500 MB</span>
+            </div>
+          }
+        </div>
+
+        <!-- Completion rule card -->
+        @if (videoUrl()) {
+          <div class="lc-card">
+            <div class="lc-card__head">
+              <div>
+                <div class="lc-card__title">Completion rule</div>
+                <div class="lc-card__sub">How much of this video a learner must watch to count as complete.</div>
+              </div>
+            </div>
+            <div class="lc-field">
+              <label class="lc-field__label">Minimum watch percentage</label>
+              <div class="slider-row">
+                <input class="slider" type="range" min="1" max="100" [ngModel]="videoMinWatch()" (ngModelChange)="videoMinWatch.set($event)" (change)="onMinWatch(videoMinWatch())" />
+                <span class="slider-value">{{ videoMinWatch() }}%</span>
+              </div>
+              <div class="lc-field__hint">Learner must watch at least this much before the lesson is marked complete.</div>
+            </div>
+          </div>
+        }
+      }
+      @case ('audio') {
+        <input #audioInput type="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,.mp3,.m4a" hidden (change)="onAudioSelected($event)" />
+
+        <!-- Source audio card -->
+        <div class="lc-card">
+          <div class="lc-card__head">
+            <div>
+              <div class="lc-card__title">Source audio</div>
+              <div class="lc-card__sub">Stored on the media server. Duration is read from the file; waveform is decorative.</div>
+            </div>
+            @if (audioUrl()) {
+              <button class="btn btn-secondary" type="button" [disabled]="audioUploading()" (click)="audioInput.click()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                {{ audioUploading() ? 'Uploading…' : 'Replace…' }}
+              </button>
+            }
+          </div>
+
+          @if (audioUrl()) {
+            <div class="audio-player">
+              <div class="audio-player__top">
+                <span class="audio-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
+                <div class="audio-player__title-block">
+                  <div class="audio-player__title">{{ audioName() }}</div>
+                  <div class="audio-player__file-sub">{{ fmtDuration(audioDuration()) }} · {{ fmtSize(audioSize()) }} · {{ (audioFormat() || 'audio').toUpperCase() }}</div>
+                </div>
+              </div>
+              <div class="waveform">
+                @for (h of waveBars; track $index) { <span class="wf-bar" [style.height.%]="h"></span> }
+              </div>
+              <audio class="audio-native" [src]="audioUrl()" controls preload="metadata" (loadedmetadata)="onAudioMeta($event)"></audio>
+            </div>
+
+            <div class="audio-meta">
+              <span class="audio-meta__item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Duration <strong>{{ fmtDuration(audioDuration()) }}</strong></span>
+              <span class="audio-meta__sep"></span>
+              <span class="audio-meta__item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> File <strong>{{ fmtSize(audioSize()) }} · {{ (audioFormat() || 'audio').toUpperCase() }}</strong></span>
+              <a class="meta-strip__dl" [href]="audioUrl()" download target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Download original
+              </a>
+            </div>
+          } @else {
+            <div class="editor__dropzone" (click)="audioInput.click()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              <span class="editor__dz-text">{{ audioUploading() ? 'Uploading…' : 'Click to upload audio' }}</span>
+              <span class="editor__dz-hint">MP3 or M4A · up to 100 MB</span>
+            </div>
+          }
+        </div>
+
+        <!-- Completion rule card -->
+        @if (audioUrl()) {
+          <div class="lc-card">
+            <div class="lc-card__head">
+              <div>
+                <div class="lc-card__title">Completion rule</div>
+                <div class="lc-card__sub">How much of this audio a learner must listen to before the lesson counts as complete.</div>
+              </div>
+            </div>
+            <div class="lc-field">
+              <label class="lc-field__label">Minimum listen percentage</label>
+              <div class="slider-row">
+                <input class="slider" type="range" min="1" max="100" [ngModel]="audioMinListen()" (ngModelChange)="audioMinListen.set($event)" (change)="onAudioMinListen(audioMinListen())" />
+                <span class="slider-value">{{ audioMinListen() }}%</span>
+              </div>
+            </div>
+          </div>
+        }
+      }
+      @case ('pdf') {
+        <input #pdfInput type="file" accept="application/pdf,.pdf" hidden (change)="onPdfSelected($event)" />
+
+        <!-- Source document card -->
+        <div class="lc-card">
+          <div class="lc-card__head">
+            <div>
+              <div class="lc-card__title">Source document</div>
+              <div class="lc-card__sub">Stored on the media server. Page count and thumbnail are generated after upload.</div>
+            </div>
+            @if (pdfUrl()) {
+              <button class="btn btn-secondary" type="button" [disabled]="pdfUploading()" (click)="pdfInput.click()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                {{ pdfUploading() ? 'Uploading…' : 'Replace…' }}
+              </button>
+            }
+          </div>
+
+          @if (pdfUrl()) {
+            <div class="pdf-source">
+              <!-- Thumbnail preview -->
+              <div class="pdf-thumb">
+                <div class="pdf-thumb__corner">PDF</div>
+                <div class="pdf-thumb__page">
+                  <div class="pdf-thumb__h">{{ pdfHeading() }}</div>
+                  <div class="pdf-thumb__line mid"></div>
+                  <div class="pdf-thumb__line short"></div>
+                  <div class="pdf-thumb__line mid"></div>
+                  <div class="pdf-thumb__line"></div>
+                  <div class="pdf-thumb__line short"></div>
+                  <div class="pdf-thumb__line mid"></div>
+                  <div class="pdf-thumb__line"></div>
+                  <div class="pdf-thumb__line short"></div>
+                </div>
+                <div class="pdf-thumb__page-label">Page 1 @if (pdfPages()) { of {{ pdfPages() }} }</div>
+              </div>
+
+              <!-- File info + metadata -->
+              <div>
+                <div class="pdf-info__file">
+                  <div class="pdf-info__file-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+                  <div style="flex:1; min-width:0;">
+                    <div class="pdf-info__file-name">{{ pdfName() }}</div>
+                    <div class="pdf-info__file-sub">PDF · {{ fmtSize(pdfSize()) }}</div>
+                  </div>
+                  <a class="pdf-info__open-btn" [href]="pdfUrl()" target="_blank" rel="noopener">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg> Open
+                  </a>
+                </div>
+
+                <div class="pdf-info__meta">
+                  <div class="pdf-info__meta-row"><span class="pdf-info__meta-label">Pages</span><span class="pdf-info__meta-value">{{ pdfPages() ?? '—' }}</span></div>
+                  <div class="pdf-info__meta-row"><span class="pdf-info__meta-label">File size</span><span class="pdf-info__meta-value">{{ fmtSize(pdfSize()) }}</span></div>
+                  <div class="pdf-info__meta-row"><span class="pdf-info__meta-label">Estimated read time</span><span class="pdf-info__meta-value">{{ pdfReadTime() }}</span></div>
+                  <div class="pdf-info__meta-row"><span class="pdf-info__meta-label">Thumbnail</span><span class="pdf-info__meta-value pdf-info__meta-value--muted">Not generated (dev)</span></div>
+                </div>
+              </div>
+            </div>
+          } @else {
+            <div class="editor__dropzone" (click)="pdfInput.click()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <span class="editor__dz-text">{{ pdfUploading() ? 'Uploading…' : 'Click to upload a PDF' }}</span>
+              <span class="editor__dz-hint">PDF · up to 50 MB</span>
+            </div>
+          }
+        </div>
+
+        <!-- Completion rule card -->
+        @if (pdfUrl()) {
+          <div class="lc-card">
+            <div class="lc-card__head">
+              <div>
+                <div class="lc-card__title">Completion rule</div>
+                <div class="lc-card__sub">Auto-complete the lesson once the learner reaches the last page. Turn off to require manual mark-complete.</div>
+              </div>
+              <label class="toggle"><input type="checkbox" [checked]="pdfAutoComplete()" (change)="togglePdfAutoComplete()" /><span class="toggle__slider"></span></label>
+            </div>
+            @if (savedAt()) { <span class="editor__saved">Saved</span> }
+          </div>
+        }
+      }
+      @case ('image_gallery') {
+        <input #galInput type="file" accept="image/*" multiple hidden (change)="onGallerySelected($event)" />
+
+        <!-- Images card -->
+        <div class="lc-card">
+          <div class="lc-card__head">
+            <div>
+              <div class="lc-card__title">Images</div>
+              <div class="lc-card__sub">Up to {{ galMax() }} images per gallery. Drag to reorder. Click a caption to edit.</div>
+            </div>
+            <span class="gallery-count"><strong>{{ galImages().length }}</strong> / {{ galMax() }}</span>
+          </div>
+
+          <div class="img-grid">
+            @for (img of galImages(); track img.id; let i = $index) {
+              <div class="img-card" [class.img-card--drag]="galOverIndex() === i"
+                draggable="true"
+                (dragstart)="galDragStart(i)" (dragend)="galDragEnd()"
+                (dragover)="galDragOver(i, $event)" (drop)="galDrop(i)">
+                <div class="img-card__thumb">
+                  <img [src]="img.image_url" [alt]="img.caption || img.file_name" (load)="onGalImgLoad(img.id, $event)" />
+                  <span class="img-card__handle" title="Drag to reorder">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="18" r="1"/></svg>
+                  </span>
+                  <button class="img-card__delete" type="button" title="Remove" (click)="removeGalleryImage(img.id)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                  </button>
+                  <span class="img-card__order">{{ i + 1 }}</span>
+                </div>
+                <div class="img-card__body">
+                  <input class="img-card__caption" type="text" placeholder="Caption (optional)…"
+                    [value]="img.caption || ''" (blur)="saveCaption(img, $any($event.target).value)" />
+                  <div class="img-card__meta">{{ galDims()[img.id] ? galDims()[img.id] + ' · ' : '' }}{{ fmtSize(img.file_size_bytes) }}</div>
+                </div>
+              </div>
+            }
+
+            <!-- Add tile -->
+            @if (galImages().length < galMax()) {
+              <div class="img-add" (click)="galInput.click()">
+                <span class="img-add__icon">
+                  @if (galUploading()) {
+                    <svg class="img-add__spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+                  } @else {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  }
+                </span>
+                <span class="img-add__text">{{ galUploading() ? 'Uploading…' : 'Upload images' }}</span>
+                <span class="img-add__hint">JPG, PNG, WebP or GIF · up to 10 MB each</span>
+              </div>
+            }
+          </div>
+
+          @if (galImages().length) {
+            <div class="thumb-info">
+              <span class="thumb-info__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
+              <div class="thumb-info__text">
+                <strong>The original image is stored and served.</strong> Responsive thumbnails are generated per image by the media pipeline; the lesson player picks the right size for each viewport.
+                <div class="thumb-info__sizes"><span>200 × 200</span><span>600 × 600</span><span>1200 × 1200</span></div>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Completion rule card -->
+        @if (galImages().length) {
+          <div class="lc-card">
+            <div class="lc-card__head">
+              <div>
+                <div class="lc-card__title">Completion rule</div>
+                <div class="lc-card__sub">The lesson auto-completes once the learner has viewed every image in the gallery.</div>
+              </div>
+            </div>
+          </div>
+        }
+      }
+      @case ('quiz') {
+        <app-quiz-editor [lessonId]="lessonId" />
       }
       @default {
         <div class="editor__stub">
@@ -46,14 +500,5 @@
     }
 
     @if (error()) { <div class="editor__error">{{ error() }}</div> }
-
-    @if (isEditable()) {
-      <div class="editor__footer">
-        <button class="btn btn-primary" type="button" [disabled]="saving()" (click)="save()">
-          {{ saving() ? 'Saving…' : 'Save content' }}
-        </button>
-        @if (savedAt()) { <span class="editor__saved">Saved</span> }
-      </div>
-    }
   }
 </div>

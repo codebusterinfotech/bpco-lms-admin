@@ -1,97 +1,330 @@
-<div class="breadcrumb-row">
-  <nav class="breadcrumb" aria-label="Breadcrumb">
-    <a class="breadcrumb-item" routerLink="/courses">Courses</a>
-    <span class="breadcrumb-sep">›</span>
-    <span class="breadcrumb-item breadcrumb-item--current">{{ course()?.title ?? 'Course' }}</span>
-  </nav>
-</div>
-
 @if (loading()) {
   <div class="builder-loading">Loading course…</div>
 } @else if (course(); as c) {
-  <!-- Header -->
-  <div class="page-header builder-header">
-    <div class="builder-title">
-      <h1 class="page-title">{{ c.title }}</h1>
-      <span class="badge badge--{{ c.status }}">{{ c.status }}</span>
+  <!-- Course header + tabs -->
+  <div class="course-head">
+    <div class="course-head__top">
+      <div class="course-head__left">
+        <button class="back-btn" type="button" (click)="back()" aria-label="Back to courses">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        </button>
+        <div class="course-title-wrap">
+          <div class="course-title-row">
+            <h1 class="course-title">{{ c.title }}</h1>
+            <span class="status-pill status-pill--{{ c.status }}">{{ c.status }}</span>
+          </div>
+          <div class="course-meta">
+            @if (c.category) { <span>{{ c.category.name }}</span><span class="course-meta__divider">·</span> }
+            <span>{{ modules().length }} module{{ modules().length === 1 ? '' : 's' }} · {{ lessonCount() }} lesson{{ lessonCount() === 1 ? '' : 's' }}</span>
+            <span class="course-meta__divider">·</span>
+            <span>Created {{ relativeTime(c.created_at) }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="course-head__right">
+        @if (savedAt()) {
+          <span class="autosave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Saved</span>
+        }
+        <div class="storage-pill">
+          <span>{{ formatStorage(c.storage_bytes) }} used</span>
+          <div class="storage-bar"><div class="storage-bar__fill" [style.width.%]="storagePct(c.storage_bytes)"></div></div>
+        </div>
+        <button class="btn btn-secondary" type="button" disabled title="Learner preview ships with Module 8">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> Preview
+        </button>
+        @if (c.status === 'draft') {
+          <button class="btn btn-primary" type="button" (click)="openPublish()">
+            Publish
+            @if (blockingCount() > 0) { <span class="publish-count">{{ blockingCount() }} to go</span> }
+          </button>
+        }
+      </div>
     </div>
-    <div class="builder-actions">
-      <button class="btn btn-secondary" type="button" disabled title="Learner preview ships with Module 8">Preview</button>
-      @if (c.status === 'draft') {
-        <button class="btn btn-primary" type="button" (click)="openPublish()">Publish</button>
-      }
+
+    <div class="tabs">
+      <div class="tab" [class.tab--active]="tab() === 'content'" (click)="setTab('content')">Content <span class="tab__count">{{ lessonCount() }}</span></div>
+      <div class="tab" [class.tab--active]="tab() === 'settings'" (click)="setTab('settings')">Settings</div>
+      <div class="tab" [class.tab--active]="tab() === 'collaborators'" (click)="setTab('collaborators')">Collaborators <span class="tab__count">{{ collaboratorCount() }}</span></div>
+      <div class="tab tab--disabled" title="Available once enrolments exist (Module 5)">Participants <span class="tab-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span></div>
+      <div class="tab tab--disabled" title="Available after first publish">Analytics <span class="tab-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span></div>
     </div>
   </div>
 
   @if (error()) { <div class="builder-error">{{ error() }}</div> }
 
-  <!-- Tabs -->
-  <div class="tabs">
-    <button class="tab" [class.tab--active]="tab() === 'content'" (click)="setTab('content')">Content</button>
-    <button class="tab" [class.tab--active]="tab() === 'settings'" (click)="setTab('settings')">Settings</button>
-    <button class="tab" [class.tab--active]="tab() === 'collaborators'" (click)="setTab('collaborators')">Collaborators</button>
-  </div>
-
-  <!-- Content tab -->
+  <!-- ===== Content tab: two-pane ===== -->
   @if (tab() === 'content') {
-    @if (treeNotice()) { <div class="tree-notice">{{ treeNotice() }}</div> }
-    <div class="content-grid">
-      <!-- Tree -->
-      <aside class="tree">
-        @for (m of modules(); track m.id) {
-          <div class="tree-module">
-            <div class="tree-module__head">
-              <span class="tree-module__title">{{ m.title }}</span>
-              <button class="icon-btn" type="button" (click)="confirmDeleteModule(m)" aria-label="Delete module">✕</button>
-            </div>
-            <div class="tree-lessons">
-              @for (l of m.lessons; track l.id) {
-                <div class="tree-lesson" [class.tree-lesson--active]="selectedLessonId() === l.id" (click)="selectLesson(l)">
-                  <span class="tree-lesson__type">{{ lessonTypeLabel(l.content_type) }}</span>
-                  <span class="tree-lesson__title">{{ l.title }}</span>
-                  <button class="icon-btn" type="button" (click)="confirmDeleteLesson(m.id, l); $event.stopPropagation()" aria-label="Delete lesson">✕</button>
-                </div>
-              } @empty {
-                <div class="tree-empty">No lessons yet</div>
-              }
-              <button class="tree-add" type="button" (click)="openAddLesson(m.id)">+ Add lesson</button>
-            </div>
+    <div class="b-body">
+      <!-- LEFT: curriculum tree -->
+      <aside class="pane-left">
+        <div class="pane-head">
+          <span class="pane-head__title">Curriculum</span>
+          <span class="pane-head__count">{{ modules().length }} module{{ modules().length === 1 ? '' : 's' }}</span>
+        </div>
+        <div class="tree-scroll">
+          <!-- Course basics root -->
+          <div class="basics-row" [class.basics-row--selected]="selKind() === 'basics'" (click)="selectBasics()">
+            <span class="basics-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
+            <span class="basics-row__label">Course basics</span>
+            @if (courseIncomplete()) {
+              <span class="basics-row__warn" title="Cover image or full description missing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+            }
           </div>
-        } @empty {
-          <div class="tree-empty-state">No modules yet. Add your first module to start building.</div>
-        }
-        <button class="btn btn-secondary tree-add-module" type="button" (click)="openAddModule()">+ Add module</button>
+
+          <div class="tree-divider"></div>
+
+          @for (m of modules(); track m.id) {
+            <div class="module-block">
+              <div class="module-row" [class.module-row--selected]="selKind() === 'module' && selModuleId() === m.id" (click)="selectModule(m)">
+                <span class="chevron" [class.chevron--collapsed]="!isExpanded(m.id)" (click)="toggleExpand(m.id, $event)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                </span>
+                <span class="module-name">{{ moduleIndex(m.id) }}. {{ m.title }}</span>
+                <span class="module-meta">{{ m.lessons.length }}</span>
+                <button class="module-menu" type="button" (click)="confirmDeleteModule(m, $event)" aria-label="Delete module">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+                </button>
+              </div>
+              @if (isExpanded(m.id)) {
+                <div class="lesson-list">
+                  @for (l of m.lessons; track l.id) {
+                    <div class="lesson-row" [class.lesson-row--selected]="selLessonId() === l.id" (click)="selectLesson(l, m.id)">
+                      <span class="lesson-type-icon {{ typeIconClass(l.content_type) }}">
+                        <ng-container [ngTemplateOutlet]="typeIcon" [ngTemplateOutletContext]="{ $implicit: l.content_type }"></ng-container>
+                      </span>
+                      <span class="lesson-name">{{ l.title }}</span>
+                    </div>
+                  } @empty {
+                    <div class="lesson-empty">No lessons yet</div>
+                  }
+                  <div class="add-lesson-row" (click)="openAddLesson(m.id)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add lesson
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+        <div class="pane-foot">
+          <button class="add-module-btn" type="button" (click)="openAddModule()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add module
+          </button>
+        </div>
       </aside>
 
-      <!-- Editor pane -->
-      <section class="editor-pane">
-        @if (selectedLessonId(); as lid) {
-          <div class="editor-head">
-            <span class="badge badge--draft">{{ lessonTypeLabel(selectedType()!) }}</span>
-            <span class="editor-head__title">{{ selectedTitle() }}</span>
-          </div>
-          <app-lesson-editor [lessonId]="lid" [contentType]="selectedType()!" />
-        } @else {
-          <div class="editor-placeholder">Select a lesson to edit its content, or add one to a module.</div>
+      <!-- CENTER: canvas -->
+      <main class="pane-center">
+        @switch (selKind()) {
+          <!-- ===== Course basics ===== -->
+          @case ('basics') {
+            <div class="canvas-wrap">
+              <div class="canvas-card">
+                <div class="canvas-card__head"><span class="step-dot">1</span><h2>Course basics</h2></div>
+                <div class="field">
+                  <label class="field__label">Cover image <span class="req">*</span></label>
+                  <input #coverInput type="file" accept="image/png,image/jpeg,image/webp" hidden (change)="onCoverSelected($event)" />
+                  <div class="cover-zone" (click)="coverInput.click()">
+                    @if (coverPreview()) {
+                      <img class="cover-img" [src]="coverPreview()" alt="Selected cover" />
+                    } @else if (c.cover_image_url) {
+                      <img class="cover-img" [src]="c.cover_image_url" alt="Course cover" />
+                    } @else {
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                      <span class="cover-zone__text">Click to upload or drag an image</span>
+                      <span class="cover-zone__hint">16:9 recommended · JPG or PNG · up to 10 MB</span>
+                    }
+                  </div>
+                  @if (coverInfo()) { <div class="field-info">{{ coverInfo() }}</div> }
+                </div>
+                <div class="field">
+                  <label class="field__label">Title <span class="req">*</span></label>
+                  <input class="input" type="text" maxlength="120" [ngModel]="bTitle()" (ngModelChange)="bTitle.set($event)" (blur)="saveBasics('title')" />
+                </div>
+                <div class="field">
+                  <label class="field__label">Short description <span class="req">*</span></label>
+                  <textarea class="textarea" maxlength="240" [ngModel]="bShortDesc()" (ngModelChange)="bShortDesc.set($event)" (blur)="saveBasics('short_description')"></textarea>
+                </div>
+                <div class="field">
+                  <label class="field__label">Full description <span class="field__opt">— shown on the course detail page</span></label>
+                  <div class="rte">
+                    <div class="rte__toolbar">
+                      <button class="rte__btn" type="button" tabindex="-1">H</button>
+                      <button class="rte__btn" type="button" tabindex="-1" style="font-weight:800;">B</button>
+                      <button class="rte__btn" type="button" tabindex="-1" style="font-style:italic;">I</button>
+                      <button class="rte__btn" type="button" tabindex="-1" style="text-decoration:underline;">U</button>
+                    </div>
+                    <textarea class="rte__area" rows="5" placeholder="Describe what learners will gain, prerequisites, and who this course is for…"
+                      [ngModel]="bFullDesc()" (ngModelChange)="bFullDesc.set($event)" (blur)="saveBasics('full_description')"></textarea>
+                  </div>
+                  <div class="rte-note">Rich-text formatting (Quill) arrives in a later pass; plain text saves now.</div>
+                </div>
+              </div>
+              @if (modules().length === 0) {
+                <div class="first-module-prompt">
+                  <div class="first-module-prompt__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
+                  <div class="first-module-prompt__body">
+                    <h3>Now add your first module</h3>
+                    <p>Modules hold your lessons. Most courses start with an "Introduction" module.</p>
+                  </div>
+                  <div class="first-module-prompt__cta">
+                    <button class="btn btn-orange" type="button" (click)="openAddModule()">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add module
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+          <!-- ===== Module view ===== -->
+          @case ('module') {
+            @if (selectedModule(); as mod) {
+              <div class="canvas-wrap">
+                <div class="mo-head"><span class="mo-eyebrow">Module {{ moduleIndex(mod.id) }} of {{ modules().length }}</span></div>
+                <div class="mo-title-row">
+                  <input class="mo-title" [ngModel]="mTitle()" (ngModelChange)="mTitle.set($event)" (blur)="saveModuleTitle()" />
+                </div>
+
+                @for (l of mod.lessons; track l.id) {
+                  <div class="lesson-card" (click)="selectLesson(l, mod.id)">
+                    <span class="lesson-card__icon {{ typeIconClass(l.content_type) }}">
+                      <ng-container [ngTemplateOutlet]="typeIcon" [ngTemplateOutletContext]="{ $implicit: l.content_type }"></ng-container>
+                    </span>
+                    <div class="lesson-card__body">
+                      <div class="lesson-card__name">{{ l.title }}</div>
+                      <div class="lesson-card__meta">
+                        <span class="lesson-card__meta-item">{{ lessonTypeLabel(l.content_type) }}</span>
+                        @if (l.estimated_duration_minutes) {
+                          <span class="lesson-card__meta-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> {{ l.estimated_duration_minutes }} min</span>
+                        }
+                      </div>
+                    </div>
+                    <span class="lesson-card__req">{{ l.is_required ? 'Required' : 'Optional' }}</span>
+                    <button class="lesson-card__del" type="button" (click)="confirmDeleteLesson(mod.id, l, $event)" aria-label="Delete lesson">✕</button>
+                  </div>
+                } @empty {
+                  <div class="module-empty">No lessons in this module yet — pick a content type below to add one.</div>
+                }
+
+                <div class="add-lesson-panel">
+                  <div class="add-lesson-panel__head">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    Add a lesson — pick a content type
+                  </div>
+                  <div class="type-grid">
+                    @for (t of lessonTypeOptions; track t.value) {
+                      <div class="type-option" (click)="openAddLesson(mod.id, t.value)">
+                        <span class="type-option__icon {{ typeIconClass(t.value) }}">
+                          <ng-container [ngTemplateOutlet]="typeIcon" [ngTemplateOutletContext]="{ $implicit: t.value }"></ng-container>
+                        </span>
+                        <span class="type-option__label">{{ t.label }}</span>
+                      </div>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+          }
+
+          <!-- ===== Lesson editor ===== -->
+          @case ('lesson') {
+            @if (selLessonId(); as lid) {
+              <div class="canvas-wrap">
+                <!-- breadcrumb strip -->
+                <div class="lesson-strip">
+                  <div class="lesson-bc">
+                    <button class="lesson-bc__crumb" type="button" (click)="selectModule(selectedModule()!)">{{ moduleIndex(selModuleId()!) }}. {{ selectedModule()?.title }}</button>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                    <span>Lesson {{ lessonIndex() }} of {{ selectedModule()?.lessons?.length }}</span>
+                  </div>
+                </div>
+
+                <!-- title + description -->
+                <div class="lesson-title-row">
+                  <span class="lesson-type-badge {{ typeIconClass(selType()!) }}">
+                    <ng-container [ngTemplateOutlet]="typeIcon" [ngTemplateOutletContext]="{ $implicit: selType() }"></ng-container>
+                    {{ lessonTypeLabel(selType()!) }}
+                  </span>
+                </div>
+                <input class="lesson-title-input" type="text" maxlength="255"
+                  [ngModel]="lTitle()" (ngModelChange)="lTitle.set($event)" (blur)="saveLessonTitle()" />
+                <textarea class="lesson-desc" placeholder="Short description shown to learners…"
+                  [ngModel]="lDesc()" (ngModelChange)="lDesc.set($event)" (blur)="saveLessonDesc()"></textarea>
+
+                <!-- content — every editable type provides its own cards -->
+                <app-lesson-editor class="bare-editor" [lessonId]="lid" [contentType]="selType()!" />
+
+                <!-- lesson settings -->
+                <div class="editor-card">
+                  <div class="editor-card__head"><div class="editor-card__title">Lesson settings</div></div>
+                  <div class="settings-strip">
+                    <div class="settings-tile">
+                      <div class="settings-tile__label">Required</div>
+                      <div class="settings-tile__value">
+                        <span class="settings-tile__text">{{ lRequired() ? 'Yes' : 'Optional' }}</span>
+                        <label class="toggle"><input type="checkbox" [checked]="lRequired()" (change)="toggleRequired()" /><span class="toggle__slider"></span></label>
+                      </div>
+                    </div>
+                    <div class="settings-tile">
+                      <div class="settings-tile__label">Estimated time</div>
+                      <div class="settings-tile__value">
+                        <input class="input-mini" type="number" min="0" [ngModel]="lEstTime()" (ngModelChange)="lEstTime.set($event)" (blur)="saveEstTime()" />
+                        <span class="unit">min</span>
+                      </div>
+                    </div>
+                    <div class="settings-tile">
+                      <div class="settings-tile__label">Completion mode</div>
+                      <div class="settings-tile__value">
+                        <p-select styleClass="eh-select-full" [options]="completionOptions"
+                          [ngModel]="lCompletion()" (onChange)="setCompletion($event.value)"
+                          optionLabel="label" optionValue="value" appendTo="body" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- danger -->
+                <div class="danger-card">
+                  <div class="danger-row">
+                    <div>
+                      <div class="danger-row__label">Delete this lesson</div>
+                      <div class="danger-row__sub">Removes the lesson and its content. Learner progress on this lesson is wiped.</div>
+                    </div>
+                    <button class="btn btn-danger" type="button" (click)="confirmDeleteLesson(selModuleId()!, { id: lid, title: selTitle(), content_type: selType()!, sort_order: 0, is_required: lRequired(), estimated_duration_minutes: lEstTime() }, $event)">Delete lesson</button>
+                  </div>
+                </div>
+              </div>
+            }
+          }
         }
-      </section>
+      </main>
     </div>
   }
 
-  <!-- Settings tab -->
+  <!-- ===== Settings tab ===== -->
   @if (tab() === 'settings') {
-    <div class="tab-panel">
-      <app-course-settings [course]="c" (saved)="onSettingsSaved()" />
-    </div>
+    <div class="tab-panel"><app-course-settings [course]="c" (saved)="onSettingsSaved()" /></div>
   }
 
-  <!-- Collaborators tab -->
+  <!-- ===== Collaborators tab ===== -->
   @if (tab() === 'collaborators') {
-    <div class="tab-panel">
-      <app-course-collaborators [courseId]="c.id" />
-    </div>
+    <div class="tab-panel"><app-course-collaborators [courseId]="c.id" /></div>
   }
 }
+
+<!-- per-type lesson icon template -->
+<ng-template #typeIcon let-t>
+  @switch (t) {
+    @case ('video') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg> }
+    @case ('pdf') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> }
+    @case ('audio') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg> }
+    @case ('text') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="14" y2="18"/></svg> }
+    @case ('quiz') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> }
+    @case ('image_gallery') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg> }
+    @case ('youtube') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"/></svg> }
+    @default { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg> }
+  }
+</ng-template>
 
 <!-- ===== Add module modal ===== -->
 @if (moduleModalOpen()) {
@@ -99,17 +332,14 @@
     <div class="modal modal--sm" (click)="$event.stopPropagation()">
       <div class="modal__header"><div class="modal__title">New module</div></div>
       <div class="modal__body">
-        <div class="form-group">
-          <label class="form-label">Module title <span class="req">*</span></label>
-          <input type="text" class="form-input" maxlength="255" placeholder="e.g., Introduction"
-            [ngModel]="fModuleTitle()" (ngModelChange)="fModuleTitle.set($event)" />
+        <div class="field">
+          <label class="field__label">Module title <span class="req">*</span></label>
+          <input type="text" class="input" maxlength="255" placeholder="e.g., Introduction" [ngModel]="fModuleTitle()" (ngModelChange)="fModuleTitle.set($event)" />
         </div>
       </div>
       <div class="modal__footer">
         <button class="btn btn-secondary" type="button" (click)="moduleModalOpen.set(false)">Cancel</button>
-        <button class="btn btn-primary" type="button" [disabled]="!fModuleTitle().trim() || saving()" (click)="saveModule()">
-          {{ saving() ? 'Adding…' : 'Add module' }}
-        </button>
+        <button class="btn btn-primary" type="button" [disabled]="!fModuleTitle().trim() || saving()" (click)="saveModule()">{{ saving() ? 'Adding…' : 'Add module' }}</button>
       </div>
     </div>
   </div>
@@ -121,22 +351,18 @@
     <div class="modal modal--sm" (click)="$event.stopPropagation()">
       <div class="modal__header"><div class="modal__title">New lesson</div></div>
       <div class="modal__body">
-        <div class="form-group">
-          <label class="form-label">Lesson title <span class="req">*</span></label>
-          <input type="text" class="form-input" maxlength="255" placeholder="e.g., Welcome"
-            [ngModel]="fLessonTitle()" (ngModelChange)="fLessonTitle.set($event)" />
+        <div class="field">
+          <label class="field__label">Lesson title <span class="req">*</span></label>
+          <input type="text" class="input" maxlength="255" placeholder="e.g., Welcome" [ngModel]="fLessonTitle()" (ngModelChange)="fLessonTitle.set($event)" />
         </div>
-        <div class="form-group">
-          <label class="form-label">Content type</label>
-          <p-select styleClass="eh-select-full" [options]="lessonTypeOptions" [ngModel]="fLessonType()"
-            (onChange)="fLessonType.set($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
+        <div class="field">
+          <label class="field__label">Content type</label>
+          <p-select styleClass="eh-select-full" [options]="lessonTypeOptions" [ngModel]="fLessonType()" (onChange)="fLessonType.set($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
         </div>
       </div>
       <div class="modal__footer">
         <button class="btn btn-secondary" type="button" (click)="lessonModalOpen.set(false)">Cancel</button>
-        <button class="btn btn-primary" type="button" [disabled]="!fLessonTitle().trim() || saving()" (click)="saveLesson()">
-          {{ saving() ? 'Adding…' : 'Add lesson' }}
-        </button>
+        <button class="btn btn-primary" type="button" [disabled]="!fLessonTitle().trim() || saving()" (click)="saveLesson()">{{ saving() ? 'Adding…' : 'Add lesson' }}</button>
       </div>
     </div>
   </div>
@@ -144,16 +370,67 @@
 
 <!-- ===== Destructive warn modal ===== -->
 @if (warnOpen()) {
-  <div class="modal-overlay" (click)="cancelWarn()">
-    <div class="modal modal--sm" (click)="$event.stopPropagation()">
-      <div class="modal__header"><div class="modal__title">Confirm delete</div></div>
-      <div class="modal__body">
-        <p class="warn-text">{{ warnMessage() }}</p>
+  <div class="modal-backdrop" (click)="cancelWarn()">
+    <div class="dmodal" (click)="$event.stopPropagation()">
+      <div class="dmodal__head">
+        <button class="dmodal__close" type="button" (click)="cancelWarn()" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+        <div class="dmodal__head-row">
+          <span class="warn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+          <div class="dmodal__title-block">
+            <div class="dmodal__title">Delete this {{ warnKind() }}?</div>
+            <div class="dmodal__sub">
+              @if (warnLoading()) { Checking impact… }
+              @else { {{ warnMessage() || 'This permanently deletes the ' + warnKind() + ' and its content. This cannot be undone.' }} }
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="modal__footer">
+
+      <div class="dmodal__body">
+        <div class="target-card">
+          <span class="target-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+          <div>
+            <div class="target-name">{{ warnTargetName() }}</div>
+            <div class="target-meta">{{ warnTargetMeta() }}</div>
+          </div>
+        </div>
+
+        @if (warnHasImpact() && warnImpact(); as imp) {
+          <div class="impact-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            Impact on active learners
+          </div>
+          <div class="impact-stats">
+            <div class="impact-stat"><div class="impact-stat__num">{{ imp.affected_learners }}</div><div class="impact-stat__label">Enrolled learners</div></div>
+            <div class="impact-stat"><div class="impact-stat__num">{{ imp.affected_enrolments }}</div><div class="impact-stat__label">Active enrolments</div></div>
+            <div class="impact-stat"><div class="impact-stat__num">{{ imp.affected_certificates }}</div><div class="impact-stat__label">Certificates affected</div></div>
+          </div>
+        }
+
+        <div class="impact-list">
+          <div class="impact-row">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Progress on this {{ warnKind() }} is <strong>cleared for all learners</strong>; their overall course progress will recalculate.</span>
+          </div>
+          @if (warnImpact()?.affected_certificates) {
+            <div class="impact-row">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+              <span>Learners who completed it may need to <strong>recomplete the course</strong>, depending on its completion rule.</span>
+            </div>
+          }
+          <div class="impact-row">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+            <span>This action is <strong>logged in the audit trail</strong> with your name and timestamp.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="dmodal__foot">
         <button class="btn btn-secondary" type="button" (click)="cancelWarn()">Cancel</button>
-        <button class="btn btn-danger" type="button" [disabled]="saving()" (click)="doDelete()">
-          {{ saving() ? 'Deleting…' : 'Delete' }}
+        <button class="btn btn-danger" type="button" [disabled]="saving() || warnLoading()" (click)="doDelete()">
+          {{ saving() ? 'Deleting…' : 'Delete ' + warnKind() }}
         </button>
       </div>
     </div>
@@ -162,44 +439,96 @@
 
 <!-- ===== Publish drawer ===== -->
 @if (publishOpen()) {
-  <div class="drawer-overlay" (click)="closePublish()">
+  <div class="drawer-backdrop" (click)="closePublish()">
     <div class="drawer" (click)="$event.stopPropagation()">
-      <div class="drawer__header">
-        <div class="modal__title">Publish course</div>
-        <button class="modal__close" type="button" (click)="closePublish()" aria-label="Close">✕</button>
+      <div class="drawer__head">
+        <div class="drawer__title">Publish course</div>
+        <button class="drawer__close" type="button" (click)="closePublish()" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
+
       <div class="drawer__body">
-        @if (!readiness()) {
+        @if (!readiness(); as r) {
           <div class="muted">Checking readiness…</div>
         } @else {
-          @if (readiness()!.blocking_issues.length) {
-            <div class="ready-section">
-              <div class="ready-head ready-head--blocking">{{ readiness()!.blocking_issues.length }} issue(s) blocking publish</div>
-              @for (i of readiness()!.blocking_issues; track i.code) {
-                <div class="issue issue--blocking">{{ i.message }}</div>
-              }
+          @if (readiness()!.ready) {
+            <div class="status-banner status-banner--ready">
+              <span class="status-banner__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></span>
+              <div>
+                <div class="status-banner__title">Ready to publish</div>
+                <div class="status-banner__sub">Once you publish, the slug locks permanently and the course becomes visible in the catalog.</div>
+              </div>
             </div>
           } @else {
-            <div class="ready-section">
-              <div class="ready-head ready-head--ok">Ready to publish</div>
+            <div class="status-banner status-banner--blocked">
+              <span class="status-banner__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+              <div>
+                <div class="status-banner__title">{{ blockingCount() }} thing{{ blockingCount() === 1 ? '' : 's' }} to fix before publishing</div>
+                <div class="status-banner__sub">Once you publish, the slug locks permanently and the course becomes visible in the catalog.</div>
+              </div>
             </div>
           }
+
+          @for (section of readiness()!.checklist; track section.title) {
+            <div class="checklist-section">
+              <div class="checklist-section__head">
+                <span class="checklist-section__title">{{ section.title }}</span>
+                <span class="checklist-section__right">
+                  <span class="checklist-progress">
+                    <span class="checklist-progress__fill" [class]="'checklist-progress__fill--' + sectionState(section)" [style.width]="sectionFill(section)"></span>
+                  </span>
+                  <span class="checklist-section__count" [class.checklist-section__count--has-fail]="sectionPass(section) < section.gates.length">
+                    {{ sectionPass(section) }} of {{ section.gates.length }}
+                  </span>
+                </span>
+              </div>
+              <div class="gate-list">
+                @for (gate of section.gates; track gate.label) {
+                  <div class="gate-row" [class.gate-row--failed]="gate.status === 'fail'">
+                    <span class="gate-icon" [class.gate-icon--pass]="gate.status === 'pass'" [class.gate-icon--fail]="gate.status === 'fail'">
+                      @if (gate.status === 'pass') {
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                      } @else {
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                      }
+                    </span>
+                    <div class="gate-main">
+                      <span class="gate-label" [class.gate-label--fail]="gate.status === 'fail'" [class.gate-label--pass]="gate.status === 'pass'">{{ gate.label }}</span>
+                      @if (gate.sub) { <span class="gate-sub">{{ gate.sub }}</span> }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
           @if (readiness()!.warnings.length) {
-            <div class="ready-section">
-              <div class="ready-head ready-head--warn">Warnings</div>
-              @for (w of readiness()!.warnings; track w.code) {
-                <div class="issue issue--warn">{{ w.message }}</div>
-              }
+            <div class="checklist-section">
+              <div class="checklist-section__head">
+                <span class="checklist-section__title">Warnings — won't block publish</span>
+              </div>
+              <div class="gate-list">
+                @for (w of readiness()!.warnings; track w.code) {
+                  <div class="gate-row gate-row--warn">
+                    <span class="gate-icon gate-icon--warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+                    <div class="gate-main"><span class="gate-label">{{ w.message }}</span></div>
+                  </div>
+                }
+              </div>
             </div>
           }
         }
       </div>
-      <div class="drawer__footer">
-        <button class="btn btn-secondary" type="button" (click)="closePublish()">Cancel</button>
-        <button class="btn btn-primary" type="button"
-          [disabled]="!readiness() || !readiness()!.ready || publishing()" (click)="doPublish()">
-          {{ publishing() ? 'Publishing…' : 'Publish' }}
-        </button>
+
+      <div class="drawer__foot">
+        <div class="drawer-foot__msg">
+          @if (readiness() && !readiness()!.ready) { Fix the items above to enable publishing. }
+        </div>
+        <div class="drawer-foot__actions">
+          <button class="btn btn-secondary" type="button" (click)="closePublish()">Cancel</button>
+          <button class="btn btn-primary" type="button" [disabled]="!readiness() || !readiness()!.ready || publishing()" (click)="doPublish()">{{ publishing() ? 'Publishing…' : 'Publish course' }}</button>
+        </div>
       </div>
     </div>
   </div>

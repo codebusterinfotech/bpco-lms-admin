@@ -1,8 +1,8 @@
-// src/app/features/courses/courses.component.ts
+// src/app/features/courses/list/courses.component.ts
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
 import { Select } from 'primeng/select';
+import { Router, RouterLink } from '@angular/router';
 import { CoursesApiService } from '../../../core/api/courses.api.service';
 import { CourseListItem, CourseStatus } from '../../../core/api/course.types';
 import { apiError } from '../../../core/api/api-error';
@@ -16,13 +16,15 @@ interface SelectOption {
 }
 
 /**
- * Courses list (Module 3). Matches admin-ui-packet/mockups/01-courses-list.html.
- * Loads GET /admin/courses (status + sort server-side; search client-side).
- * Create via inline modal (POST /admin/courses); archive via row action.
+ * Courses list (Module 3). Matches admin-ui-packet/mockups/01-courses-list.html:
+ * segmented status filter + category/sort selects + result count (no search —
+ * the admin list stays "sort + status filter only"; FTS lives in the learner
+ * catalog, M8). Thumbnails, status-dot badges, owner avatars, relative dates,
+ * row overflow menu, dimmed archived rows.
  */
 @Component({
   selector: 'app-courses',
-  imports: [FormsModule, RouterLink, Select],
+  imports: [FormsModule, Select, RouterLink],
   templateUrl: './courses.component.html',
   styleUrl: './courses.component.scss',
 })
@@ -30,24 +32,14 @@ export class CoursesComponent implements OnInit {
   private api = inject(CoursesApiService);
   private router = inject(Router);
 
-  open(id: string): void {
-    this.router.navigate(['/courses', id]);
-  }
-
   private readonly all = signal<CourseListItem[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
 
   readonly statusFilter = signal<StatusFilter>('all');
   readonly sort = signal<SortValue>('created_at_desc');
-  readonly search = signal('');
+  readonly categoryFilter = signal<string>('');
   readonly openMenuId = signal<string | null>(null);
-
-  readonly sortOptions: SelectOption[] = [
-    { label: 'Newest first', value: 'created_at_desc' },
-    { label: 'Recently updated', value: 'updated_at_desc' },
-    { label: 'Title A–Z', value: 'title_asc' },
-  ];
 
   readonly statusTabs: { label: string; value: StatusFilter }[] = [
     { label: 'All', value: 'all' },
@@ -55,16 +47,28 @@ export class CoursesComponent implements OnInit {
     { label: 'Published', value: 'published' },
     { label: 'Archived', value: 'archived' },
   ];
+  readonly sortOptions: SelectOption[] = [
+    { label: 'Newest first', value: 'created_at_desc' },
+    { label: 'Recently updated', value: 'updated_at_desc' },
+    { label: 'Title A–Z', value: 'title_asc' },
+  ];
+  readonly categoryOptions = signal<SelectOption[]>([]);
+  readonly categoryFilterOptions = computed<SelectOption[]>(() => [
+    { label: 'All categories', value: '' },
+    ...this.categoryOptions(),
+  ]);
+  readonly categoryFormOptions = computed<SelectOption[]>(() => [
+    { label: 'No category', value: '' },
+    ...this.categoryOptions(),
+  ]);
 
   // ---- create modal ----
   readonly modalOpen = signal(false);
   readonly fTitle = signal('');
   readonly fShortDesc = signal('');
   readonly fCategoryId = signal<string | null>(null);
-  readonly categoryOptions = signal<SelectOption[]>([]);
   readonly saving = signal(false);
   readonly modalError = signal<string | null>(null);
-
   readonly canSave = computed(
     () =>
       this.fTitle().trim().length > 0 &&
@@ -72,16 +76,28 @@ export class CoursesComponent implements OnInit {
       !this.saving(),
   );
 
-  readonly rows = computed<CourseListItem[]>(() => {
-    const q = this.search().trim().toLowerCase();
-    if (!q) return this.all();
-    return this.all().filter(
-      (c) =>
-        c.title.toLowerCase().includes(q) ||
-        c.short_description.toLowerCase().includes(q) ||
-        (c.category?.name ?? '').toLowerCase().includes(q),
+  // Live slug preview for the create modal (matches backend slugify).
+  readonly titleSlug = computed(() => this.slugify(this.fTitle()));
+  readonly tenantSubdomain =
+    (typeof location !== 'undefined' ? location.hostname.split('.')[0] : '') || 'your-tenant';
+
+  private slugify(input: string): string {
+    return (
+      input
+        .normalize('NFKD')
+        .replace(/[̀-ͯ]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 140) || 'course'
     );
-  });
+  }
+
+  readonly rows = computed(() => this.all());
+  readonly total = computed(() => this.all().length);
+  readonly publishedCount = computed(
+    () => this.all().filter((c) => c.status === 'published').length,
+  );
 
   async ngOnInit(): Promise<void> {
     await this.reload();
@@ -99,6 +115,7 @@ export class CoursesComponent implements OnInit {
       const res = await this.api.list({
         status: this.statusFilter(),
         sort: this.sort(),
+        category_id: this.categoryFilter() || undefined,
         limit: 100,
       });
       this.all.set(res.items);
@@ -110,22 +127,25 @@ export class CoursesComponent implements OnInit {
     }
   }
 
-  onSearch(value: string): void {
-    this.search.set(value);
-  }
-
   async setStatus(value: StatusFilter): Promise<void> {
     if (this.statusFilter() === value) return;
     this.statusFilter.set(value);
     await this.reload();
   }
-
-  async setSort(value: SortValue): Promise<void> {
-    this.sort.set(value);
+  async setSort(value: string): Promise<void> {
+    this.sort.set(value as SortValue);
+    await this.reload();
+  }
+  async setCategory(value: string): Promise<void> {
+    this.categoryFilter.set(value);
     await this.reload();
   }
 
-  toggleMenu(id: string): void {
+  open(id: string): void {
+    this.router.navigate(['/courses', id]);
+  }
+  toggleMenu(id: string, ev: Event): void {
+    ev.stopPropagation();
     this.openMenuId.update((c) => (c === id ? null : id));
   }
 
@@ -140,7 +160,6 @@ export class CoursesComponent implements OnInit {
   closeModal(): void {
     this.modalOpen.set(false);
   }
-
   async save(): Promise<void> {
     if (!this.canSave()) return;
     this.saving.set(true);
@@ -160,30 +179,56 @@ export class CoursesComponent implements OnInit {
     }
   }
 
-  // ---- archive ----
-  async archive(row: CourseListItem): Promise<void> {
+  // ---- row actions ----
+  edit(c: CourseListItem, ev: Event): void {
+    ev.stopPropagation();
+    this.openMenuId.set(null);
+    this.open(c.id);
+  }
+  async archive(c: CourseListItem, ev: Event): Promise<void> {
+    ev.stopPropagation();
     this.openMenuId.set(null);
     try {
-      await this.api.archive(row.id);
+      await this.api.archive(c.id);
       await this.reload();
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not archive the course.');
     }
   }
+  notYet(ev: Event): void {
+    ev.stopPropagation();
+    this.openMenuId.set(null);
+    this.error.set('Duplicate and learner preview arrive in a later module.');
+  }
 
   // ---- display helpers ----
+  isIncomplete(c: CourseListItem): boolean {
+    return c.status === 'draft' && !c.cover_image_url;
+  }
+  initials(name: string | undefined | null): string {
+    if (!name) return '–';
+    return name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase();
+  }
   formatStorage(bytes: number): string {
-    if (!bytes) return '—';
+    if (!bytes) return '0 MB';
     const mb = bytes / (1024 * 1024);
     if (mb < 1024) return `${mb.toFixed(mb < 10 ? 1 : 0)} MB`;
     return `${(mb / 1024).toFixed(1)} GB`;
   }
-
-  formatDate(iso: string): string {
-    return new Date(iso).toLocaleDateString(undefined, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    });
+  relativeTime(iso: string): string {
+    const sec = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+    if (sec < 60) return 'Just now';
+    const min = sec / 60;
+    if (min < 60) return `${Math.floor(min)} min ago`;
+    const hr = min / 60;
+    if (hr < 24) return `${Math.floor(hr)} hour${Math.floor(hr) === 1 ? '' : 's'} ago`;
+    const day = hr / 24;
+    if (day < 2) return 'Yesterday';
+    if (day < 7) return `${Math.floor(day)} days ago`;
+    const wk = day / 7;
+    if (wk < 5) return `${Math.floor(wk)} week${Math.floor(wk) === 1 ? '' : 's'} ago`;
+    const mo = day / 30;
+    if (mo < 12) return `${Math.floor(mo)} month${Math.floor(mo) === 1 ? '' : 's'} ago`;
+    return `${Math.floor(day / 365)} year(s) ago`;
   }
 }

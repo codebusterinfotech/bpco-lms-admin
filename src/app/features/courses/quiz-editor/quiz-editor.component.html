@@ -1,0 +1,202 @@
+@if (loading()) {
+  <div class="editor__loading">Loading quiz…</div>
+} @else if (quiz(); as qz) {
+  <!-- Questions card -->
+  <div class="lc-card">
+    <div class="lc-card__head">
+      <div>
+        <div class="lc-card__title">Questions</div>
+        <div class="lc-card__sub">Click a question to expand and edit. Drag to reorder.</div>
+      </div>
+    </div>
+
+    <div class="quiz-summary">
+      <span class="quiz-summary__item"><strong>{{ questions().length }}</strong> question{{ questions().length === 1 ? '' : 's' }}</span>
+      <span class="quiz-summary__sep"></span>
+      <span class="quiz-summary__item"><strong>{{ totalPoints() }}</strong> point{{ totalPoints() === 1 ? '' : 's' }}</span>
+      <span class="quiz-summary__sep"></span>
+      <span class="quiz-summary__item">pass mark <strong>{{ qz.pass_mark_percent }}%</strong></span>
+    </div>
+
+    <div class="q-list">
+      @for (q of questions(); track q.id; let i = $index) {
+        <div class="q-card" [class.q-card--expanded]="expandedId() === q.id"
+          draggable="true" (dragstart)="onDragStart(q)" (dragover)="onDragOver($event)" (drop)="onDrop(q)">
+          <div class="q-collapsed" (click)="toggleExpand(q.id)">
+            <span class="q-drag" title="Drag to reorder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="18" r="1"/></svg></span>
+            <span class="q-num">Q{{ i + 1 }}</span>
+            <span class="q-text">{{ q.question_text || 'Untitled question' }}</span>
+            <span class="q-type-badge"
+              [class.q-type-badge--single]="q.question_type === 'single_choice'"
+              [class.q-type-badge--multi]="q.question_type === 'multiple_choice'"
+              [class.q-type-badge--tf]="q.question_type === 'true_false'">{{ typeLabel(q.question_type) }}</span>
+            @if (q.dirty) { <span class="q-unsaved" title="Unsaved changes">●</span> }
+            <span class="q-chevron" [class.q-chevron--open]="expandedId() === q.id"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></span>
+          </div>
+
+          @if (expandedId() === q.id) {
+            <div class="q-expanded">
+              <div class="q-row-head">
+                <div class="q-row-head__left">
+                  <span class="q-num-expanded">Q{{ i + 1 }}</span>
+                  <p-select styleClass="q-type-select" [options]="typeOptions"
+                    [ngModel]="q.question_type" (onChange)="onTypeChange(q, $event.value)"
+                    optionLabel="label" optionValue="value" appendTo="body" />
+                  <span class="q-points-wrap">
+                    <input class="q-points" type="number" min="1" max="100" [ngModel]="q.points" (ngModelChange)="q.points = $event; q.dirty = true" />
+                    <span class="q-points-label">pts</span>
+                  </span>
+                </div>
+                <div class="q-row-head__actions">
+                  <button class="q-mini-btn" type="button" title="Save question"
+                    [disabled]="savingId() === q.id" (click)="saveQuestion(q)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                    {{ savingId() === q.id ? 'Saving…' : 'Save' }}
+                  </button>
+                  <button class="q-mini-btn q-mini-btn--danger" type="button" title="Delete question" (click)="deleteQuestion(q)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="q-field">
+                <label class="q-field__label">Question text</label>
+                <input class="q-text-input" type="text" placeholder="Type the question…"
+                  [ngModel]="q.question_text" (ngModelChange)="q.question_text = $event; q.dirty = true" />
+              </div>
+
+              <div class="q-field">
+                <label class="q-field__label">Options · {{ correctHint(q) }}</label>
+                <div class="opt-list">
+                  @for (opt of q.options; track $index; let oi = $index) {
+                    <div class="opt-row" [class.opt-row--correct]="opt.is_correct">
+                      <span class="opt-marker"
+                        [class.opt-marker--square]="isMulti(q)"
+                        [class.opt-marker--correct]="opt.is_correct"
+                        title="Mark correct" (click)="markCorrect(q, oi)"></span>
+                      <input class="opt-text" type="text" placeholder="Option text…"
+                        [ngModel]="opt.option_text" (ngModelChange)="opt.option_text = $event; q.dirty = true"
+                        [readonly]="q.question_type === 'true_false'" />
+                      @if (q.question_type !== 'true_false' && q.options.length > 2) {
+                        <button class="opt-remove" type="button" title="Remove option" (click)="removeOption(q, oi)">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
+                @if (q.question_type !== 'true_false') {
+                  <button class="add-opt-btn" type="button" (click)="addOption(q)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    Add option
+                  </button>
+                }
+                @if (isMulti(q)) {
+                  <label class="q-partial">
+                    <input type="checkbox" [ngModel]="q.partial_credit_enabled" (ngModelChange)="q.partial_credit_enabled = $event; q.dirty = true" />
+                    Award partial credit for partially-correct answers
+                  </label>
+                }
+              </div>
+
+              <div class="q-field">
+                <label class="q-field__label">Explanation <span class="q-field__opt">— shown after answering, if explanations are on</span></label>
+                <textarea class="q-explain-input" rows="2" placeholder="e.g., Length beats complexity — a passphrase is much harder to brute-force."
+                  [ngModel]="q.explanation" (ngModelChange)="q.explanation = $event; q.dirty = true"></textarea>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="add-q-types">
+      <button class="add-q-btn" type="button" (click)="addQuestion('single_choice')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Single choice
+      </button>
+      <button class="add-q-btn" type="button" (click)="addQuestion('multiple_choice')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Multiple choice
+      </button>
+      <button class="add-q-btn" type="button" (click)="addQuestion('true_false')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        True / false
+      </button>
+    </div>
+  </div>
+
+  <!-- Quiz configuration card -->
+  <div class="lc-card">
+    <div class="lc-card__head">
+      <div>
+        <div class="lc-card__title">Quiz configuration</div>
+        <div class="lc-card__sub">How the quiz behaves at runtime — pass mark, attempts, time limit, and what's shown to the learner.</div>
+      </div>
+    </div>
+
+    <div class="cfg-grid">
+      <div class="cfg-field">
+        <label class="cfg-field__label">Pass mark</label>
+        <div class="cfg-suffix"><input type="number" min="1" max="100" [ngModel]="qz.pass_mark_percent" (ngModelChange)="patchConfig({ pass_mark_percent: +$event })" /><span>%</span></div>
+        <div class="cfg-field__hint">Minimum score to pass.</div>
+      </div>
+      <div class="cfg-field">
+        <label class="cfg-field__label">Max attempts</label>
+        <div class="cfg-suffix"><input type="number" min="0" [ngModel]="qz.max_attempts ?? 0" (ngModelChange)="patchConfig({ max_attempts: +$event })" /><span>tries</span></div>
+        <div class="cfg-field__hint">Use 0 for unlimited attempts.</div>
+      </div>
+      <div class="cfg-field">
+        <label class="cfg-field__label">Cooldown between attempts</label>
+        <div class="cfg-suffix"><input type="number" min="0" [ngModel]="qz.cooldown_hours ?? 0" (ngModelChange)="patchConfig({ cooldown_hours: +$event })" /><span>hours</span></div>
+        <div class="cfg-field__hint">0 for no wait.</div>
+      </div>
+      <div class="cfg-field">
+        <label class="cfg-field__label">Time limit</label>
+        <div class="cfg-suffix"><input type="number" min="0" [ngModel]="qz.time_limit_minutes ?? 0" (ngModelChange)="patchConfig({ time_limit_minutes: +$event })" /><span>minutes</span></div>
+        <div class="cfg-field__hint">0 for no limit.</div>
+      </div>
+      <div class="cfg-field">
+        <label class="cfg-field__label">Questions per screen</label>
+        <p-select styleClass="eh-select-full" [options]="perScreenOptions"
+          [ngModel]="qz.questions_per_screen" (onChange)="patchConfig({ questions_per_screen: $event.value })"
+          optionLabel="label" optionValue="value" appendTo="body" />
+      </div>
+      <div class="cfg-field">
+        <label class="cfg-field__label">Show correct answers</label>
+        <p-select styleClass="eh-select-full" [options]="showAnswersOptions"
+          [ngModel]="qz.show_correct_answers" (onChange)="patchConfig({ show_correct_answers: $event.value })"
+          optionLabel="label" optionValue="value" appendTo="body" />
+      </div>
+    </div>
+
+    <div class="cfg-toggles">
+      <label class="cfg-toggle">
+        <span><strong>Randomize question order</strong><em>Each learner sees questions in a different order.</em></span>
+        <span class="toggle"><input type="checkbox" [ngModel]="qz.randomise_question_order" (ngModelChange)="patchConfig({ randomise_question_order: $event })" /><span class="toggle__slider"></span></span>
+      </label>
+      <label class="cfg-toggle">
+        <span><strong>Randomize option order</strong><em>Shuffle the answer options within each question.</em></span>
+        <span class="toggle"><input type="checkbox" [ngModel]="qz.randomise_option_order" (ngModelChange)="patchConfig({ randomise_option_order: $event })" /><span class="toggle__slider"></span></span>
+      </label>
+      <label class="cfg-toggle">
+        <span><strong>Show explanations</strong><em>Reveal each question's explanation after answering.</em></span>
+        <span class="toggle"><input type="checkbox" [ngModel]="qz.show_explanations" (ngModelChange)="patchConfig({ show_explanations: $event })" /><span class="toggle__slider"></span></span>
+      </label>
+    </div>
+  </div>
+
+  <!-- Completion rule card -->
+  <div class="lc-card">
+    <div class="lc-card__head">
+      <div>
+        <div class="lc-card__title">Completion rule</div>
+        <div class="lc-card__sub">The lesson auto-completes when the learner passes the quiz; otherwise it stays open until attempts are exhausted.</div>
+      </div>
+    </div>
+  </div>
+
+  @if (savedAt()) { <span class="editor__saved">Saved</span> }
+}
+
+@if (error()) { <div class="editor__error">{{ error() }}</div> }

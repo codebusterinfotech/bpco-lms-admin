@@ -1,19 +1,24 @@
 // src/app/features/courses/lesson-editor.component.ts
 import {
   Component,
+  ElementRef,
   EventEmitter,
   Input,
   OnChanges,
   Output,
+  ViewChild,
+  computed,
   inject,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Select } from 'primeng/select';
 import { LessonContentApiService } from '../../../core/api/lesson-content.api.service';
-import { LessonContentType } from '../../../core/api/course.types';
+import { GalleryImage, LessonContentType } from '../../../core/api/course.types';
 import { apiError } from '../../../core/api/api-error';
+import { QuizEditorComponent } from '../quiz-editor/quiz-editor.component';
 
-const UPLOAD_TYPES: LessonContentType[] = ['video', 'pdf', 'audio', 'image_gallery'];
+const UPLOAD_TYPES: LessonContentType[] = [];
 
 /**
  * Per-type lesson content editor (Module 3, mockups 06-13).
@@ -22,7 +27,7 @@ const UPLOAD_TYPES: LessonContentType[] = ['video', 'pdf', 'audio', 'image_galle
  */
 @Component({
   selector: 'app-lesson-editor',
-  imports: [FormsModule],
+  imports: [FormsModule, Select, QuizEditorComponent],
   templateUrl: './lesson-editor.component.html',
   styleUrl: './lesson-editor.component.scss',
 })
@@ -38,17 +43,139 @@ export class LessonEditorComponent implements OnChanges {
   readonly error = signal<string | null>(null);
   readonly savedAt = signal<number | null>(null);
 
-  // text
+  // text (rich-text editor)
+  @ViewChild('rteCanvas') rteCanvas?: ElementRef<HTMLDivElement>;
   readonly html = signal('');
   readonly autoComplete = signal(true);
+  readonly TEXT_MAX_BYTES = 51200; // 50 KB (matches backend)
+  readonly textBytes = computed(() => new TextEncoder().encode(this.html()).length);
+  readonly textWords = computed(() => {
+    const plain = this.html().replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/gi, ' ').trim();
+    return plain ? plain.split(/\s+/).length : 0;
+  });
   // youtube
   readonly youtubeUrl = signal('');
   readonly minWatch = signal<number | null>(null);
   readonly youtubeVideoId = signal<string | null>(null);
+  readonly ytSaving = signal(false);
+  readonly ytId = computed(() => this.extractYoutubeId(this.youtubeUrl()));
+  ytThumb(): string | null {
+    const id = this.ytId();
+    return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : null;
+  }
+  ytWatchUrl(): string {
+    return `https://www.youtube.com/watch?v=${this.ytId()}`;
+  }
+  private extractYoutubeId(url: string): string | null {
+    try {
+      const u = new URL(url.trim());
+      const host = u.hostname.replace(/^www\./, '');
+      if (host === 'youtu.be') return u.pathname.slice(1).split('/')[0] || null;
+      if (host === 'youtube.com' || host === 'm.youtube.com') {
+        if (u.searchParams.get('v')) return u.searchParams.get('v');
+        const parts = u.pathname.split('/').filter(Boolean);
+        if (['embed', 'shorts', 'v'].includes(parts[0])) return parts[1] ?? null;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+  async saveYoutube(): Promise<void> {
+    if (!this.ytId()) {
+      if (this.youtubeUrl().trim()) this.error.set('Enter a valid YouTube URL (youtube.com/watch?v=… or youtu.be/…).');
+      return;
+    }
+    this.ytSaving.set(true);
+    this.error.set(null);
+    try {
+      const c = await this.contentApi.putYoutube(this.lessonId, {
+        youtube_url: this.youtubeUrl().trim(),
+        min_watch_percent: this.minWatch(),
+      });
+      this.youtubeVideoId.set(c.youtube_video_id);
+      this.savedAt.set(Date.now());
+      this.changed.emit();
+    } catch (err) {
+      this.error.set(apiError(err).message ?? 'Could not save the YouTube link.');
+    } finally {
+      this.ytSaving.set(false);
+    }
+  }
+  clearYoutube(): void {
+    this.youtubeUrl.set('');
+    this.youtubeVideoId.set(null);
+  }
   // external link
   readonly extUrl = signal('');
   readonly buttonLabel = signal('Open Resource');
   readonly extDesc = signal('');
+  readonly extSaving = signal(false);
+  readonly extValid = computed(() => /^https?:\/\/.+/i.test(this.extUrl().trim()));
+  readonly extDangerous = computed(() => /^(javascript|data|file|vbscript):/i.test(this.extUrl().trim()));
+  extHost(): string {
+    try {
+      return new URL(this.extUrl().trim()).host;
+    } catch {
+      return this.extUrl().trim();
+    }
+  }
+  async saveExternalLink(): Promise<void> {
+    if (!this.extUrl().trim()) return;
+    if (!this.extValid()) {
+      this.error.set('Enter a valid http:// or https:// URL.');
+      return;
+    }
+    this.extSaving.set(true);
+    this.error.set(null);
+    try {
+      await this.contentApi.putExternalLink(this.lessonId, {
+        external_url: this.extUrl().trim(),
+        button_label: this.buttonLabel().trim() || 'Open Resource',
+        short_description: this.extDesc().trim() || null,
+      });
+      this.savedAt.set(Date.now());
+      this.changed.emit();
+    } catch (err) {
+      this.error.set(apiError(err).message ?? 'Could not save the link.');
+    } finally {
+      this.extSaving.set(false);
+    }
+  }
+  // video
+  readonly videoUrl = signal<string | null>(null);
+  readonly videoUploading = signal(false);
+  readonly videoSize = signal(0);
+  readonly videoDuration = signal<number | null>(null);
+  readonly videoQuality = signal<string | null>(null);
+  readonly videoMinWatch = signal(90);
+  // audio
+  readonly audioUrl = signal<string | null>(null);
+  readonly audioUploading = signal(false);
+  readonly audioName = signal('');
+  readonly audioSize = signal(0);
+  readonly audioFormat = signal('');
+  readonly audioDuration = signal<number | null>(null);
+  readonly audioMinListen = signal(90);
+  // deterministic decorative waveform bar heights (no real extraction)
+  readonly waveBars = Array.from({ length: 56 }, (_, i) =>
+    30 + Math.round(55 * Math.abs(Math.sin(i * 0.7) * Math.cos(i * 0.23))),
+  );
+  // pdf
+  readonly pdfUrl = signal<string | null>(null);
+  readonly pdfName = signal('');
+  readonly pdfSize = signal(0);
+  readonly pdfPages = signal<number | null>(null);
+  readonly pdfAutoComplete = signal(true);
+  readonly pdfUploading = signal(false);
+
+  // image gallery
+  readonly galImages = signal<GalleryImage[]>([]);
+  readonly galMax = signal(50);
+  readonly galUploading = signal(false);
+  readonly galDims = signal<Record<string, string>>({});
+  readonly galDragIndex = signal<number | null>(null);
+  readonly galOverIndex = signal<number | null>(null);
 
   isEditable(): boolean {
     return ['text', 'youtube', 'external_link'].includes(this.contentType);
@@ -67,6 +194,64 @@ export class LessonEditorComponent implements OnChanges {
   async ngOnChanges(): Promise<void> {
     this.error.set(null);
     this.savedAt.set(null);
+    this.videoUrl.set(null);
+    this.audioUrl.set(null);
+    if (this.contentType === 'video') {
+      this.loading.set(true);
+      try {
+        const c = await this.contentApi.getVideo(this.lessonId).catch(() => null);
+        this.videoUrl.set(c?.video_url ?? null);
+        this.videoSize.set(c?.file_size_bytes ?? 0);
+        this.videoDuration.set(c?.duration_seconds ?? null);
+        this.videoMinWatch.set(c?.min_watch_percent ?? 90);
+      } finally {
+        this.loading.set(false);
+      }
+      return;
+    }
+    if (this.contentType === 'audio') {
+      this.loading.set(true);
+      try {
+        const c = await this.contentApi.getAudio(this.lessonId).catch(() => null);
+        this.audioUrl.set(c?.audio_url ?? null);
+        this.audioName.set(c?.file_name ?? '');
+        this.audioSize.set(c?.file_size_bytes ?? 0);
+        this.audioFormat.set(c?.file_format ?? '');
+        this.audioDuration.set(c?.duration_seconds ?? null);
+        this.audioMinListen.set(c?.min_listen_percent ?? 90);
+      } finally {
+        this.loading.set(false);
+      }
+      return;
+    }
+    if (this.contentType === 'pdf') {
+      this.pdfUrl.set(null);
+      this.loading.set(true);
+      try {
+        const c = await this.contentApi.getPdf(this.lessonId).catch(() => null);
+        if (c) {
+          this.pdfUrl.set(c.pdf_url);
+          this.pdfName.set(c.file_name);
+          this.pdfSize.set(c.file_size_bytes);
+          this.pdfPages.set(c.page_count);
+          this.pdfAutoComplete.set(c.auto_complete_on_last_page);
+        }
+      } finally {
+        this.loading.set(false);
+      }
+      return;
+    }
+    if (this.contentType === 'image_gallery') {
+      this.loading.set(true);
+      try {
+        const c = await this.contentApi.getGallery(this.lessonId).catch(() => null);
+        this.galImages.set(c?.images ?? []);
+        this.galMax.set(c?.max_images ?? 50);
+      } finally {
+        this.loading.set(false);
+      }
+      return;
+    }
     if (!this.isEditable()) return;
     this.loading.set(true);
     try {
@@ -74,6 +259,10 @@ export class LessonEditorComponent implements OnChanges {
         const c = await this.contentApi.getText(this.lessonId);
         this.html.set(c.content_html ?? '');
         this.autoComplete.set(c.auto_complete_on_scroll);
+        // seed the contenteditable canvas once the @case('text') view renders
+        setTimeout(() => {
+          if (this.rteCanvas) this.rteCanvas.nativeElement.innerHTML = this.html();
+        }, 0);
       } else if (this.contentType === 'youtube') {
         const c = await this.contentApi.getYoutube(this.lessonId).catch(() => null);
         this.youtubeUrl.set(c?.youtube_url ?? '');
@@ -92,7 +281,289 @@ export class LessonEditorComponent implements OnChanges {
     }
   }
 
+  async onVideoSelected(ev: Event): Promise<void> {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('video/')) {
+      this.error.set('Please choose a video file.');
+      return;
+    }
+    this.videoUploading.set(true);
+    this.error.set(null);
+    try {
+      const c = await this.contentApi.uploadVideo(this.lessonId, file);
+      this.videoUrl.set(c.video_url);
+      this.videoSize.set(c.file_size_bytes);
+      this.videoMinWatch.set(c.min_watch_percent);
+      this.savedAt.set(Date.now());
+      this.changed.emit();
+    } catch (err) {
+      this.error.set(apiError(err).message ?? 'Could not upload the video.');
+    } finally {
+      this.videoUploading.set(false);
+    }
+  }
+  /** Read duration + resolution from the player once metadata loads (no transcoding). */
+  onVideoMeta(ev: Event): void {
+    const v = ev.target as HTMLVideoElement;
+    if (isFinite(v.duration)) this.videoDuration.set(Math.round(v.duration));
+    const h = v.videoHeight;
+    if (h) {
+      const q = h <= 360 ? '360p' : h <= 480 ? '480p' : h <= 720 ? '720p' : h <= 1080 ? '1080p' : `${h}p`;
+      this.videoQuality.set(q);
+    }
+  }
+  fmtDuration(sec: number | null): string {
+    if (!sec) return '—';
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return m ? `${m} min ${s} s` : `${s} s`;
+  }
+  videoFormat(): string {
+    const url = this.videoUrl() ?? '';
+    const ext = url.split('.').pop()?.toUpperCase() ?? '';
+    return /^(MP4|WEBM|MOV|MKV|OGG)$/.test(ext) ? ext : 'Video';
+  }
+
+  async onMinWatch(value: number): Promise<void> {
+    this.videoMinWatch.set(value);
+    try {
+      await this.contentApi.updateVideo(this.lessonId, value);
+      this.savedAt.set(Date.now());
+    } catch (err) {
+      this.error.set(apiError(err).message ?? 'Could not update the watch requirement.');
+    }
+  }
+
+  async onAudioSelected(ev: Event): Promise<void> {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('audio/')) {
+      this.error.set('Please choose an audio file (MP3 or M4A).');
+      return;
+    }
+    this.audioUploading.set(true);
+    this.error.set(null);
+    try {
+      const c = await this.contentApi.uploadAudio(this.lessonId, file);
+      this.audioUrl.set(c.audio_url);
+      this.audioName.set(c.file_name);
+      this.audioSize.set(c.file_size_bytes);
+      this.audioFormat.set(c.file_format);
+      this.audioMinListen.set(c.min_listen_percent);
+      this.savedAt.set(Date.now());
+      this.changed.emit();
+    } catch (err) {
+      this.error.set(apiError(err).message ?? 'Could not upload the audio.');
+    } finally {
+      this.audioUploading.set(false);
+    }
+  }
+  onAudioMeta(ev: Event): void {
+    const a = ev.target as HTMLAudioElement;
+    if (isFinite(a.duration)) this.audioDuration.set(Math.round(a.duration));
+  }
+  async onAudioMinListen(value: number): Promise<void> {
+    this.audioMinListen.set(value);
+    try {
+      await this.contentApi.updateAudio(this.lessonId, value);
+      this.savedAt.set(Date.now());
+    } catch (err) {
+      this.error.set(apiError(err).message ?? 'Could not update the listen requirement.');
+    }
+  }
+
+  async onGallerySelected(ev: Event): Promise<void> {
+    const input = ev.target as HTMLInputElement;
+    const files = input.files ? Array.from(input.files) : [];
+    input.value = '';
+    const imgs = files.filter((f) => f.type.startsWith('image/'));
+    if (!imgs.length) {
+      if (files.length) this.error.set('Please choose image files (JPG, PNG, WebP, GIF).');
+      return;
+    }
+    this.galUploading.set(true);
+    this.error.set(null);
+    try {
+      const c = await this.contentApi.uploadGallery(this.lessonId, imgs);
+      this.galImages.set(c.images);
+      this.galMax.set(c.max_images);
+      this.savedAt.set(Date.now());
+      this.changed.emit();
+    } catch (err) {
+      this.error.set(apiError(err).message ?? 'Could not upload the images.');
+    } finally {
+      this.galUploading.set(false);
+    }
+  }
+  async removeGalleryImage(id: string): Promise<void> {
+    try {
+      const c = await this.contentApi.removeGalleryImage(this.lessonId, id);
+      this.galImages.set(c.images);
+      this.changed.emit();
+    } catch (err) {
+      this.error.set(apiError(err).message ?? 'Could not remove the image.');
+    }
+  }
+  onGalImgLoad(id: string, ev: Event): void {
+    const el = ev.target as HTMLImageElement;
+    if (el.naturalWidth)
+      this.galDims.update((d) => ({ ...d, [id]: `${el.naturalWidth} × ${el.naturalHeight}` }));
+  }
+  galDragStart(i: number): void {
+    this.galDragIndex.set(i);
+  }
+  galDragOver(i: number, ev: DragEvent): void {
+    ev.preventDefault();
+    this.galOverIndex.set(i);
+  }
+  galDragEnd(): void {
+    this.galDragIndex.set(null);
+    this.galOverIndex.set(null);
+  }
+  async galDrop(to: number): Promise<void> {
+    const from = this.galDragIndex();
+    this.galDragIndex.set(null);
+    this.galOverIndex.set(null);
+    if (from === null || from === to) return;
+    const arr = [...this.galImages()];
+    const [moved] = arr.splice(from, 1);
+    arr.splice(to, 0, moved);
+    arr.forEach((im, idx) => (im.sort_order = idx));
+    this.galImages.set(arr);
+    try {
+      await this.contentApi.reorderGallery(this.lessonId, arr.map((a) => a.id));
+      this.savedAt.set(Date.now());
+      this.changed.emit();
+    } catch (err) {
+      this.error.set(apiError(err).message ?? 'Could not reorder the images.');
+    }
+  }
+  async saveCaption(img: GalleryImage, caption: string): Promise<void> {
+    const next = caption.trim();
+    if ((img.caption ?? '') === next) return;
+    try {
+      await this.contentApi.updateGalleryImage(this.lessonId, img.id, next || null);
+      img.caption = next || null;
+      this.savedAt.set(Date.now());
+    } catch (err) {
+      this.error.set(apiError(err).message ?? 'Could not save the caption.');
+    }
+  }
+
+  async onPdfSelected(ev: Event): Promise<void> {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (file.type !== 'application/pdf') {
+      this.error.set('Please choose a PDF file.');
+      return;
+    }
+    this.pdfUploading.set(true);
+    this.error.set(null);
+    try {
+      const c = await this.contentApi.uploadPdf(this.lessonId, file);
+      this.pdfUrl.set(c.pdf_url);
+      this.pdfName.set(c.file_name);
+      this.pdfSize.set(c.file_size_bytes);
+      this.pdfAutoComplete.set(c.auto_complete_on_last_page);
+      this.savedAt.set(Date.now());
+      this.changed.emit();
+    } catch (err) {
+      this.error.set(apiError(err).message ?? 'Could not upload the PDF.');
+    } finally {
+      this.pdfUploading.set(false);
+    }
+  }
+  async togglePdfAutoComplete(): Promise<void> {
+    this.pdfAutoComplete.update((v) => !v);
+    try {
+      await this.contentApi.updatePdf(this.lessonId, this.pdfAutoComplete());
+      this.savedAt.set(Date.now());
+    } catch (err) {
+      this.error.set(apiError(err).message ?? 'Could not update the option.');
+    }
+  }
+  fmtSize(bytes: number): string {
+    const mb = bytes / (1024 * 1024);
+    return mb < 1 ? `${(bytes / 1024).toFixed(0)} KB` : `${mb.toFixed(mb < 10 ? 1 : 0)} MB`;
+  }
+  pdfHeading(): string {
+    return this.pdfName().replace(/\.[^.]+$/, '') || 'Document';
+  }
+  pdfReadTime(): string {
+    const p = this.pdfPages();
+    return p ? `~ ${Math.max(1, Math.round(p * 1.2))} min` : '—';
+  }
+
+  // ---- rich-text editor (contenteditable) ----
+  exec(command: string, value?: string): void {
+    document.execCommand(command, false, value);
+    this.syncHtml();
+    this.rteCanvas?.nativeElement.focus();
+  }
+  readonly headingSel = signal('P');
+  readonly headingOptions = [
+    { label: 'Paragraph', value: 'P' },
+    { label: 'Heading 1', value: 'H1' },
+    { label: 'Heading 2', value: 'H2' },
+    { label: 'Heading 3', value: 'H3' },
+    { label: 'Heading 4', value: 'H4' },
+    { label: 'Heading 5', value: 'H5' },
+    { label: 'Heading 6', value: 'H6' },
+  ];
+  onHeading(value: string): void {
+    this.exec('formatBlock', value);
+    this.headingSel.set('P'); // reset — it's a command, not a bound style
+  }
+  insertLink(): void {
+    const url = window.prompt('Link URL', 'https://');
+    if (url) this.exec('createLink', url);
+  }
+  insertImage(): void {
+    const url = window.prompt('Image URL', 'https://');
+    if (url) this.exec('insertImage', url);
+  }
+  syncHtml(): void {
+    if (this.rteCanvas) this.html.set(this.rteCanvas.nativeElement.innerHTML);
+  }
+  /** Stop pasted images becoming base64 (which blows the 50 KB limit). */
+  onPaste(ev: ClipboardEvent): void {
+    const items = ev.clipboardData?.items ? Array.from(ev.clipboardData.items) : [];
+    if (items.some((it) => it.kind === 'file' && it.type.startsWith('image/'))) {
+      ev.preventDefault();
+      this.error.set('Pasting image files isn’t supported — use the Image button with a URL instead.');
+      return;
+    }
+    // After an HTML paste settles, strip any embedded base64 images.
+    setTimeout(() => {
+      const el = this.rteCanvas?.nativeElement;
+      if (!el) return;
+      const dataImgs = el.querySelectorAll('img[src^="data:"]');
+      if (dataImgs.length) {
+        dataImgs.forEach((i) => i.remove());
+        this.error.set('Removed pasted inline image(s) — add images with the Image button (URL) instead.');
+      }
+      this.syncHtml();
+    }, 0);
+  }
+
   async save(): Promise<void> {
+    // Guard the text size client-side so we surface a clear message instead of a
+    // failed request (the backend rejects content over 50 KB). Pasted images embed
+    // as base64 and are the usual cause — use the Image button with a URL instead.
+    if (this.contentType === 'text' && this.textBytes() > this.TEXT_MAX_BYTES) {
+      this.error.set(
+        `Content is ${(this.textBytes() / 1024).toFixed(1)} KB — over the 50 KB limit. ` +
+          `Remove large content or pasted images (use the Image button with a URL instead), then save.`,
+      );
+      return;
+    }
     this.saving.set(true);
     this.error.set(null);
     try {

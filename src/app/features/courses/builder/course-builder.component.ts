@@ -1,13 +1,16 @@
-// src/app/features/courses/course-builder.component.ts
-import { Component, OnInit, inject, signal } from '@angular/core';
+// src/app/features/courses/builder/course-builder.component.ts
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Select } from 'primeng/select';
 import { CoursesApiService } from '../../../core/api/courses.api.service';
 import { ModulesApiService } from '../../../core/api/modules.api.service';
 import { LessonsApiService } from '../../../core/api/lessons.api.service';
 import {
+  ChecklistSection,
   CourseDetail,
+  DestructiveImpact,
   LessonContentType,
   PublishReadiness,
 } from '../../../core/api/course.types';
@@ -21,6 +24,8 @@ interface TreeLesson {
   title: string;
   content_type: LessonContentType;
   sort_order: number;
+  is_required: boolean;
+  estimated_duration_minutes: number | null;
 }
 interface TreeModule {
   id: string;
@@ -30,78 +35,139 @@ interface TreeModule {
 }
 
 type Tab = 'content' | 'settings' | 'collaborators';
+type SelKind = 'basics' | 'module' | 'lesson';
 
 export const LESSON_TYPE_OPTIONS: { label: string; value: LessonContentType }[] = [
-  { label: 'Text', value: 'text' },
   { label: 'Video', value: 'video' },
   { label: 'PDF', value: 'pdf' },
   { label: 'Audio', value: 'audio' },
-  { label: 'YouTube', value: 'youtube' },
-  { label: 'Image gallery', value: 'image_gallery' },
-  { label: 'External link', value: 'external_link' },
+  { label: 'Text', value: 'text' },
   { label: 'Quiz', value: 'quiz' },
+  { label: 'Gallery', value: 'image_gallery' },
+  { label: 'YouTube', value: 'youtube' },
+  { label: 'Link', value: 'external_link' },
 ];
 
+const TYPE_ICON_CLASS: Record<LessonContentType, string> = {
+  video: 'lti-video',
+  pdf: 'lti-pdf',
+  audio: 'lti-audio',
+  text: 'lti-text',
+  quiz: 'lti-quiz',
+  image_gallery: 'lti-gallery',
+  youtube: 'lti-youtube',
+  external_link: 'lti-link',
+};
+
 /**
- * Course builder (Module 3, mockups 03/04). Hosts the content tree + lesson
- * editor, the settings and collaborators tabs, the publish drawer, and the
- * destructive-edit warn modal. The tree is held in component state so the
- * builder stays usable even before the preview/tree endpoint ships.
+ * Course builder (Module 3, mockups 03/04). Course header + tabs; two-pane
+ * Content: left curriculum tree (Course basics + modules/lessons), center canvas
+ * (basics form / module view with lesson cards + type picker / lesson editor).
  */
 @Component({
   selector: 'app-course-builder',
   imports: [
     FormsModule,
-    RouterLink,
+    NgTemplateOutlet,
     Select,
     LessonEditorComponent,
     CourseSettingsComponent,
     CourseCollaboratorsComponent,
   ],
   templateUrl: './course-builder.component.html',
-  styleUrls: ['../courses-shared.scss', './course-builder.component.scss'],
+  styleUrls: ['./course-builder.component.scss'],
 })
 export class CourseBuilderComponent implements OnInit {
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
   private api = inject(CoursesApiService);
   private modulesApi = inject(ModulesApiService);
   private lessonsApi = inject(LessonsApiService);
 
   readonly lessonTypeOptions = LESSON_TYPE_OPTIONS;
+  readonly completionOptions = [
+    { label: 'Mark complete', value: 'mark_complete' },
+    { label: 'Quiz passed', value: 'quiz_passed' },
+  ];
 
   readonly courseId = signal<string>('');
   readonly course = signal<CourseDetail | null>(null);
   readonly modules = signal<TreeModule[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-  readonly treeNotice = signal<string | null>(null);
 
   readonly tab = signal<Tab>('content');
-  readonly selectedLessonId = signal<string | null>(null);
-  readonly selectedType = signal<LessonContentType | null>(null);
-  readonly selectedTitle = signal<string>('');
+
+  // selection: which canvas to show
+  readonly selKind = signal<SelKind>('basics');
+  readonly selModuleId = signal<string | null>(null);
+  readonly selLessonId = signal<string | null>(null);
+  readonly selType = signal<LessonContentType | null>(null);
+  readonly selTitle = signal<string>('');
+  readonly expanded = signal<Set<string>>(new Set());
+
+  // selected lesson's editable fields (lesson-level, autosaved)
+  readonly lTitle = signal('');
+  readonly lDesc = signal('');
+  readonly lRequired = signal(true);
+  readonly lEstTime = signal<number | null>(null);
+  readonly lCompletion = signal<'mark_complete' | 'quiz_passed'>('mark_complete');
+
+  readonly lessonIndex = computed(() => {
+    const mod = this.selectedModule();
+    const id = this.selLessonId();
+    if (!mod || !id) return 0;
+    return mod.lessons.findIndex((l) => l.id === id) + 1;
+  });
+
+  // course basics (autosaved)
+  readonly bTitle = signal('');
+  readonly bShortDesc = signal('');
+  readonly bFullDesc = signal('');
+  readonly savedAt = signal<number | null>(null);
+  readonly coverInfo = signal<string | null>(null);
+  readonly coverPreview = signal<string | null>(null);
+
+  // module title inline edit
+  readonly mTitle = signal('');
+
+  // publish readiness
+  readonly readiness = signal<PublishReadiness | null>(null);
+  readonly publishOpen = signal(false);
+  readonly publishing = signal(false);
+  readonly collaboratorCount = signal(0);
+
+  readonly lessonCount = computed(() =>
+    this.modules().reduce((sum, m) => sum + m.lessons.length, 0),
+  );
+  readonly blockingCount = computed(() => this.readiness()?.blocking_issues.length ?? 0);
+  readonly selectedModule = computed(() =>
+    this.modules().find((m) => m.id === this.selModuleId()) ?? null,
+  );
+  readonly courseIncomplete = computed(() => {
+    const c = this.course();
+    return !!c && (!c.cover_image_url || !c.full_description);
+  });
 
   // add-module modal
   readonly moduleModalOpen = signal(false);
   readonly fModuleTitle = signal('');
-
   // add-lesson modal
   readonly lessonModalOpen = signal(false);
   readonly lessonModuleId = signal<string | null>(null);
   readonly fLessonTitle = signal('');
   readonly fLessonType = signal<LessonContentType>('text');
-
   readonly saving = signal(false);
 
   // destructive-warn modal
   readonly warnOpen = signal(false);
   readonly warnMessage = signal('');
+  readonly warnLoading = signal(false);
+  readonly warnImpact = signal<DestructiveImpact | null>(null);
+  readonly warnKind = signal<'module' | 'lesson'>('lesson');
+  readonly warnTargetName = signal('');
+  readonly warnTargetMeta = signal('');
   private pendingDelete: { kind: 'module' | 'lesson'; id: string; moduleId?: string } | null = null;
-
-  // publish drawer
-  readonly publishOpen = signal(false);
-  readonly readiness = signal<PublishReadiness | null>(null);
-  readonly publishing = signal(false);
 
   async ngOnInit(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id')!;
@@ -112,27 +178,33 @@ export class CourseBuilderComponent implements OnInit {
   private async load(): Promise<void> {
     this.loading.set(true);
     try {
-      this.course.set(await this.api.get(this.courseId()));
-      try {
-        const tree = await this.api.tree(this.courseId());
-        this.modules.set(
-          [...tree.modules]
-            .sort((a, b) => a.sort_order - b.sort_order)
-            .map((m) => ({
-              id: m.id,
-              title: m.title,
-              sort_order: m.sort_order,
-              lessons: [...m.lessons]
-                .sort((a, b) => a.sort_order - b.sort_order)
-                .map((l) => ({ id: l.id, title: l.title, content_type: l.content_type, sort_order: l.sort_order })),
-            })),
-        );
-        this.treeNotice.set(null);
-      } catch {
-        this.modules.set([]);
-        this.treeNotice.set('Course structure preview is unavailable; newly added items show here for this session.');
-      }
+      const tree = await this.api.tree(this.courseId());
+      this.applyCourse(tree.course);
+      this.modules.set(
+        [...tree.modules]
+          .sort((a, b) => a.sort_order - b.sort_order)
+          .map((m) => ({
+            id: m.id,
+            title: m.title,
+            sort_order: m.sort_order,
+            lessons: [...m.lessons]
+              .sort((a, b) => a.sort_order - b.sort_order)
+              .map((l) => ({
+                id: l.id,
+                title: l.title,
+                content_type: l.content_type,
+                sort_order: l.sort_order,
+                is_required: l.is_required,
+                estimated_duration_minutes: l.estimated_duration_minutes,
+              })),
+          })),
+      );
+      // expand the first module by default
+      const first = this.modules()[0];
+      if (first) this.expanded.set(new Set([first.id]));
       this.error.set(null);
+      void this.refreshReadiness();
+      void this.refreshCollaboratorCount();
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not load the course.');
     } finally {
@@ -140,28 +212,226 @@ export class CourseBuilderComponent implements OnInit {
     }
   }
 
-  setTab(t: Tab): void { this.tab.set(t); }
-
-  selectLesson(l: TreeLesson): void {
-    this.selectedLessonId.set(l.id);
-    this.selectedType.set(l.content_type);
-    this.selectedTitle.set(l.title);
+  private applyCourse(c: CourseDetail): void {
+    this.course.set(c);
+    this.bTitle.set(c.title);
+    this.bShortDesc.set(c.short_description);
+    this.bFullDesc.set(c.full_description ?? '');
   }
 
+  private async refreshReadiness(): Promise<void> {
+    try {
+      this.readiness.set(await this.api.publishReadiness(this.courseId()));
+    } catch {
+      /* non-fatal */
+    }
+  }
+  private async refreshCollaboratorCount(): Promise<void> {
+    try {
+      const res = await this.api.listCollaborators(this.courseId());
+      this.collaboratorCount.set(res.collaborators?.length ?? 0);
+    } catch {
+      /* non-fatal */
+    }
+  }
+
+  back(): void {
+    this.router.navigate(['/courses']);
+  }
+  setTab(t: Tab): void {
+    this.tab.set(t);
+  }
+
+  // ---- selection ----
+  selectBasics(): void {
+    this.selKind.set('basics');
+    this.selModuleId.set(null);
+    this.selLessonId.set(null);
+  }
+  selectModule(m: TreeModule): void {
+    this.selKind.set('module');
+    this.selModuleId.set(m.id);
+    this.selLessonId.set(null);
+    this.mTitle.set(m.title);
+    this.expanded.update((s) => new Set(s).add(m.id));
+  }
+  selectLesson(l: TreeLesson, moduleId: string): void {
+    this.selKind.set('lesson');
+    this.selModuleId.set(moduleId);
+    this.selLessonId.set(l.id);
+    this.selType.set(l.content_type);
+    this.selTitle.set(l.title);
+    // seed editable fields from the tree node, then refine with the full lesson
+    this.lTitle.set(l.title);
+    this.lDesc.set('');
+    this.lRequired.set(l.is_required);
+    this.lEstTime.set(l.estimated_duration_minutes);
+    void this.loadLessonDetail(l.id);
+  }
+
+  private async loadLessonDetail(lessonId: string): Promise<void> {
+    try {
+      const full = await this.lessonsApi.get(lessonId);
+      if (this.selLessonId() !== lessonId) return; // selection changed
+      this.lTitle.set(full.title);
+      this.lDesc.set(full.description ?? '');
+      this.lRequired.set(full.is_required);
+      this.lEstTime.set(full.estimated_duration_minutes);
+      this.lCompletion.set(full.completion_criteria);
+    } catch {
+      /* non-fatal */
+    }
+  }
+
+  private async saveLessonPatch(patch: Record<string, unknown>): Promise<void> {
+    const id = this.selLessonId();
+    if (!id) return;
+    try {
+      const updated = await this.lessonsApi.update(id, patch);
+      // reflect title in the tree + selected display
+      this.modules.update((ms) =>
+        ms.map((m) =>
+          m.id === this.selModuleId()
+            ? {
+                ...m,
+                lessons: m.lessons.map((l) =>
+                  l.id === id
+                    ? { ...l, title: updated.title, is_required: updated.is_required, estimated_duration_minutes: updated.estimated_duration_minutes }
+                    : l,
+                ),
+              }
+            : m,
+        ),
+      );
+      this.selTitle.set(updated.title);
+      void this.refreshReadiness();
+    } catch (err) {
+      this.error.set(apiError(err).message ?? 'Could not save the lesson.');
+    }
+  }
+
+  saveLessonTitle(): void {
+    const t = this.lTitle().trim();
+    if (t && t !== this.selTitle()) void this.saveLessonPatch({ title: t });
+  }
+  saveLessonDesc(): void {
+    void this.saveLessonPatch({ description: this.lDesc().trim() || null });
+  }
+  toggleRequired(): void {
+    this.lRequired.update((v) => !v);
+    void this.saveLessonPatch({ is_required: this.lRequired() });
+  }
+  saveEstTime(): void {
+    const v = this.lEstTime();
+    void this.saveLessonPatch({ estimated_duration_minutes: v === null || (v as unknown as string) === '' ? null : Number(v) });
+  }
+  setCompletion(v: string): void {
+    this.lCompletion.set(v as 'mark_complete' | 'quiz_passed');
+    void this.saveLessonPatch({ completion_criteria: v });
+  }
+  toggleExpand(id: string, ev: Event): void {
+    ev.stopPropagation();
+    this.expanded.update((s) => {
+      const next = new Set(s);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  }
+  isExpanded(id: string): boolean {
+    return this.expanded().has(id);
+  }
+  moduleIndex(id: string): number {
+    return this.modules().findIndex((m) => m.id === id) + 1;
+  }
+  typeIconClass(t: LessonContentType): string {
+    return TYPE_ICON_CLASS[t];
+  }
   lessonTypeLabel(t: LessonContentType): string {
     return LESSON_TYPE_OPTIONS.find((o) => o.value === t)?.label ?? t;
   }
 
+  // ---- course basics autosave ----
+  async saveBasics(field: 'title' | 'short_description' | 'full_description'): Promise<void> {
+    const c = this.course();
+    if (!c) return;
+    const patch: Record<string, string> = {};
+    if (field === 'title') {
+      if (this.bTitle().trim() === c.title) return;
+      patch['title'] = this.bTitle().trim();
+    } else if (field === 'short_description') {
+      if (this.bShortDesc().trim() === c.short_description) return;
+      patch['short_description'] = this.bShortDesc().trim();
+    } else {
+      if (this.bFullDesc() === (c.full_description ?? '')) return;
+      patch['full_description'] = this.bFullDesc();
+    }
+    try {
+      this.course.set(await this.api.update(this.courseId(), patch));
+      this.savedAt.set(Date.now());
+      void this.refreshReadiness();
+    } catch (err) {
+      this.error.set(apiError(err).message ?? 'Could not save changes.');
+    }
+  }
+  onCoverSelected(ev: Event): void {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = ''; // allow re-selecting the same file
+    if (!file) return;
+    if (!/^image\/(png|jpe?g|webp)$/.test(file.type)) {
+      this.coverInfo.set('Please choose a PNG, JPG, or WebP image.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      this.coverInfo.set('Image is larger than 5 MB. Please choose a smaller file.');
+      return;
+    }
+    this.coverPreview.set(URL.createObjectURL(file));
+    this.coverInfo.set('Uploading…');
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const dataUrl = reader.result as string;
+        this.course.set(await this.api.update(this.courseId(), { cover_image_url: dataUrl }));
+        this.savedAt.set(Date.now());
+        this.coverInfo.set('Cover saved. (Stored inline for now; the media pipeline will move it to CDN storage.)');
+        void this.refreshReadiness();
+      } catch (err) {
+        this.coverInfo.set(apiError(err).message ?? 'Could not save the cover image.');
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // ---- module inline title ----
+  async saveModuleTitle(): Promise<void> {
+    const m = this.selectedModule();
+    const title = this.mTitle().trim();
+    if (!m || !title || title === m.title) return;
+    try {
+      await this.modulesApi.update(m.id, { title });
+      this.modules.update((ms) => ms.map((x) => (x.id === m.id ? { ...x, title } : x)));
+    } catch (err) {
+      this.error.set(apiError(err).message ?? 'Could not rename module.');
+    }
+  }
+
   // ---- add module ----
-  openAddModule(): void { this.fModuleTitle.set(''); this.moduleModalOpen.set(true); }
+  openAddModule(): void {
+    this.fModuleTitle.set('');
+    this.moduleModalOpen.set(true);
+  }
   async saveModule(): Promise<void> {
     const title = this.fModuleTitle().trim();
     if (!title) return;
     this.saving.set(true);
     try {
       const m = await this.modulesApi.create(this.courseId(), { title });
-      this.modules.update((ms) => [...ms, { id: m.id, title: m.title, sort_order: m.sort_order, lessons: [] }]);
+      const node: TreeModule = { id: m.id, title: m.title, sort_order: m.sort_order, lessons: [] };
+      this.modules.update((ms) => [...ms, node]);
       this.moduleModalOpen.set(false);
+      this.selectModule(node);
+      void this.refreshReadiness();
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not add module.');
     } finally {
@@ -170,10 +440,10 @@ export class CourseBuilderComponent implements OnInit {
   }
 
   // ---- add lesson ----
-  openAddLesson(moduleId: string): void {
+  openAddLesson(moduleId: string, type?: LessonContentType): void {
     this.lessonModuleId.set(moduleId);
     this.fLessonTitle.set('');
-    this.fLessonType.set('text');
+    this.fLessonType.set(type ?? 'text');
     this.lessonModalOpen.set(true);
   }
   async saveLesson(): Promise<void> {
@@ -183,15 +453,20 @@ export class CourseBuilderComponent implements OnInit {
     this.saving.set(true);
     try {
       const l = await this.lessonsApi.create(moduleId, { title, content_type: this.fLessonType() });
+      const node: TreeLesson = {
+        id: l.id,
+        title: l.title,
+        content_type: l.content_type,
+        sort_order: l.sort_order,
+        is_required: l.is_required,
+        estimated_duration_minutes: l.estimated_duration_minutes,
+      };
       this.modules.update((ms) =>
-        ms.map((m) =>
-          m.id === moduleId
-            ? { ...m, lessons: [...m.lessons, { id: l.id, title: l.title, content_type: l.content_type, sort_order: l.sort_order }] }
-            : m,
-        ),
+        ms.map((m) => (m.id === moduleId ? { ...m, lessons: [...m.lessons, node] } : m)),
       );
       this.lessonModalOpen.set(false);
-      this.selectLesson({ id: l.id, title: l.title, content_type: l.content_type, sort_order: l.sort_order });
+      this.selectLesson(node, moduleId);
+      void this.refreshReadiness();
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not add lesson.');
     } finally {
@@ -200,25 +475,45 @@ export class CourseBuilderComponent implements OnInit {
   }
 
   // ---- delete (destructive warn) ----
-  async confirmDeleteModule(m: TreeModule): Promise<void> {
+  async confirmDeleteModule(m: TreeModule, ev: Event): Promise<void> {
+    ev.stopPropagation();
     this.pendingDelete = { kind: 'module', id: m.id };
+    this.warnKind.set('module');
+    this.warnTargetName.set(m.title || 'Untitled module');
+    this.warnTargetMeta.set(`${m.lessons.length} lesson${m.lessons.length === 1 ? '' : 's'}`);
     await this.openWarn('delete_module', m.id);
   }
-  async confirmDeleteLesson(moduleId: string, l: TreeLesson): Promise<void> {
+  async confirmDeleteLesson(moduleId: string, l: TreeLesson, ev: Event): Promise<void> {
+    ev.stopPropagation();
     this.pendingDelete = { kind: 'lesson', id: l.id, moduleId };
+    this.warnKind.set('lesson');
+    this.warnTargetName.set(l.title || 'Untitled lesson');
+    this.warnTargetMeta.set(this.lessonTypeLabel(l.content_type));
     await this.openWarn('delete_lesson', l.id);
   }
   private async openWarn(action: string, targetId: string): Promise<void> {
-    this.warnMessage.set('Checking impact…');
+    this.warnImpact.set(null);
+    this.warnMessage.set('');
+    this.warnLoading.set(true);
     this.warnOpen.set(true);
     try {
       const impact = await this.api.destructiveImpact(this.courseId(), action, targetId);
+      this.warnImpact.set(impact);
       this.warnMessage.set(impact.warning_message);
     } catch {
       this.warnMessage.set('This will permanently delete the item. This cannot be undone.');
+    } finally {
+      this.warnLoading.set(false);
     }
   }
-  cancelWarn(): void { this.warnOpen.set(false); this.pendingDelete = null; }
+  warnHasImpact(): boolean {
+    const i = this.warnImpact();
+    return !!i && (i.affected_learners > 0 || i.affected_enrolments > 0 || i.affected_certificates > 0);
+  }
+  cancelWarn(): void {
+    this.warnOpen.set(false);
+    this.pendingDelete = null;
+  }
   async doDelete(): Promise<void> {
     const p = this.pendingDelete;
     if (!p) return;
@@ -227,18 +522,20 @@ export class CourseBuilderComponent implements OnInit {
       if (p.kind === 'module') {
         await this.modulesApi.remove(p.id);
         this.modules.update((ms) => ms.filter((m) => m.id !== p.id));
+        if (this.selModuleId() === p.id) this.selectBasics();
       } else {
         await this.lessonsApi.remove(p.id);
         this.modules.update((ms) =>
           ms.map((m) => (m.id === p.moduleId ? { ...m, lessons: m.lessons.filter((l) => l.id !== p.id) } : m)),
         );
-        if (this.selectedLessonId() === p.id) {
-          this.selectedLessonId.set(null);
-          this.selectedType.set(null);
+        if (this.selLessonId() === p.id && p.moduleId) {
+          const mod = this.modules().find((m) => m.id === p.moduleId);
+          if (mod) this.selectModule(mod);
         }
       }
       this.warnOpen.set(false);
       this.pendingDelete = null;
+      void this.refreshReadiness();
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not delete.');
     } finally {
@@ -249,20 +546,28 @@ export class CourseBuilderComponent implements OnInit {
   // ---- publish ----
   async openPublish(): Promise<void> {
     this.publishOpen.set(true);
-    this.readiness.set(null);
-    try {
-      this.readiness.set(await this.api.publishReadiness(this.courseId()));
-    } catch (err) {
-      this.error.set(apiError(err).message ?? 'Could not check publish readiness.');
-    }
+    await this.refreshReadiness();
   }
-  closePublish(): void { this.publishOpen.set(false); }
+  closePublish(): void {
+    this.publishOpen.set(false);
+  }
+  sectionPass(s: ChecklistSection): number {
+    return s.gates.filter((g) => g.status === 'pass').length;
+  }
+  sectionFill(s: ChecklistSection): string {
+    return s.gates.length ? `${Math.round((this.sectionPass(s) / s.gates.length) * 100)}%` : '0%';
+  }
+  sectionState(s: ChecklistSection): 'full' | 'partial' | 'blocked' {
+    const p = this.sectionPass(s);
+    if (p === s.gates.length) return 'full';
+    return p === 0 ? 'blocked' : 'partial';
+  }
   async doPublish(): Promise<void> {
     this.publishing.set(true);
     try {
       await this.api.publish(this.courseId());
       this.publishOpen.set(false);
-      this.course.set(await this.api.get(this.courseId()));
+      this.applyCourse(await this.api.get(this.courseId()));
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not publish.');
     } finally {
@@ -271,6 +576,35 @@ export class CourseBuilderComponent implements OnInit {
   }
 
   async onSettingsSaved(): Promise<void> {
-    this.course.set(await this.api.get(this.courseId()));
+    this.applyCourse(await this.api.get(this.courseId()));
+    this.savedAt.set(Date.now());
+    void this.refreshReadiness();
+  }
+
+  // ---- display helpers ----
+  formatStorage(bytes: number | undefined): string {
+    if (!bytes) return '0 MB';
+    const mb = bytes / (1024 * 1024);
+    if (mb < 1024) return `${mb.toFixed(mb < 10 ? 1 : 0)} MB`;
+    return `${(mb / 1024).toFixed(1)} GB`;
+  }
+  storagePct(bytes: number | undefined): number {
+    const gb = (bytes ?? 0) / (1024 * 1024 * 1024);
+    return Math.max(2, Math.min(100, (gb / 50) * 100));
+  }
+  relativeTime(iso: string | undefined): string {
+    if (!iso) return '';
+    const sec = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+    if (sec < 60) return 'just now';
+    const min = sec / 60;
+    if (min < 60) return `${Math.floor(min)} min ago`;
+    const hr = min / 60;
+    if (hr < 24) return `${Math.floor(hr)} hour${Math.floor(hr) === 1 ? '' : 's'} ago`;
+    const day = hr / 24;
+    if (day < 2) return 'yesterday';
+    if (day < 30) return `${Math.floor(day)} days ago`;
+    const mo = day / 30;
+    if (mo < 12) return `${Math.floor(mo)} month${Math.floor(mo) === 1 ? '' : 's'} ago`;
+    return `${Math.floor(day / 365)} year(s) ago`;
   }
 }

@@ -1,5 +1,5 @@
-// src/app/features/courses/course-settings.component.ts
-import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
+// src/app/features/courses/settings/course-settings.component.ts
+import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Select } from 'primeng/select';
 import { CoursesApiService } from '../../../core/api/courses.api.service';
@@ -9,8 +9,9 @@ import { CourseDetail, UpdateCoursePayload } from '../../../core/api/course.type
 import { apiError } from '../../../core/api/api-error';
 
 interface Opt { label: string; value: string; }
+type Section = 'general' | 'delivery' | 'completion' | 'certificate' | 'objectives' | 'danger';
 
-/** Course settings tab (Module 3, mockup 05-course-settings). */
+/** Course settings tab (Module 3, mockup 05-course-settings). Autosaves per field. */
 @Component({
   selector: 'app-course-settings',
   imports: [FormsModule, Select],
@@ -25,42 +26,69 @@ export class CourseSettingsComponent implements OnInit {
   private categoriesApi = inject(CategoriesApiService);
   private usersApi = inject(UsersApiService);
 
-  readonly dripOptions: Opt[] = [
-    { label: 'Free (no drip)', value: 'free' },
-    { label: 'Sequential lessons', value: 'sequential_lesson' },
-    { label: 'Sequential modules', value: 'sequential_module' },
-    { label: 'Scheduled', value: 'scheduled' },
-    { label: 'Scheduled + sequential', value: 'scheduled_and_sequential' },
+  readonly dripModes: { value: string; label: string; sub: string }[] = [
+    { value: 'free', label: 'Free', sub: 'All lessons unlocked immediately on enrolment.' },
+    { value: 'sequential_lesson', label: 'Sequential — by lesson', sub: 'Each lesson unlocks after the previous one is completed.' },
+    { value: 'sequential_module', label: 'Sequential — by module', sub: 'Lessons within a module are free; modules unlock in order.' },
+    { value: 'scheduled', label: 'Scheduled', sub: 'Content unlocks on a date or N days after enrolment.' },
+    { value: 'scheduled_and_sequential', label: 'Scheduled + sequential', sub: 'Both rules apply — the later constraint wins.' },
+  ];
+  readonly granularityOptions: Opt[] = [
+    { label: 'Whole course', value: 'course' },
+    { label: 'Per module', value: 'module' },
+    { label: 'Per lesson', value: 'lesson' },
+  ];
+  readonly dateModeOptions: Opt[] = [
+    { label: 'Days after enrolment', value: 'relative_enrolment' },
+    { label: 'Days after a start date', value: 'relative_start' },
+    { label: 'Absolute calendar dates', value: 'absolute' },
   ];
   readonly reEnrolOptions: Opt[] = [
-    { label: 'None', value: 'none' },
-    { label: 'Auto-renew', value: 'auto_renew' },
-    { label: 'Notify only', value: 'notify_only' },
+    { label: 'None — learners stay completed', value: 'none' },
+    { label: 'Notify only — remind the learner', value: 'notify_only' },
+    { label: 'Auto re-enrol when expired', value: 'auto_renew' },
   ];
   readonly certOptions: Opt[] = [
-    { label: 'On completion', value: 'on_completion' },
+    { label: 'No certificate', value: 'none' },
+    { label: 'On course completion', value: 'on_completion' },
     { label: 'On quiz pass', value: 'on_quiz_pass' },
-    { label: 'Both', value: 'both' },
-    { label: 'None', value: 'none' },
+    { label: 'Both — issue when either is true', value: 'both' },
   ];
 
   readonly categoryOptions = signal<Opt[]>([]);
   readonly userOptions = signal<Opt[]>([]);
+  readonly categoryFormOptions = computed<Opt[]>(() => [
+    { label: 'No category', value: '' },
+    ...this.categoryOptions(),
+  ]);
 
   readonly categoryId = signal<string | null>(null);
   readonly duration = signal<number | null>(null);
   readonly slug = signal('');
   readonly dripMode = signal('free');
+  readonly scheduleGranularity = signal<string | null>(null);
+  readonly scheduleDateMode = signal<string | null>(null);
   readonly dueDays = signal<number | null>(null);
   readonly validityDays = signal<number | null>(null);
   readonly reEnrol = signal('none');
   readonly certTrigger = signal('on_completion');
+  readonly signatoryOverride = signal(false);
+  readonly signatoryName = signal('');
+  readonly signatoryTitle = signal('');
 
   reassignTo: string | null = null;
-  readonly saving = signal(false);
   readonly savingOwner = signal(false);
   readonly savedAt = signal<number | null>(null);
   readonly error = signal<string | null>(null);
+  readonly activeSection = signal<Section>('general');
+
+  readonly isDraft = computed(() => this.course.status === 'draft');
+  readonly isScheduled = computed(() =>
+    ['scheduled', 'scheduled_and_sequential'].includes(this.dripMode()),
+  );
+  readonly certNeedsQuiz = computed(() =>
+    ['on_quiz_pass', 'both'].includes(this.certTrigger()),
+  );
 
   async ngOnInit(): Promise<void> {
     const c = this.course;
@@ -82,28 +110,62 @@ export class CourseSettingsComponent implements OnInit {
     } catch { /* non-fatal */ }
   }
 
-  async save(): Promise<void> {
-    this.saving.set(true);
+  private async savePatch(patch: UpdateCoursePayload): Promise<void> {
     this.error.set(null);
-    const payload: UpdateCoursePayload = {
-      category_id: this.categoryId(),
-      estimated_duration_minutes: this.numOrNull(this.duration()),
-      drip_mode: this.dripMode(),
-      default_due_date_offset_days: this.numOrNull(this.dueDays()),
-      validity_period_days: this.numOrNull(this.validityDays()),
-      re_enrolment_policy: this.reEnrol(),
-      certificate_trigger: this.certTrigger(),
-    };
-    if (this.course.status === 'draft' && this.slug().trim()) payload.slug = this.slug().trim();
     try {
-      await this.api.update(this.course.id, payload);
+      this.course = await this.api.update(this.course.id, patch);
       this.savedAt.set(Date.now());
       this.saved.emit();
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not save settings.');
-    } finally {
-      this.saving.set(false);
     }
+  }
+
+  // ---- field handlers (autosave) ----
+  onCategory(v: string): void { this.categoryId.set(v || null); void this.savePatch({ category_id: v || null }); }
+  onDuration(): void { void this.savePatch({ estimated_duration_minutes: this.numOrNull(this.duration()) }); }
+  onSlug(): void {
+    const s = this.slug().trim();
+    if (s && s !== this.course.slug) void this.savePatch({ slug: s });
+  }
+  onDue(): void { void this.savePatch({ default_due_date_offset_days: this.numOrNull(this.dueDays()) }); }
+  onValidity(): void { void this.savePatch({ validity_period_days: this.numOrNull(this.validityDays()) }); }
+  onReEnrol(v: string): void { this.reEnrol.set(v); void this.savePatch({ re_enrolment_policy: v }); }
+  onCert(v: string): void { this.certTrigger.set(v); void this.savePatch({ certificate_trigger: v }); }
+
+  setDrip(value: string): void {
+    this.dripMode.set(value);
+    const patch: UpdateCoursePayload = { drip_mode: value };
+    if (['scheduled', 'scheduled_and_sequential'].includes(value)) {
+      // backfill required sub-config so the publish gate is satisfiable
+      if (!this.scheduleGranularity()) this.scheduleGranularity.set('module');
+      if (!this.scheduleDateMode()) this.scheduleDateMode.set('relative_enrolment');
+      patch.schedule_granularity = this.scheduleGranularity();
+      patch.schedule_date_mode = this.scheduleDateMode();
+    } else {
+      this.scheduleGranularity.set(null);
+      this.scheduleDateMode.set(null);
+      patch.schedule_granularity = null;
+      patch.schedule_date_mode = null;
+    }
+    void this.savePatch(patch);
+  }
+  onGranularity(v: string): void { this.scheduleGranularity.set(v); void this.savePatch({ schedule_granularity: v }); }
+  onDateMode(v: string): void { this.scheduleDateMode.set(v); void this.savePatch({ schedule_date_mode: v }); }
+
+  toggleSignatory(): void {
+    this.signatoryOverride.update((v) => !v);
+    if (!this.signatoryOverride()) {
+      this.signatoryName.set('');
+      this.signatoryTitle.set('');
+      void this.savePatch({ signatory_name_override: null, signatory_title_override: null });
+    }
+  }
+  onSignatory(): void {
+    void this.savePatch({
+      signatory_name_override: this.signatoryName().trim() || null,
+      signatory_title_override: this.signatoryTitle().trim() || null,
+    });
   }
 
   async reassign(): Promise<void> {
@@ -111,7 +173,7 @@ export class CourseSettingsComponent implements OnInit {
     this.savingOwner.set(true);
     this.error.set(null);
     try {
-      await this.api.reassignOwner(this.course.id, this.reassignTo);
+      this.course = await this.api.reassignOwner(this.course.id, this.reassignTo);
       this.reassignTo = null;
       this.saved.emit();
     } catch (err) {
@@ -119,6 +181,26 @@ export class CourseSettingsComponent implements OnInit {
     } finally {
       this.savingOwner.set(false);
     }
+  }
+
+  async archive(): Promise<void> {
+    this.error.set(null);
+    try {
+      this.course = await this.api.archive(this.course.id);
+      this.saved.emit();
+    } catch (err) {
+      this.error.set(apiError(err).message ?? 'Could not archive the course.');
+    }
+  }
+
+  jumpTo(section: Section): void {
+    this.activeSection.set(section);
+    document.getElementById(`set-${section}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  ownerInitials(): string {
+    const n = this.course.owner?.name ?? '';
+    return n.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase() || '–';
   }
 
   private numOrNull(v: number | null): number | null {

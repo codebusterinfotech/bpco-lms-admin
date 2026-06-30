@@ -1,65 +1,232 @@
-<div class="settings">
-  <div class="grid">
-    <div class="fg">
-      <label>Category</label>
-      <p-select styleClass="eh-select-full" [options]="categoryOptions()" [ngModel]="categoryId()"
-        (onChange)="categoryId.set($event.value)" optionLabel="label" optionValue="value"
-        placeholder="No category" [showClear]="true" appendTo="body" />
-    </div>
-    <div class="fg">
-      <label>Estimated duration (minutes)</label>
-      <input type="number" min="0" class="inp" [ngModel]="duration()" (ngModelChange)="duration.set($event)" />
-    </div>
-    <div class="fg">
-      <label>Slug @if (course.status !== 'draft') { <span class="lock">locked after publish</span> }</label>
-      <input type="text" class="inp" [disabled]="course.status !== 'draft'"
-        [ngModel]="slug()" (ngModelChange)="slug.set($event)" />
-    </div>
-    <div class="fg">
-      <label>Drip mode</label>
-      <p-select styleClass="eh-select-full" [options]="dripOptions" [ngModel]="dripMode()"
-        (onChange)="dripMode.set($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
-    </div>
-    <div class="fg">
-      <label>Default due date (days after enrolment)</label>
-      <input type="number" min="0" class="inp" [ngModel]="dueDays()" (ngModelChange)="dueDays.set($event)" />
-    </div>
-    <div class="fg">
-      <label>Validity period (days, blank = no expiry)</label>
-      <input type="number" min="1" class="inp" [ngModel]="validityDays()" (ngModelChange)="validityDays.set($event)" />
-    </div>
-    <div class="fg">
-      <label>Re-enrolment policy</label>
-      <p-select styleClass="eh-select-full" [options]="reEnrolOptions" [ngModel]="reEnrol()"
-        (onChange)="reEnrol.set($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
-    </div>
-    <div class="fg">
-      <label>Certificate trigger</label>
-      <p-select styleClass="eh-select-full" [options]="certOptions" [ngModel]="certTrigger()"
-        (onChange)="certTrigger.set($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
-    </div>
-  </div>
-
-  <div class="owner-row">
-    <div>
-      <div class="owner-label">Owner</div>
-      <div class="owner-name">{{ course.owner?.name ?? '—' }}</div>
-    </div>
-    <div class="reassign">
-      <p-select styleClass="eh-select" [options]="userOptions()" [(ngModel)]="reassignTo"
-        optionLabel="label" optionValue="value" placeholder="Reassign owner…"
-        [filter]="true" filterPlaceholder="Search users…" appendTo="body" />
-      <button class="btn btn-secondary" type="button" [disabled]="!reassignTo || savingOwner()" (click)="reassign()">
-        {{ savingOwner() ? 'Saving…' : 'Reassign' }}
-      </button>
-    </div>
-  </div>
-
-  @if (error()) { <div class="err">{{ error() }}</div> }
-  <div class="footer">
-    <button class="btn btn-primary" type="button" [disabled]="saving()" (click)="save()">
-      {{ saving() ? 'Saving…' : 'Save settings' }}
+<div class="settings-body">
+  <!-- Jump-to rail -->
+  <aside class="scroll-rail">
+    <div class="rail-label">Jump to</div>
+    <button class="rail-item" [class.rail-item--active]="activeSection() === 'general'" (click)="jumpTo('general')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg> General
     </button>
-    @if (savedAt()) { <span class="saved">Saved</span> }
-  </div>
+    <button class="rail-item" [class.rail-item--active]="activeSection() === 'delivery'" (click)="jumpTo('delivery')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Delivery &amp; drip
+    </button>
+    <button class="rail-item" [class.rail-item--active]="activeSection() === 'completion'" (click)="jumpTo('completion')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> Completion
+    </button>
+    <button class="rail-item" [class.rail-item--active]="activeSection() === 'certificate'" (click)="jumpTo('certificate')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg> Certificate
+    </button>
+    <button class="rail-item" [class.rail-item--active]="activeSection() === 'objectives'" (click)="jumpTo('objectives')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="14" y2="18"/></svg> Learning objectives
+    </button>
+    <button class="rail-item" [class.rail-item--active]="activeSection() === 'danger'" (click)="jumpTo('danger')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> Danger zone
+    </button>
+  </aside>
+
+  <main class="settings-canvas">
+    @if (error()) { <div class="settings-error">{{ error() }}</div> }
+
+    <!-- General -->
+    <section class="setting-card" id="set-general">
+      <div class="section-head">
+        <div>
+          <span class="section-icon-dot icon-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
+          <span class="section-title">General</span>
+          <div class="section-sub">Category, slug, owner, and high-level metadata.</div>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label class="field__label">Category</label>
+          <p-select styleClass="eh-select-full" [options]="categoryFormOptions()" [ngModel]="categoryId() ?? ''"
+            (onChange)="onCategory($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
+          <div class="field__hint">Managed under Courses → Categories.</div>
+        </div>
+        <div class="field">
+          <label class="field__label">Estimated duration <span class="field__opt">— in minutes</span></label>
+          <input class="input" type="number" min="0" [ngModel]="duration()" (ngModelChange)="duration.set($event)" (blur)="onDuration()" />
+          <div class="field__hint">Shown on the course card.</div>
+        </div>
+      </div>
+      <div class="field">
+        <label class="field__label">Slug</label>
+        <div class="slug-display">
+          <span class="slug-display__prefix">/c/</span>
+          <input class="slug-display__input" [ngModel]="slug()" (ngModelChange)="slug.set($event)" (blur)="onSlug()" [disabled]="!isDraft()" />
+        </div>
+        @if (!isDraft()) {
+          <span class="slug-lock-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Locked — slug is permanent after publish</span>
+        }
+      </div>
+      <div class="field">
+        <label class="field__label">Owner</label>
+        <div class="owner-display">
+          <div class="owner-avatar">{{ ownerInitials() }}</div>
+          <div class="owner-info">
+            <div class="owner-name">{{ course.owner?.name ?? '—' }}</div>
+            <div class="owner-email">{{ course.owner?.email }}</div>
+          </div>
+        </div>
+        <div class="reassign-row">
+          <p-select styleClass="eh-select-full" [options]="userOptions()" [(ngModel)]="reassignTo"
+            optionLabel="label" optionValue="value" placeholder="Reassign to…"
+            [filter]="true" filterPlaceholder="Search users…" appendTo="body" />
+          <button class="btn btn-secondary" type="button" [disabled]="!reassignTo || savingOwner()" (click)="reassign()">
+            {{ savingOwner() ? 'Saving…' : 'Reassign' }}
+          </button>
+        </div>
+        <div class="field__hint">Only Tenant Admins can reassign ownership.</div>
+      </div>
+    </section>
+
+    <!-- Delivery & drip -->
+    <section class="setting-card" id="set-delivery">
+      <div class="section-head">
+        <div>
+          <span class="section-icon-dot icon-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
+          <span class="section-title">Delivery &amp; drip</span>
+          <div class="section-sub">How content unlocks for learners after they enrol.</div>
+        </div>
+      </div>
+      <div class="field">
+        <label class="field__label">Drip mode <span class="req">*</span></label>
+        <div class="radio-group">
+          @for (d of dripModes; track d.value) {
+            <div class="radio-card" [class.radio-card--selected]="dripMode() === d.value"
+              [class.radio-card--wide]="d.value === 'scheduled_and_sequential'" (click)="setDrip(d.value)">
+              <div class="radio-card__head"><span class="radio-card__dot"></span><span class="radio-card__label">{{ d.label }}</span></div>
+              <div class="radio-card__sub">{{ d.sub }}</div>
+            </div>
+          }
+        </div>
+        @if (isScheduled()) {
+          <div class="sub-config">
+            <div class="sub-config__title">Schedule configuration</div>
+            <div class="field-row">
+              <div class="field">
+                <label class="field__label">Unlock granularity</label>
+                <p-select styleClass="eh-select-full" [options]="granularityOptions" [ngModel]="scheduleGranularity() ?? ''"
+                  (onChange)="onGranularity($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
+              </div>
+              <div class="field">
+                <label class="field__label">Date basis</label>
+                <p-select styleClass="eh-select-full" [options]="dateModeOptions" [ngModel]="scheduleDateMode() ?? ''"
+                  (onChange)="onDateMode($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label class="field__label">Default due date <span class="field__opt">— optional</span></label>
+          <div class="num-with-unit"><input class="input" type="number" min="0" [ngModel]="dueDays()" (ngModelChange)="dueDays.set($event)" (blur)="onDue()" /><span class="num-with-unit__unit">days after enrolment</span></div>
+        </div>
+        <div class="field">
+          <label class="field__label">Validity period <span class="field__opt">— optional</span></label>
+          <div class="num-with-unit"><input class="input" type="number" min="1" [ngModel]="validityDays()" (ngModelChange)="validityDays.set($event)" (blur)="onValidity()" /><span class="num-with-unit__unit">days after completion</span></div>
+        </div>
+      </div>
+      <div class="field">
+        <label class="field__label">Re-enrolment policy</label>
+        <p-select styleClass="eh-select-full" [options]="reEnrolOptions" [ngModel]="reEnrol()"
+          (onChange)="onReEnrol($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
+      </div>
+    </section>
+
+    <!-- Completion (visual; rule storage arrives with quizzes) -->
+    <section class="setting-card" id="set-completion">
+      <div class="section-head">
+        <div>
+          <span class="section-icon-dot icon-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+          <span class="section-title">Completion rule</span>
+          <div class="section-sub">What marks this course complete. Defaults to "all required lessons".</div>
+        </div>
+      </div>
+      <div class="deferred-note">Configurable completion rules (manual / quiz-pass) arrive with the quiz module. Courses currently complete when all required lessons are done.</div>
+    </section>
+
+    <!-- Certificate -->
+    <section class="setting-card" id="set-certificate">
+      <div class="section-head">
+        <div>
+          <span class="section-icon-dot icon-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg></span>
+          <span class="section-title">Certificate</span>
+          <div class="section-sub">When learners receive a certificate, and optional signatory overrides.</div>
+        </div>
+      </div>
+      <div class="field">
+        <label class="field__label">Trigger</label>
+        <p-select styleClass="eh-select-full" [options]="certOptions" [ngModel]="certTrigger()"
+          (onChange)="onCert($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
+      </div>
+      @if (certNeedsQuiz()) {
+        <div class="field">
+          <label class="field__label">Certificate quiz <span class="field__opt">— required when trigger involves a quiz</span></label>
+          <p-select styleClass="eh-select-full" [options]="[]" [disabled]="true" placeholder="(Quizzes arrive in the quiz module)" appendTo="body" />
+        </div>
+      }
+      <div class="field">
+        <div class="toggle-row">
+          <div class="toggle-row__text">
+            <div class="toggle-row__label">Override default signatory</div>
+            <div class="toggle-row__sub">Use a course-specific signatory instead of the tenant default.</div>
+          </div>
+          <label class="toggle"><input type="checkbox" [checked]="signatoryOverride()" (change)="toggleSignatory()" /><span class="toggle__slider"></span></label>
+        </div>
+        @if (signatoryOverride()) {
+          <div class="field-row" style="margin-top: 0.75rem;">
+            <div class="field">
+              <label class="field__label">Signatory name</label>
+              <input class="input" [ngModel]="signatoryName()" (ngModelChange)="signatoryName.set($event)" (blur)="onSignatory()" />
+            </div>
+            <div class="field">
+              <label class="field__label">Signatory title</label>
+              <input class="input" [ngModel]="signatoryTitle()" (ngModelChange)="signatoryTitle.set($event)" (blur)="onSignatory()" />
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+
+    <!-- Learning objectives (deferred persistence) -->
+    <section class="setting-card" id="set-objectives">
+      <div class="section-head">
+        <div>
+          <span class="section-icon-dot icon-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="14" y2="18"/></svg></span>
+          <span class="section-title">Learning objectives</span>
+          <div class="section-sub">3–6 concise outcomes shown on the catalog page.</div>
+        </div>
+      </div>
+      <div class="deferred-note">Learning-objective storage isn't in the schema yet; this arrives in a later pass.</div>
+    </section>
+
+    <!-- Danger zone -->
+    <section class="setting-card setting-card--danger" id="set-danger">
+      <div class="section-head">
+        <div>
+          <span class="section-icon-dot icon-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span>
+          <span class="section-title danger-title">Danger zone</span>
+          <div class="section-sub danger-sub">Actions here cannot be undone. Courses cannot be hard-deleted.</div>
+        </div>
+      </div>
+      <div class="danger-row">
+        <div class="danger-row__text">
+          <div class="danger-row__label">Archive course</div>
+          <div class="danger-row__sub">Hide from the catalog, freeze content. Enrolments retain access. Storage is not freed.</div>
+        </div>
+        @if (course.status === 'archived') {
+          <span class="archived-pill">Archived</span>
+        } @else {
+          <button class="btn btn-danger" type="button" (click)="archive()">Archive</button>
+        }
+      </div>
+      <div class="danger-row">
+        <div class="danger-row__text">
+          <div class="danger-row__label">Duplicate course</div>
+          <div class="danger-row__sub">Creates a new Draft copy including modules, lessons, media and quizzes.</div>
+        </div>
+        <button class="btn btn-secondary" type="button" disabled title="Duplication arrives with the media pipeline">Duplicate…</button>
+      </div>
+    </section>
+  </main>
 </div>

@@ -80,4 +80,23 @@ export class CourseCollaboratorsComponent implements OnInit {
   initials(name: string): string {
     return name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase();
   }
+  avColor(i: number): string {
+    return `av-color-${(((i % 5) + 5) % 5) + 1}`;
+  }
+  relative(iso: string | null | undefined): string {
+    if (!iso) return '';
+    const then = new Date(iso).getTime();
+    if (isNaN(then)) return '';
+    const s = Math.max(1, Math.floor((Date.now() - then) / 1000));
+    if (s < 60) return 'just now';
+    const m = Math.floor(s / 60);
+    if (m < 60) return `${m}m ago`;
+    const h = Math.floor(m / 60);
+    if (h < 24) return `${h}h ago`;
+    const d = Math.floor(h / 24);
+    if (d < 7) return `${d}d ago`;
+    const w = Math.floor(d / 7);
+    if (w < 5) return `${w} week${w === 1 ? '' : 's'} ago`;
+    return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  }
 }

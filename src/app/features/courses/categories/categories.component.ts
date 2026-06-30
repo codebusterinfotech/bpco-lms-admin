@@ -1,5 +1,5 @@
-// src/app/features/courses/categories.component.ts
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+// src/app/features/courses/categories/categories.component.ts
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { CategoriesApiService } from '../../../core/api/categories.api.service';
@@ -8,7 +8,7 @@ import { apiError } from '../../../core/api/api-error';
 
 /**
  * Course categories settings (Module 3, mockup 17-categories-settings).
- * Full CRUD against /admin/categories.
+ * Inline add / rename / recolour / delete against /admin/categories.
  */
 @Component({
   selector: 'app-course-categories',
@@ -22,27 +22,13 @@ export class CategoriesComponent implements OnInit {
   readonly all = signal<CategoryDto[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-  readonly search = signal('');
-  readonly openMenuId = signal<string | null>(null);
+  readonly newName = signal('');
+  readonly adding = signal(false);
 
-  // modal
-  readonly modalOpen = signal(false);
-  readonly editId = signal<string | null>(null);
-  readonly fName = signal('');
-  readonly fDescription = signal('');
-  readonly fColor = signal('#3B82F6');
-  readonly saving = signal(false);
-  readonly modalError = signal<string | null>(null);
-
-  readonly isEdit = computed(() => !!this.editId());
-  readonly canSave = computed(() => this.fName().trim().length > 0 && !this.saving());
-
-  readonly rows = computed<CategoryDto[]>(() => {
-    const q = this.search().trim().toLowerCase();
-    return q
-      ? this.all().filter((c) => c.name.toLowerCase().includes(q) || (c.description ?? '').toLowerCase().includes(q))
-      : this.all();
-  });
+  private readonly palette = [
+    '#3B82F6', '#8B5CF6', '#0D9488', '#EA580C',
+    '#DC2626', '#CA8A04', '#DB2777', '#0EA5E9',
+  ];
 
   async ngOnInit(): Promise<void> {
     await this.reload();
@@ -61,56 +47,71 @@ export class CategoriesComponent implements OnInit {
     }
   }
 
-  onSearch(v: string): void { this.search.set(v); }
-  toggleMenu(id: string): void { this.openMenuId.update((c) => (c === id ? null : id)); }
-
-  openCreate(): void {
-    this.editId.set(null);
-    this.fName.set(''); this.fDescription.set(''); this.fColor.set('#3B82F6');
-    this.modalError.set(null);
-    this.modalOpen.set(true);
+  slug(name: string): string {
+    return (
+      name
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || '—'
+    );
   }
-  openEdit(c: CategoryDto): void {
-    this.openMenuId.set(null);
-    this.editId.set(c.id);
-    this.fName.set(c.name); this.fDescription.set(c.description ?? ''); this.fColor.set(c.color ?? '#3B82F6');
-    this.modalError.set(null);
-    this.modalOpen.set(true);
-  }
-  closeModal(): void { this.modalOpen.set(false); }
 
-  async save(): Promise<void> {
-    if (!this.canSave()) return;
-    this.saving.set(true);
-    this.modalError.set(null);
-    const payload = {
-      name: this.fName().trim(),
-      description: this.fDescription().trim() || null,
-      color: this.fColor() || null,
-    };
+  async add(): Promise<void> {
+    const name = this.newName().trim();
+    if (!name || this.adding()) return;
+    this.adding.set(true);
+    this.error.set(null);
     try {
-      if (this.editId()) await this.api.update(this.editId()!, payload);
-      else await this.api.create(payload);
-      this.modalOpen.set(false);
-      await this.reload();
+      const color = this.palette[this.all().length % this.palette.length];
+      const created = await this.api.create({ name, color });
+      this.all.update((cs) => [...cs, created]);
+      this.newName.set('');
     } catch (err) {
-      this.modalError.set(apiError(err).message ?? 'Could not save the category.');
+      this.error.set(apiError(err).message ?? 'Could not add the category.');
     } finally {
-      this.saving.set(false);
+      this.adding.set(false);
+    }
+  }
+
+  async rename(c: CategoryDto, value: string): Promise<void> {
+    const name = value.trim();
+    if (!name || name === c.name) {
+      this.patchLocal(c.id, { name: c.name }); // revert empty edits
+      return;
+    }
+    try {
+      const updated = await this.api.update(c.id, { name });
+      this.patchLocal(c.id, updated);
+    } catch (err) {
+      this.error.set(apiError(err).message ?? 'Could not rename the category.');
+      this.patchLocal(c.id, { name: c.name });
+    }
+  }
+
+  async setColor(c: CategoryDto, color: string): Promise<void> {
+    this.patchLocal(c.id, { color });
+    try {
+      await this.api.update(c.id, { color });
+    } catch (err) {
+      this.error.set(apiError(err).message ?? 'Could not update the colour.');
     }
   }
 
   async remove(c: CategoryDto): Promise<void> {
-    this.openMenuId.set(null);
     if (c.course_count > 0) {
-      this.error.set(`"${c.name}" has ${c.course_count} course(s). Reassign them first.`);
+      this.error.set(`"${c.name}" has ${c.course_count} course${c.course_count === 1 ? '' : 's'}. Reassign them first.`);
       return;
     }
     try {
       await this.api.remove(c.id);
-      await this.reload();
+      this.all.update((cs) => cs.filter((x) => x.id !== c.id));
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not delete the category.');
     }
+  }
+
+  private patchLocal(id: string, patch: Partial<CategoryDto>): void {
+    this.all.update((cs) => cs.map((c) => (c.id === id ? { ...c, ...patch } : c)));
   }
 }
