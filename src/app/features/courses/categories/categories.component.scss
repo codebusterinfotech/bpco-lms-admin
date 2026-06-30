@@ -1,6 +1,7 @@
 /* Category settings (mockup 17). Shared base in courses-shared.scss. */
 .breadcrumb-sep { color: var(--color-text-light); }
 .page-sub { font-size: 0.8125rem; color: var(--color-text-muted); margin: 0.25rem 0 0; max-width: 620px; line-height: 1.5; }
+.cat-body { padding: 1rem 2rem 2rem; max-width: 920px; }
 .table-error { margin-bottom: 1rem; padding: 0.625rem 0.875rem; background: rgba(220, 38, 38, 0.08); border: 1px solid rgba(220, 38, 38, 0.25); border-radius: 8px; color: var(--color-danger); font-size: 0.8125rem; }
 
 /* inline add */
