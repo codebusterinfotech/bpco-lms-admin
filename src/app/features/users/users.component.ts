@@ -4,6 +4,7 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Select } from 'primeng/select';
+import { SelectAutoFilterDirective } from '../../shared/select-auto-filter.directive';
 import { UsersApiService } from '../../core/api/users.api.service';
 import { DepartmentsApiService } from '../../core/api/departments.api.service';
 import { AssignableRole, UserDto } from '../../core/api/org.types';
@@ -35,7 +36,7 @@ const SORT_FIELD: Record<SortKey, string> = {
  */
 @Component({
   selector: 'app-users',
-  imports: [TitleCasePipe, FormsModule, RouterLink, Select],
+  imports: [SelectAutoFilterDirective, TitleCasePipe, FormsModule, RouterLink, Select],
   templateUrl: './users.component.html',
   styleUrl: './users.component.scss',
 })

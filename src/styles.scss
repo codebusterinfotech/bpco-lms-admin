@@ -79,3 +79,42 @@ a {
     background: var(--color-accent-soft);
   }
 }
+
+/* -----------------------------------------------------------------------------
+   Dropdown (p-select) option states — system-wide.
+   Grey neutral hover/focus; navy-blue selection (matches the app palette, not
+   the Aura green). These sit outside the `primeng` @layer, so they win.
+----------------------------------------------------------------------------- */
+.p-select-overlay .p-select-option {
+  color: var(--color-text);
+
+  &.p-focus {
+    background: #dbeafe;
+    color: var(--color-primary);
+  }
+  &.p-select-option-selected {
+    background: rgba(30, 42, 74, 0.1); /* navy tint */
+    color: var(--color-primary);
+    font-weight: 600;
+  }
+  &.p-select-option-selected.p-focus {
+    background: rgba(30, 42, 74, 0.16);
+    color: var(--color-primary);
+  }
+  .p-select-option-check-icon { color: var(--color-primary); }
+}
+
+/* Dropdown (p-select) trigger focus — same blue family as the option hover
+   (#dbeafe), replacing the Aura green focus ring/border. */
+.p-select:not(.p-disabled).p-focus,
+.p-select:not(.p-disabled):focus-within {
+  border-color: #bfdbfe;
+  box-shadow: 0 0 0 3px #dbeafe;
+}
+
+/* Text input focus border — match the dropdown blue (#dbeafe). */
+.p-inputtext:enabled:focus,
+.p-inputtext:enabled:focus-visible {
+  border-color: #dbeafe;
+  box-shadow: 0 0 0 3px #dbeafe;
+}

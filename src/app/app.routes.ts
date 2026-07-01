@@ -46,6 +46,7 @@ export const routes: Routes = [
       },
       {
         path: 'departments',
+        title: 'Departments · Elevity Hub Admin',
         loadComponent: () =>
           import('./features/departments/departments.component').then(
             (m) => m.DepartmentsComponent,
@@ -53,6 +54,7 @@ export const routes: Routes = [
       },
       {
         path: 'cohorts',
+        title: 'Cohorts · Elevity Hub Admin',
         loadComponent: () =>
           import('./features/cohorts/cohorts.component').then(
             (m) => m.CohortsComponent,
@@ -84,6 +86,7 @@ export const routes: Routes = [
       },
       {
         path: 'courses',
+        title: 'Courses · Elevity Hub Admin',
         loadComponent: () =>
           import('./features/courses/list/courses.component').then(
             (m) => m.CoursesComponent,
@@ -107,6 +110,7 @@ export const routes: Routes = [
       },
       {
         path: 'enrolments',
+        title: 'Enrolments · Elevity Hub Admin',
         loadComponent: () =>
           import('./features/enrolments/enrolments.component').then(
             (m) => m.EnrolmentsComponent,
@@ -114,6 +118,7 @@ export const routes: Routes = [
       },
       {
         path: 'notifications-settings',
+        title: 'Notification settings · Elevity Hub Admin',
         loadComponent: () =>
           import(
             './features/notifications/notifications-settings.component'
@@ -121,6 +126,7 @@ export const routes: Routes = [
       },
       {
         path: 'settings',
+        title: 'Workspace settings · Elevity Hub Admin',
         loadComponent: () =>
           import('./features/settings/settings.component').then(
             (m) => m.SettingsComponent,
@@ -128,6 +134,7 @@ export const routes: Routes = [
       },
       {
         path: 'audit',
+        title: 'Audit log · Elevity Hub Admin',
         loadComponent: () =>
           import('./features/audit/audit.component').then(
             (m) => m.AuditComponent,

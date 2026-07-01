@@ -197,6 +197,15 @@ export interface GalleryContent {
   images: GalleryImage[];
 }
 
+export interface TusTicket {
+  library_id: string;
+  video_id: string;
+  signature: string;
+  expiration: number;
+  endpoint: string;
+  collection_id: string | null;
+}
+
 // ---- quiz ----
 
 export type QuestionType = 'single_choice' | 'multiple_choice' | 'true_false';

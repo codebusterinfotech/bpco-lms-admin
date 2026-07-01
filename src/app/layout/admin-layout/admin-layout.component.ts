@@ -35,8 +35,10 @@ export class AdminLayoutComponent {
   private router = inject(Router);
 
   readonly collapsed = signal(false);
+  readonly menuOpen = signal(false);
   readonly subdomain = this.tenantCtx.subdomain ?? 'workspace';
   readonly userName = computed(() => this.auth.currentUser()?.name ?? 'Admin');
+  readonly userEmail = computed(() => this.auth.currentUser()?.email ?? '');
 
   /** Workspace chip in the topbar (tenant name + its initial). */
   readonly workspaceName = computed(
@@ -79,7 +81,12 @@ export class AdminLayoutComponent {
     this.collapsed.update((c) => !c);
   }
 
+  toggleUserMenu(): void {
+    this.menuOpen.update((o) => !o);
+  }
+
   async logout(): Promise<void> {
+    this.menuOpen.set(false);
     await this.auth.logout();
     await this.router.navigate(['/login']);
   }

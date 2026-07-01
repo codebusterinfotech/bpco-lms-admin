@@ -1,17 +1,18 @@
 <div class="admin-shell" [class.collapsed]="collapsed()">
+  <!-- Sidebar collapse toggle (floating on the edge, in the shell so the sidebar's overflow clip doesn't hide it) -->
+  <button
+    class="sidebar__collapse"
+    type="button"
+    (click)="toggleSidebar()"
+    [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+  >
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <polyline [attr.points]="collapsed() ? '9 18 15 12 9 6' : '15 18 9 12 15 6'"></polyline>
+    </svg>
+  </button>
+
   <!-- Sidebar -->
   <aside class="sidebar">
-    <button
-      class="sidebar-collapse"
-      type="button"
-      (click)="toggleSidebar()"
-      [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
-    >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <polyline [attr.points]="collapsed() ? '9 18 15 12 9 6' : '15 18 9 12 15 6'"></polyline>
-      </svg>
-    </button>
-
     <div class="sidebar-brand">
       <span class="brand-dot"></span>
       <span class="brand-text">Elevity Hub</span>
@@ -92,15 +93,33 @@
           <i class="pi pi-bell"></i>
           <span class="topbar-icon-btn-dot"></span>
         </button>
-        <div class="topbar-user">
-          <span class="avatar">{{ userInitials() }}</span>
-          <span class="user-name">{{ userName() }}</span>
-          <button class="topbar-icon-btn" type="button" (click)="logout()" aria-label="Log out">
-            <i class="pi pi-sign-out"></i>
+        <div class="topbar-user" [class.topbar-user--open]="menuOpen()">
+          <button class="topbar-user__toggle" type="button" (click)="toggleUserMenu()" aria-haspopup="true" [attr.aria-expanded]="menuOpen()">
+            <span class="avatar">{{ userInitials() }}</span>
+            <span class="user-name">{{ userName() }}</span>
+            <i class="pi pi-chevron-down user-chevron"></i>
           </button>
+          @if (menuOpen()) {
+            <div class="user-menu">
+              <div class="user-menu__head">
+                <span class="avatar avatar--lg">{{ userInitials() }}</span>
+                <div class="user-menu__id">
+                  <div class="user-menu__name">{{ userName() }}</div>
+                  @if (userEmail()) { <div class="user-menu__email">{{ userEmail() }}</div> }
+                </div>
+              </div>
+              <div class="user-menu__sep"></div>
+              <button class="user-menu__item user-menu__item--danger" type="button" (click)="logout()">
+                <i class="pi pi-sign-out"></i>
+                Log out
+              </button>
+            </div>
+          }
         </div>
       </div>
     </header>
+
+    @if (menuOpen()) { <div class="menu-backdrop" (click)="menuOpen.set(false)"></div> }
 
     <main class="content">
       <router-outlet />

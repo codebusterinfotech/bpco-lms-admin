@@ -12,6 +12,8 @@
   gap: 0.375rem;
   font-size: 0.8125rem;
   font-weight: var(--weight-medium);
+  /* line the first item's text up with the page title (both at the 2rem edge) */
+  margin-left: -0.375rem;
 }
 .breadcrumb-item {
   color: var(--color-text-muted);

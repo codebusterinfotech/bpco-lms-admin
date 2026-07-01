@@ -2,6 +2,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Select } from 'primeng/select';
+import { SelectAutoFilterDirective } from '../../../shared/select-auto-filter.directive';
 import { Router, RouterLink } from '@angular/router';
 import { CoursesApiService } from '../../../core/api/courses.api.service';
 import { CourseListItem, CourseStatus } from '../../../core/api/course.types';
@@ -24,7 +25,7 @@ interface SelectOption {
  */
 @Component({
   selector: 'app-courses',
-  imports: [FormsModule, Select, RouterLink],
+  imports: [SelectAutoFilterDirective, FormsModule, Select, RouterLink],
   templateUrl: './courses.component.html',
   styleUrl: './courses.component.scss',
 })

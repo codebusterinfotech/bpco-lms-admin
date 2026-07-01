@@ -3,6 +3,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Select } from 'primeng/select';
+import { SelectAutoFilterDirective } from '../../shared/select-auto-filter.directive';
 import { UsersApiService } from '../../core/api/users.api.service';
 import { DepartmentsApiService } from '../../core/api/departments.api.service';
 import { AssignableRole } from '../../core/api/org.types';
@@ -19,7 +20,7 @@ interface SelectOption {
  */
 @Component({
   selector: 'app-user-invite',
-  imports: [FormsModule, RouterLink, Select],
+  imports: [SelectAutoFilterDirective, FormsModule, RouterLink, Select],
   templateUrl: './user-invite.component.html',
   styleUrl: './user-invite.component.scss',
 })
@@ -43,6 +44,15 @@ export class UserInviteComponent implements OnInit {
   readonly submitting = signal(false);
   readonly error = signal<string | null>(null);
 
+  // create-department popup
+  readonly deptModalOpen = signal(false);
+  readonly dName = signal('');
+  readonly dShortCode = signal('');
+  readonly dDescription = signal('');
+  readonly deptSaving = signal(false);
+  readonly deptError = signal<string | null>(null);
+  readonly canCreateDept = computed(() => this.dName().trim().length > 0 && !this.deptSaving());
+
   readonly emailValid = computed(() => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email().trim()));
   readonly canSubmit = computed(() => this.fullName().trim().length > 0 && this.emailValid() && !this.submitting());
 
@@ -57,6 +67,37 @@ export class UserInviteComponent implements OnInit {
 
   cancel(): void {
     void this.router.navigate(['/users']);
+  }
+
+  openDeptModal(): void {
+    this.dName.set('');
+    this.dShortCode.set('');
+    this.dDescription.set('');
+    this.deptError.set(null);
+    this.deptModalOpen.set(true);
+  }
+  closeDeptModal(): void {
+    this.deptModalOpen.set(false);
+  }
+  async createDepartment(): Promise<void> {
+    if (!this.canCreateDept()) return;
+    this.deptSaving.set(true);
+    this.deptError.set(null);
+    try {
+      const dept = await this.deptApi.create({
+        name: this.dName().trim(),
+        shortCode: this.dShortCode().trim() || undefined,
+        description: this.dDescription().trim() || undefined,
+      });
+      // add to the dropdown and select it
+      this.deptOptions.update((opts) => [...opts, { label: dept.name, value: dept.id }]);
+      this.department.set(dept.id);
+      this.deptModalOpen.set(false);
+    } catch (err) {
+      this.deptError.set(apiError(err).message ?? 'Could not create the department.');
+    } finally {
+      this.deptSaving.set(false);
+    }
   }
 
   async submit(): Promise<void> {

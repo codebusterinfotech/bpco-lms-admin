@@ -2,6 +2,7 @@
 import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Select } from 'primeng/select';
+import { SelectAutoFilterDirective } from '../../../shared/select-auto-filter.directive';
 import { CoursesApiService } from '../../../core/api/courses.api.service';
 import { CategoriesApiService } from '../../../core/api/categories.api.service';
 import { UsersApiService } from '../../../core/api/users.api.service';
@@ -14,7 +15,7 @@ type Section = 'general' | 'delivery' | 'completion' | 'certificate' | 'objectiv
 /** Course settings tab (Module 3, mockup 05-course-settings). Autosaves per field. */
 @Component({
   selector: 'app-course-settings',
-  imports: [FormsModule, Select],
+  imports: [SelectAutoFilterDirective, FormsModule, Select],
   templateUrl: './course-settings.component.html',
   styleUrl: './course-settings.component.scss',
 })

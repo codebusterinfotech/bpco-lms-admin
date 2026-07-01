@@ -4,6 +4,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Select } from 'primeng/select';
+import { SelectAutoFilterDirective } from '../../shared/select-auto-filter.directive';
 import { UsersApiService } from '../../core/api/users.api.service';
 import { DepartmentsApiService } from '../../core/api/departments.api.service';
 import { AssignableRole, UserStatus } from '../../core/api/org.types';
@@ -20,7 +21,7 @@ interface SelectOption {
  */
 @Component({
   selector: 'app-user-edit',
-  imports: [TitleCasePipe, FormsModule, RouterLink, Select],
+  imports: [SelectAutoFilterDirective, TitleCasePipe, FormsModule, RouterLink, Select],
   templateUrl: './user-edit.component.html',
   styleUrl: './user-edit.component.scss',
 })

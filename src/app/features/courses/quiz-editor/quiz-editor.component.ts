@@ -2,6 +2,7 @@
 import { Component, Input, OnChanges, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Select } from 'primeng/select';
+import { SelectAutoFilterDirective } from '../../../shared/select-auto-filter.directive';
 import { QuizApiService } from '../../../core/api/quiz.api.service';
 import { QuestionType, QuizContent, QuizQuestion } from '../../../core/api/course.types';
 import { apiError } from '../../../core/api/api-error';
@@ -22,7 +23,7 @@ let tmpSeq = 0;
 
 @Component({
   selector: 'app-quiz-editor',
-  imports: [FormsModule, Select],
+  imports: [SelectAutoFilterDirective, FormsModule, Select],
   templateUrl: './quiz-editor.component.html',
   styleUrl: './quiz-editor.component.scss',
 })

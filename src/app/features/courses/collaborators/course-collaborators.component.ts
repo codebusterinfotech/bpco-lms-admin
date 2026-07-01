@@ -2,6 +2,7 @@
 import { Component, Input, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Select } from 'primeng/select';
+import { SelectAutoFilterDirective } from '../../../shared/select-auto-filter.directive';
 import { CoursesApiService } from '../../../core/api/courses.api.service';
 import { UsersApiService } from '../../../core/api/users.api.service';
 import { AuthorRef, CollaboratorDto } from '../../../core/api/course.types';
@@ -12,7 +13,7 @@ interface Opt { label: string; value: string; }
 /** Collaborators tab (Module 3, mockup 14-collaborators-tab). */
 @Component({
   selector: 'app-course-collaborators',
-  imports: [FormsModule, Select],
+  imports: [SelectAutoFilterDirective, FormsModule, Select],
   templateUrl: './course-collaborators.component.html',
   styleUrl: './course-collaborators.component.scss',
 })

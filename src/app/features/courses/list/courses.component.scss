@@ -1,7 +1,20 @@
 :host { display: block; }
 
+/* ---------- Breadcrumb ---------- */
+.breadcrumb-row { padding: 0.75rem 2rem 0; }
+.breadcrumb {
+  display: flex; align-items: center; gap: 0.375rem;
+  font-size: 0.8125rem; font-weight: var(--weight-medium);
+  margin-left: -0.375rem; /* align first item's text with the title at 2rem */
+}
+.breadcrumb-item {
+  color: var(--color-text-muted); text-decoration: none;
+  padding: 0.25rem 0.375rem; border-radius: var(--radius-sm);
+}
+.breadcrumb-item--current { color: var(--color-primary); cursor: default; }
+
 /* ---------- Page header ---------- */
-.page-header { display: flex; justify-content: space-between; align-items: center; padding: 1.25rem 2rem 0.875rem; }
+.page-header { display: flex; justify-content: space-between; align-items: center; padding: 0.625rem 2rem 0.875rem; }
 .page-title { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.01em; color: var(--color-text); }
 .page-subtitle { font-size: 0.875rem; color: var(--color-text-muted); margin-top: 0.125rem; }
 .header-actions { display: flex; align-items: center; gap: 0.5rem; }

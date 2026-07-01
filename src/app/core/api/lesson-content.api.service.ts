@@ -1,5 +1,5 @@
 // src/app/core/api/lesson-content.api.service.ts
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpEventType } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -9,6 +9,7 @@ import {
   GalleryContent,
   PdfContent,
   TextContent,
+  TusTicket,
   VideoContent,
   YoutubeContent,
 } from './course.types';
@@ -18,6 +19,31 @@ import {
 export class LessonContentApiService {
   private http = inject(HttpClient);
   private readonly base = `${environment.apiBaseUrl}/admin/lessons`;
+
+  /** POST file(s) with upload-progress reporting; resolves with the final body. */
+  private postFile<T>(
+    url: string,
+    files: File[],
+    field: string,
+    onProgress?: (pct: number) => void,
+  ): Promise<T> {
+    const form = new FormData();
+    for (const f of files) form.append(field, f, f.name);
+    return new Promise<T>((resolve, reject) => {
+      this.http
+        .post<T>(url, form, { reportProgress: true, observe: 'events' })
+        .subscribe({
+          next: (ev) => {
+            if (ev.type === HttpEventType.UploadProgress && ev.total) {
+              onProgress?.(Math.round((ev.loaded / ev.total) * 100));
+            } else if (ev.type === HttpEventType.Response) {
+              resolve(ev.body as T);
+            }
+          },
+          error: reject,
+        });
+    });
+  }
 
   // text
   getText(lessonId: string): Promise<TextContent> {
@@ -72,15 +98,26 @@ export class LessonContentApiService {
       }),
     );
   }
+  /** Create a Bunny Stream video + signed TUS ticket for a direct browser upload. */
+  getVideoTusTicket(lessonId: string): Promise<TusTicket> {
+    return firstValueFrom(this.http.post<TusTicket>(`${this.base}/${lessonId}/video/tus-ticket`, {}));
+  }
+  /** Persist the Bunny Stream video once the direct upload finishes. */
+  finalizeVideo(lessonId: string, videoId: string, sizeBytes: number): Promise<VideoContent> {
+    return firstValueFrom(
+      this.http.post<VideoContent>(`${this.base}/${lessonId}/video/finalize`, {
+        video_id: videoId,
+        size_bytes: sizeBytes,
+      }),
+    );
+  }
 
   // audio (multipart upload — dev media pipeline)
   getAudio(lessonId: string): Promise<AudioContent | null> {
     return firstValueFrom(this.http.get<AudioContent | null>(`${this.base}/${lessonId}/audio`));
   }
-  uploadAudio(lessonId: string, file: File): Promise<AudioContent> {
-    const form = new FormData();
-    form.append('file', file, file.name);
-    return firstValueFrom(this.http.post<AudioContent>(`${this.base}/${lessonId}/audio`, form));
+  uploadAudio(lessonId: string, file: File, onProgress?: (pct: number) => void): Promise<AudioContent> {
+    return this.postFile<AudioContent>(`${this.base}/${lessonId}/audio`, [file], 'file', onProgress);
   }
   updateAudio(lessonId: string, minListenPercent: number): Promise<AudioContent> {
     return firstValueFrom(
@@ -94,10 +131,8 @@ export class LessonContentApiService {
   getPdf(lessonId: string): Promise<PdfContent | null> {
     return firstValueFrom(this.http.get<PdfContent | null>(`${this.base}/${lessonId}/pdf`));
   }
-  uploadPdf(lessonId: string, file: File): Promise<PdfContent> {
-    const form = new FormData();
-    form.append('file', file, file.name);
-    return firstValueFrom(this.http.post<PdfContent>(`${this.base}/${lessonId}/pdf`, form));
+  uploadPdf(lessonId: string, file: File, onProgress?: (pct: number) => void): Promise<PdfContent> {
+    return this.postFile<PdfContent>(`${this.base}/${lessonId}/pdf`, [file], 'file', onProgress);
   }
   updatePdf(lessonId: string, autoCompleteOnLastPage: boolean): Promise<PdfContent> {
     return firstValueFrom(
@@ -113,12 +148,8 @@ export class LessonContentApiService {
       this.http.get<GalleryContent | null>(`${this.base}/${lessonId}/gallery`),
     );
   }
-  uploadGallery(lessonId: string, files: File[]): Promise<GalleryContent> {
-    const form = new FormData();
-    for (const f of files) form.append('files', f, f.name);
-    return firstValueFrom(
-      this.http.post<GalleryContent>(`${this.base}/${lessonId}/gallery`, form),
-    );
+  uploadGallery(lessonId: string, files: File[], onProgress?: (pct: number) => void): Promise<GalleryContent> {
+    return this.postFile<GalleryContent>(`${this.base}/${lessonId}/gallery`, files, 'files', onProgress);
   }
   reorderGallery(lessonId: string, order: string[]): Promise<GalleryContent> {
     return firstValueFrom(

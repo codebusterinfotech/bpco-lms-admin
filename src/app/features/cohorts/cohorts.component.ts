@@ -3,6 +3,7 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Select } from 'primeng/select';
+import { SelectAutoFilterDirective } from '../../shared/select-auto-filter.directive';
 import { CohortDto, CohortsApiService } from '../../core/api/cohorts.api.service';
 
 type SortKey = 'name' | 'memberCount' | 'createdAt';
@@ -25,7 +26,7 @@ const SORT_FIELD: Record<SortKey, string> = {
  */
 @Component({
   selector: 'app-cohorts',
-  imports: [FormsModule, RouterLink, Select],
+  imports: [SelectAutoFilterDirective, FormsModule, RouterLink, Select],
   templateUrl: './cohorts.component.html',
   styleUrl: './cohorts.component.scss',
 })

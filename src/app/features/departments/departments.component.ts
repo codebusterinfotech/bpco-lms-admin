@@ -2,6 +2,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Select } from 'primeng/select';
+import { SelectAutoFilterDirective } from '../../shared/select-auto-filter.directive';
 import { DepartmentsApiService } from '../../core/api/departments.api.service';
 import { UsersApiService } from '../../core/api/users.api.service';
 import { apiError } from '../../core/api/api-error';
@@ -30,7 +31,7 @@ interface SelectOption {
  */
 @Component({
   selector: 'app-departments',
-  imports: [FormsModule, Select],
+  imports: [SelectAutoFilterDirective, FormsModule, Select],
   templateUrl: './departments.component.html',
   styleUrl: './departments.component.scss',
 })

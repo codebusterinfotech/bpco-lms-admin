@@ -4,6 +4,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Select } from 'primeng/select';
+import { SelectAutoFilterDirective } from '../../../shared/select-auto-filter.directive';
 import { CoursesApiService } from '../../../core/api/courses.api.service';
 import { ModulesApiService } from '../../../core/api/modules.api.service';
 import { LessonsApiService } from '../../../core/api/lessons.api.service';
@@ -66,7 +67,7 @@ const TYPE_ICON_CLASS: Record<LessonContentType, string> = {
  */
 @Component({
   selector: 'app-course-builder',
-  imports: [
+  imports: [SelectAutoFilterDirective, 
     FormsModule,
     NgTemplateOutlet,
     Select,

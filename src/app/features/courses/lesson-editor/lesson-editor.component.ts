@@ -12,7 +12,10 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Select } from 'primeng/select';
+import * as tus from 'tus-js-client';
+import { SelectAutoFilterDirective } from '../../../shared/select-auto-filter.directive';
 import { LessonContentApiService } from '../../../core/api/lesson-content.api.service';
 import { GalleryImage, LessonContentType } from '../../../core/api/course.types';
 import { apiError } from '../../../core/api/api-error';
@@ -27,7 +30,7 @@ const UPLOAD_TYPES: LessonContentType[] = [];
  */
 @Component({
   selector: 'app-lesson-editor',
-  imports: [FormsModule, Select, QuizEditorComponent],
+  imports: [SelectAutoFilterDirective, FormsModule, Select, QuizEditorComponent],
   templateUrl: './lesson-editor.component.html',
   styleUrl: './lesson-editor.component.scss',
 })
@@ -37,6 +40,11 @@ export class LessonEditorComponent implements OnChanges {
   @Output() changed = new EventEmitter<void>();
 
   private contentApi = inject(LessonContentApiService);
+  private sanitizer = inject(DomSanitizer);
+
+  safeEmbed(): SafeResourceUrl {
+    return this.sanitizer.bypassSecurityTrustResourceUrl(this.videoUrl() ?? '');
+  }
 
   readonly loading = signal(false);
   readonly saving = signal(false);
@@ -145,6 +153,8 @@ export class LessonEditorComponent implements OnChanges {
   // video
   readonly videoUrl = signal<string | null>(null);
   readonly videoUploading = signal(false);
+  readonly videoUploadPct = signal<number | null>(null);
+  readonly videoIsEmbed = computed(() => (this.videoUrl() ?? '').includes('mediadelivery.net'));
   readonly videoSize = signal(0);
   readonly videoDuration = signal<number | null>(null);
   readonly videoQuality = signal<string | null>(null);
@@ -152,6 +162,7 @@ export class LessonEditorComponent implements OnChanges {
   // audio
   readonly audioUrl = signal<string | null>(null);
   readonly audioUploading = signal(false);
+  readonly audioUploadPct = signal<number | null>(null);
   readonly audioName = signal('');
   readonly audioSize = signal(0);
   readonly audioFormat = signal('');
@@ -168,11 +179,13 @@ export class LessonEditorComponent implements OnChanges {
   readonly pdfPages = signal<number | null>(null);
   readonly pdfAutoComplete = signal(true);
   readonly pdfUploading = signal(false);
+  readonly pdfUploadPct = signal<number | null>(null);
 
   // image gallery
   readonly galImages = signal<GalleryImage[]>([]);
   readonly galMax = signal(50);
   readonly galUploading = signal(false);
+  readonly galUploadPct = signal<number | null>(null);
   readonly galDims = signal<Record<string, string>>({});
   readonly galDragIndex = signal<number | null>(null);
   readonly galOverIndex = signal<number | null>(null);
@@ -291,19 +304,60 @@ export class LessonEditorComponent implements OnChanges {
       return;
     }
     this.videoUploading.set(true);
+    this.videoUploadPct.set(null);
     this.error.set(null);
     try {
-      const c = await this.contentApi.uploadVideo(this.lessonId, file);
-      this.videoUrl.set(c.video_url);
-      this.videoSize.set(c.file_size_bytes);
-      this.videoMinWatch.set(c.min_watch_percent);
+      // Prefer direct browser → Bunny Stream upload (TUS). Falls back to a
+      // multipart upload through the API when Stream isn't configured.
+      let ticket = null;
+      try {
+        ticket = await this.contentApi.getVideoTusTicket(this.lessonId);
+      } catch {
+        ticket = null; // stream_not_configured (or unavailable) → fallback
+      }
+
+      if (ticket) {
+        await this.uploadToBunnyStream(file, ticket);
+        const c = await this.contentApi.finalizeVideo(this.lessonId, ticket.video_id, file.size);
+        this.videoUrl.set(c.video_url);
+        this.videoSize.set(c.file_size_bytes);
+        this.videoMinWatch.set(c.min_watch_percent);
+      } else {
+        const c = await this.contentApi.uploadVideo(this.lessonId, file);
+        this.videoUrl.set(c.video_url);
+        this.videoSize.set(c.file_size_bytes);
+        this.videoMinWatch.set(c.min_watch_percent);
+      }
       this.savedAt.set(Date.now());
       this.changed.emit();
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not upload the video.');
     } finally {
       this.videoUploading.set(false);
+      this.videoUploadPct.set(null);
     }
+  }
+
+  /** Resumable direct upload of the file bytes to Bunny Stream via TUS. */
+  private uploadToBunnyStream(file: File, ticket: import('../../../core/api/course.types').TusTicket): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const upload = new tus.Upload(file, {
+        endpoint: ticket.endpoint,
+        retryDelays: [0, 1000, 3000, 5000],
+        headers: {
+          AuthorizationSignature: ticket.signature,
+          AuthorizationExpire: String(ticket.expiration),
+          VideoId: ticket.video_id,
+          LibraryId: ticket.library_id,
+        },
+        metadata: { filetype: file.type, title: file.name },
+        onError: (err) => reject(err),
+        onProgress: (sent, total) =>
+          this.videoUploadPct.set(total ? Math.round((sent / total) * 100) : null),
+        onSuccess: () => resolve(),
+      });
+      upload.start();
+    });
   }
   /** Read duration + resolution from the player once metadata loads (no transcoding). */
   onVideoMeta(ev: Event): void {
@@ -347,9 +401,10 @@ export class LessonEditorComponent implements OnChanges {
       return;
     }
     this.audioUploading.set(true);
+    this.audioUploadPct.set(null);
     this.error.set(null);
     try {
-      const c = await this.contentApi.uploadAudio(this.lessonId, file);
+      const c = await this.contentApi.uploadAudio(this.lessonId, file, (p) => this.audioUploadPct.set(p));
       this.audioUrl.set(c.audio_url);
       this.audioName.set(c.file_name);
       this.audioSize.set(c.file_size_bytes);
@@ -361,6 +416,7 @@ export class LessonEditorComponent implements OnChanges {
       this.error.set(apiError(err).message ?? 'Could not upload the audio.');
     } finally {
       this.audioUploading.set(false);
+      this.audioUploadPct.set(null);
     }
   }
   onAudioMeta(ev: Event): void {
@@ -387,9 +443,10 @@ export class LessonEditorComponent implements OnChanges {
       return;
     }
     this.galUploading.set(true);
+    this.galUploadPct.set(null);
     this.error.set(null);
     try {
-      const c = await this.contentApi.uploadGallery(this.lessonId, imgs);
+      const c = await this.contentApi.uploadGallery(this.lessonId, imgs, (p) => this.galUploadPct.set(p));
       this.galImages.set(c.images);
       this.galMax.set(c.max_images);
       this.savedAt.set(Date.now());
@@ -398,6 +455,7 @@ export class LessonEditorComponent implements OnChanges {
       this.error.set(apiError(err).message ?? 'Could not upload the images.');
     } finally {
       this.galUploading.set(false);
+      this.galUploadPct.set(null);
     }
   }
   async removeGalleryImage(id: string): Promise<void> {
@@ -465,9 +523,10 @@ export class LessonEditorComponent implements OnChanges {
       return;
     }
     this.pdfUploading.set(true);
+    this.pdfUploadPct.set(null);
     this.error.set(null);
     try {
-      const c = await this.contentApi.uploadPdf(this.lessonId, file);
+      const c = await this.contentApi.uploadPdf(this.lessonId, file, (p) => this.pdfUploadPct.set(p));
       this.pdfUrl.set(c.pdf_url);
       this.pdfName.set(c.file_name);
       this.pdfSize.set(c.file_size_bytes);
@@ -478,6 +537,7 @@ export class LessonEditorComponent implements OnChanges {
       this.error.set(apiError(err).message ?? 'Could not upload the PDF.');
     } finally {
       this.pdfUploading.set(false);
+      this.pdfUploadPct.set(null);
     }
   }
   async togglePdfAutoComplete(): Promise<void> {
