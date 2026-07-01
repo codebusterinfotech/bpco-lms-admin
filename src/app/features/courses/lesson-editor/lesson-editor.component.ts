@@ -13,9 +13,8 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { Select } from 'primeng/select';
+import { QuillEditorComponent } from 'ngx-quill';
 import * as tus from 'tus-js-client';
-import { SelectAutoFilterDirective } from '../../../shared/select-auto-filter.directive';
 import { LessonContentApiService } from '../../../core/api/lesson-content.api.service';
 import { GalleryImage, LessonContentType } from '../../../core/api/course.types';
 import { apiError } from '../../../core/api/api-error';
@@ -30,7 +29,7 @@ const UPLOAD_TYPES: LessonContentType[] = [];
  */
 @Component({
   selector: 'app-lesson-editor',
-  imports: [SelectAutoFilterDirective, FormsModule, Select, QuizEditorComponent],
+  imports: [FormsModule, QuillEditorComponent, QuizEditorComponent],
   templateUrl: './lesson-editor.component.html',
   styleUrl: './lesson-editor.component.scss',
 })
@@ -56,6 +55,16 @@ export class LessonEditorComponent implements OnChanges {
   readonly html = signal('');
   readonly autoComplete = signal(true);
   readonly TEXT_MAX_BYTES = 51200; // 50 KB (matches backend)
+  readonly quillModules = {
+    toolbar: [
+      [{ header: [1, 2, 3, 4, 5, 6, false] }],
+      ['bold', 'italic', 'underline'],
+      [{ list: 'ordered' }, { list: 'bullet' }],
+      ['blockquote', 'code-block'],
+      ['link', 'image'],
+      ['clean'],
+    ],
+  };
   readonly textBytes = computed(() => new TextEncoder().encode(this.html()).length);
   readonly textWords = computed(() => {
     const plain = this.html().replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/gi, ' ').trim();
@@ -277,12 +286,8 @@ export class LessonEditorComponent implements OnChanges {
     try {
       if (this.contentType === 'text') {
         const c = await this.contentApi.getText(this.lessonId);
-        this.html.set(c.content_html ?? '');
+        this.html.set(c.content_html ?? ''); // Quill binds via [ngModel]
         this.autoComplete.set(c.auto_complete_on_scroll);
-        // seed the contenteditable canvas once the @case('text') view renders
-        setTimeout(() => {
-          if (this.rteCanvas) this.rteCanvas.nativeElement.innerHTML = this.html();
-        }, 0);
       } else if (this.contentType === 'youtube') {
         const c = await this.contentApi.getYoutube(this.lessonId).catch(() => null);
         this.youtubeUrl.set(c?.youtube_url ?? '');
