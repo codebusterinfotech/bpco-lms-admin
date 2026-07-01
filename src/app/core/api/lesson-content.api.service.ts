@@ -102,6 +102,16 @@ export class LessonContentApiService {
   getVideoTusTicket(lessonId: string): Promise<TusTicket> {
     return firstValueFrom(this.http.post<TusTicket>(`${this.base}/${lessonId}/video/tus-ticket`, {}));
   }
+  /** Poll Bunny Stream transcode progress after upload. */
+  getVideoEncodeStatus(
+    lessonId: string,
+  ): Promise<{ encoding: boolean; progress: number; state: 'ready' | 'processing' | 'error' }> {
+    return firstValueFrom(
+      this.http.get<{ encoding: boolean; progress: number; state: 'ready' | 'processing' | 'error' }>(
+        `${this.base}/${lessonId}/video/encode-status`,
+      ),
+    );
+  }
   /** Persist the Bunny Stream video once the direct upload finishes. */
   finalizeVideo(lessonId: string, videoId: string, sizeBytes: number): Promise<VideoContent> {
     return firstValueFrom(

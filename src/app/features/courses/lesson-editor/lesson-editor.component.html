@@ -219,8 +219,21 @@
             @if (videoIsEmbed()) {
               <div class="editor__embed">
                 <iframe [src]="safeEmbed()" loading="lazy" allow="accelerometer;gyroscope;autoplay;encrypted-media;picture-in-picture" allowfullscreen></iframe>
+                @if (videoEncoding()) {
+                  <div class="encode-overlay">
+                    <div class="encode-overlay__spin"></div>
+                    <div class="encode-overlay__text">Bunny is encoding… {{ videoEncodePct() }}%</div>
+                    <div class="encode-overlay__bar"><span [style.width.%]="videoEncodePct()"></span></div>
+                  </div>
+                }
               </div>
-              <div class="lc-field__hint">Streaming from Bunny. A newly uploaded video may take a minute to finish transcoding before it plays.</div>
+              @if (videoEncodeError()) {
+                <div class="lc-field__hint lc-field__hint--error">Bunny couldn't encode this video. Try replacing it.</div>
+              } @else if (videoEncoding()) {
+                <div class="lc-field__hint">Encoding on Bunny — {{ videoEncodePct() }}%. It'll play automatically once ready.</div>
+              } @else {
+                <div class="lc-field__hint">Streaming from Bunny.</div>
+              }
             } @else {
               <video class="editor__video" [src]="videoUrl()" controls preload="metadata" (loadedmetadata)="onVideoMeta($event)"></video>
               <div class="meta-strip">

@@ -154,6 +154,10 @@ export class LessonEditorComponent implements OnChanges {
   readonly videoUrl = signal<string | null>(null);
   readonly videoUploading = signal(false);
   readonly videoUploadPct = signal<number | null>(null);
+  readonly videoEncoding = signal(false);
+  readonly videoEncodePct = signal(0);
+  readonly videoEncodeError = signal(false);
+  private videoPollTimer: ReturnType<typeof setTimeout> | null = null;
   readonly videoIsEmbed = computed(() => (this.videoUrl() ?? '').includes('mediadelivery.net'));
   readonly videoSize = signal(0);
   readonly videoDuration = signal<number | null>(null);
@@ -209,6 +213,7 @@ export class LessonEditorComponent implements OnChanges {
     this.savedAt.set(null);
     this.videoUrl.set(null);
     this.audioUrl.set(null);
+    this.stopEncodePolling();
     if (this.contentType === 'video') {
       this.loading.set(true);
       try {
@@ -217,6 +222,8 @@ export class LessonEditorComponent implements OnChanges {
         this.videoSize.set(c?.file_size_bytes ?? 0);
         this.videoDuration.set(c?.duration_seconds ?? null);
         this.videoMinWatch.set(c?.min_watch_percent ?? 90);
+        // A Bunny video may still be transcoding when re-opened — resume polling.
+        if (this.videoIsEmbed()) this.startEncodePolling();
       } finally {
         this.loading.set(false);
       }
@@ -322,6 +329,7 @@ export class LessonEditorComponent implements OnChanges {
         this.videoUrl.set(c.video_url);
         this.videoSize.set(c.file_size_bytes);
         this.videoMinWatch.set(c.min_watch_percent);
+        this.startEncodePolling(); // show Bunny transcode progress
       } else {
         const c = await this.contentApi.uploadVideo(this.lessonId, file);
         this.videoUrl.set(c.video_url);
@@ -358,6 +366,42 @@ export class LessonEditorComponent implements OnChanges {
       });
       upload.start();
     });
+  }
+
+  /** Poll Bunny for transcode progress until the video is playable (or errors). */
+  startEncodePolling(): void {
+    this.stopEncodePolling();
+    this.videoEncoding.set(true);
+    this.videoEncodeError.set(false);
+    this.videoEncodePct.set(0);
+    const lessonAtStart = this.lessonId;
+    const tick = async (): Promise<void> => {
+      if (lessonAtStart !== this.lessonId) return; // switched lessons — abort
+      try {
+        const s = await this.contentApi.getVideoEncodeStatus(this.lessonId);
+        this.videoEncodePct.set(s.progress);
+        if (s.state === 'error') {
+          this.videoEncoding.set(false);
+          this.videoEncodeError.set(true);
+          return;
+        }
+        if (!s.encoding) {
+          this.videoEncoding.set(false);
+          return;
+        }
+        this.videoPollTimer = setTimeout(() => void tick(), 3000);
+      } catch {
+        this.videoPollTimer = setTimeout(() => void tick(), 5000);
+      }
+    };
+    void tick();
+  }
+  private stopEncodePolling(): void {
+    if (this.videoPollTimer) {
+      clearTimeout(this.videoPollTimer);
+      this.videoPollTimer = null;
+    }
+    this.videoEncoding.set(false);
   }
   /** Read duration + resolution from the player once metadata loads (no transcoding). */
   onVideoMeta(ev: Event): void {

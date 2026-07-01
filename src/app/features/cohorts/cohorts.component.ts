@@ -3,6 +3,8 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Select } from 'primeng/select';
+import { ConfirmDialog } from 'primeng/confirmdialog';
+import { ConfirmationService } from 'primeng/api';
 import { SelectAutoFilterDirective } from '../../shared/select-auto-filter.directive';
 import { CohortDto, CohortsApiService } from '../../core/api/cohorts.api.service';
 
@@ -26,12 +28,13 @@ const SORT_FIELD: Record<SortKey, string> = {
  */
 @Component({
   selector: 'app-cohorts',
-  imports: [SelectAutoFilterDirective, FormsModule, RouterLink, Select],
+  imports: [SelectAutoFilterDirective, FormsModule, RouterLink, Select, ConfirmDialog],
   templateUrl: './cohorts.component.html',
   styleUrl: './cohorts.component.scss',
 })
 export class CohortsComponent {
   private api = inject(CohortsApiService);
+  private confirm = inject(ConfirmationService);
 
   readonly statusOptions: SelectOption<string>[] = [
     { label: 'Active', value: 'active' },
@@ -104,14 +107,23 @@ export class CohortsComponent {
   goTo(p: number): void { if (p >= 1 && p <= this.totalPages()) this.page.set(p); }
   toggleMenu(id: string): void { this.openMenuId.update((c) => (c === id ? null : id)); }
 
-  async archive(c: CohortDto): Promise<void> {
+  archive(c: CohortDto): void {
     this.openMenuId.set(null);
-    try {
-      await this.api.archive(c.id);
-      await this.refresh();
-    } catch {
-      /* surfaced elsewhere */
-    }
+    this.confirm.confirm({
+      header: 'Archive cohort?',
+      message: `Archive “${c.name}”? Members keep their enrolments, but the cohort is hidden from active lists. You can restore it later.`,
+      acceptLabel: 'Archive',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'p-button-danger',
+      accept: async () => {
+        try {
+          await this.api.archive(c.id);
+          await this.refresh();
+        } catch {
+          /* surfaced elsewhere */
+        }
+      },
+    });
   }
 
   private async refresh(): Promise<void> {

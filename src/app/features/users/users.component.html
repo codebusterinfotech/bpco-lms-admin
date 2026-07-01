@@ -19,7 +19,7 @@
   <div class="search-input">
     <input
       type="text"
-      placeholder="Search by name, email, designation, or employee ID"
+      placeholder="Search"
       [value]="search()"
       (input)="onSearch($any($event.target).value)"
     />
@@ -191,3 +191,5 @@
     </div>
   </div>
 </div>
+
+<p-confirmdialog />

@@ -12,7 +12,7 @@
 
 <div class="filter-bar">
   <div class="search-input">
-    <input type="text" placeholder="Search by name or description"
+    <input type="text" placeholder="Search"
       [value]="search()" (input)="onSearch($any($event.target).value)" />
     @if (search()) {
       <button class="search-input__clear" type="button" aria-label="Clear" (click)="clearSearch()">
@@ -106,3 +106,5 @@
     </div>
   </div>
 </div>
+
+<p-confirmdialog />

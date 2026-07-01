@@ -4,6 +4,8 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Select } from 'primeng/select';
+import { ConfirmDialog } from 'primeng/confirmdialog';
+import { ConfirmationService } from 'primeng/api';
 import { SelectAutoFilterDirective } from '../../shared/select-auto-filter.directive';
 import { UsersApiService } from '../../core/api/users.api.service';
 import { DepartmentsApiService } from '../../core/api/departments.api.service';
@@ -36,13 +38,14 @@ const SORT_FIELD: Record<SortKey, string> = {
  */
 @Component({
   selector: 'app-users',
-  imports: [SelectAutoFilterDirective, TitleCasePipe, FormsModule, RouterLink, Select],
+  imports: [SelectAutoFilterDirective, TitleCasePipe, FormsModule, RouterLink, Select, ConfirmDialog],
   templateUrl: './users.component.html',
   styleUrl: './users.component.scss',
 })
 export class UsersComponent {
   private api = inject(UsersApiService);
   private deptApi = inject(DepartmentsApiService);
+  private confirm = inject(ConfirmationService);
 
   readonly ROLE_LABEL = ROLE_LABEL;
 
@@ -155,9 +158,18 @@ export class UsersComponent {
   goTo(p: number): void { if (p >= 1 && p <= this.totalPages()) this.page.set(p); }
   toggleMenu(id: string): void { this.openMenuId.update((cur) => (cur === id ? null : id)); }
 
-  async deactivate(u: UserDto): Promise<void> {
+  deactivate(u: UserDto): void {
     this.openMenuId.set(null);
-    try { await this.api.deactivate(u.id); this.reload(); } catch { /* surfaced elsewhere */ }
+    this.confirm.confirm({
+      header: 'Deactivate user?',
+      message: `Deactivate ${u.name}? They'll be signed out immediately and can't log in until reactivated. Their data and enrolments are kept.`,
+      acceptLabel: 'Deactivate',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'p-button-danger',
+      accept: async () => {
+        try { await this.api.deactivate(u.id); this.reload(); } catch { /* surfaced elsewhere */ }
+      },
+    });
   }
   async reactivate(u: UserDto): Promise<void> {
     this.openMenuId.set(null);
