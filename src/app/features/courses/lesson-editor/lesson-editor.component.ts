@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { MessageService } from 'primeng/api';
 import { QuillEditorComponent } from 'ngx-quill';
 import * as tus from 'tus-js-client';
 import { LessonContentApiService } from '../../../core/api/lesson-content.api.service';
@@ -40,6 +41,13 @@ export class LessonEditorComponent implements OnChanges {
 
   private contentApi = inject(LessonContentApiService);
   private sanitizer = inject(DomSanitizer);
+  private toast = inject(MessageService);
+
+  /** Reject a wrong file type: inline message + error toaster. */
+  private rejectType(detail: string): void {
+    this.error.set(detail);
+    this.toast.add({ severity: 'error', summary: 'Wrong file type', detail, life: 4000 });
+  }
 
   safeEmbed(): SafeResourceUrl {
     return this.sanitizer.bypassSecurityTrustResourceUrl(this.videoUrl() ?? '');
@@ -312,7 +320,7 @@ export class LessonEditorComponent implements OnChanges {
     input.value = '';
     if (!file) return;
     if (!file.type.startsWith('video/')) {
-      this.error.set('Please choose a video file.');
+      this.rejectType('Only video files can be uploaded to a video lesson.');
       return;
     }
     this.videoUploading.set(true);
@@ -446,7 +454,7 @@ export class LessonEditorComponent implements OnChanges {
     input.value = '';
     if (!file) return;
     if (!file.type.startsWith('audio/')) {
-      this.error.set('Please choose an audio file (MP3 or M4A).');
+      this.rejectType('Only audio files (MP3 or M4A) can be uploaded to an audio lesson.');
       return;
     }
     this.audioUploading.set(true);
@@ -488,8 +496,17 @@ export class LessonEditorComponent implements OnChanges {
     input.value = '';
     const imgs = files.filter((f) => f.type.startsWith('image/'));
     if (!imgs.length) {
-      if (files.length) this.error.set('Please choose image files (JPG, PNG, WebP, GIF).');
+      if (files.length) this.rejectType('Only image files (JPG, PNG, WebP, GIF) can be added to a gallery.');
       return;
+    }
+    // warn if some (but not all) picked files were non-images
+    if (imgs.length < files.length) {
+      this.toast.add({
+        severity: 'warn',
+        summary: 'Some files skipped',
+        detail: `${files.length - imgs.length} non-image file(s) were ignored.`,
+        life: 4000,
+      });
     }
     this.galUploading.set(true);
     this.galUploadPct.set(null);
@@ -568,7 +585,7 @@ export class LessonEditorComponent implements OnChanges {
     input.value = '';
     if (!file) return;
     if (file.type !== 'application/pdf') {
-      this.error.set('Please choose a PDF file.');
+      this.rejectType('Only PDF files can be uploaded to a PDF lesson.');
       return;
     }
     this.pdfUploading.set(true);
