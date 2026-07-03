@@ -509,12 +509,27 @@ export class LessonEditorComponent implements OnChanges {
       });
     }
     this.galUploading.set(true);
-    this.galUploadPct.set(null);
+    this.galUploadPct.set(0);
     this.error.set(null);
     try {
-      const c = await this.contentApi.uploadGallery(this.lessonId, imgs, (p) => this.galUploadPct.set(p));
-      this.galImages.set(c.images);
-      this.galMax.set(c.max_images);
+      // The backend accepts a bounded number of files per request, so upload in
+      // sequential batches and report combined progress across all of them.
+      const BATCH = 20;
+      const total = imgs.length;
+      let done = 0;
+      let latest = null as Awaited<ReturnType<typeof this.contentApi.uploadGallery>> | null;
+      for (let i = 0; i < total; i += BATCH) {
+        const batch = imgs.slice(i, i + BATCH);
+        latest = await this.contentApi.uploadGallery(this.lessonId, batch, (p) =>
+          this.galUploadPct.set(Math.round(((done + (p / 100) * batch.length) / total) * 100)),
+        );
+        done += batch.length;
+        this.galUploadPct.set(Math.round((done / total) * 100));
+      }
+      if (latest) {
+        this.galImages.set(latest.images);
+        this.galMax.set(latest.max_images);
+      }
       this.savedAt.set(Date.now());
       this.changed.emit();
     } catch (err) {
