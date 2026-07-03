@@ -1,0 +1,73 @@
+// Shared modal shell for the enrolment modals (04/05/07). @use'd per component;
+// Angular scopes the emitted rules to each component that includes it.
+
+.backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 2rem; }
+.modal { background: #FFF; border-radius: 14px; box-shadow: 0 28px 80px rgba(15,23,42,0.32); display: flex; flex-direction: column; width: 100%; max-width: 720px; max-height: calc(100vh - 4rem); overflow: hidden; }
+.modal--480 { max-width: 480px; }
+.modal--560 { max-width: 560px; }
+
+.modal__head { padding: 1.25rem 1.5rem 1rem; border-bottom: 1px solid #E2E8F0; }
+.modal__head-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.modal__head--danger { display: flex; align-items: flex-start; gap: 0.875rem; }
+.modal__head-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.modal__head-icon--danger { background: #FEE2E2; color: #DC2626; }
+.modal__head-icon--brand { background: #FFEDD5; color: #EA580C; }
+.modal__head-icon svg { width: 20px; height: 20px; }
+.modal__title-wrap { flex: 1; }
+.modal__title { font-size: 1.125rem; font-weight: 700; color: #0F172A; letter-spacing: -0.01em; }
+.modal__sub { font-size: 0.8125rem; color: #64748B; margin-top: 0.1875rem; }
+.modal__close { width: 32px; height: 32px; border-radius: 8px; background: transparent; border: 1px solid transparent; color: #64748B; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.modal__close:hover { background: #F1F5F9; color: #1E2A4A; }
+.modal__close svg { width: 16px; height: 16px; }
+
+.modal__body { flex: 1; padding: 1.25rem 1.5rem; overflow-y: auto; }
+.modal__foot { padding: 1rem 1.5rem; border-top: 1px solid #E2E8F0; display: flex; gap: 0.625rem; justify-content: space-between; align-items: center; background: #F9FAFB; }
+
+.btn-foot { display: inline-flex; align-items: center; gap: 0.4375rem; padding: 0.5rem 1rem; border-radius: 7px; font-size: 0.8125rem; font-weight: 600; border: 1px solid transparent; cursor: pointer; }
+.btn-foot svg { width: 14px; height: 14px; }
+.btn-foot--primary { background: #1E2A4A; color: #FFF; }
+.btn-foot--primary:hover { background: #2A3A6B; }
+.btn-foot--danger { background: #DC2626; color: #FFF; }
+.btn-foot--danger:hover { background: #B91C1C; }
+.btn-foot--brand { background: #EA580C; color: #FFF; }
+.btn-foot--brand:hover { background: #C2410C; }
+.btn-foot--link { background: transparent; color: #64748B; }
+.btn-foot--link:hover { color: #1E2A4A; }
+.btn-foot:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.submit-error { background: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C; border-radius: 8px; padding: 0.625rem 0.875rem; font-size: 0.8125rem; margin-bottom: 0.875rem; }
+.warn-strip { background: #FFF7ED; border: 1px solid #FED7AA; color: #9A3412; border-radius: 8px; padding: 0.625rem 0.875rem; font-size: 0.8125rem; margin-bottom: 0.875rem; }
+.warn-strip--danger { background: #FEF2F2; border-color: #FECACA; color: #B91C1C; }
+
+.avatar-sm { width: 36px; height: 36px; border-radius: 50%; background: #E0E7FF; color: #4338CA; display: flex; align-items: center; justify-content: center; font-size: 0.8125rem; font-weight: 700; flex-shrink: 0; }
+
+/* Learner / selection banners */
+.learner-banner { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 0.875rem; border: 1px solid #E2E8F0; border-radius: 10px; background: #F8FAFC; margin-bottom: 1rem; }
+.learner-banner__info { flex: 1; min-width: 0; }
+.learner-banner__name { font-size: 0.875rem; font-weight: 600; color: #0F172A; }
+.learner-banner__meta { font-size: 0.75rem; color: #94A3B8; }
+.learner-banner__due { text-align: right; }
+.learner-banner__due-date { font-size: 0.8125rem; font-weight: 600; color: #0F172A; }
+.due-badge { font-size: 0.625rem; font-weight: 700; letter-spacing: 0.03em; margin-top: 2px; }
+.due-badge--overdue { color: #DC2626; }
+.due-badge--soon { color: #B45309; }
+.bulk-banner { padding: 0.75rem 0.875rem; border: 1px solid #E2E8F0; border-radius: 10px; background: #F8FAFC; margin-bottom: 0.875rem; }
+.bulk-banner__count { font-size: 0.9375rem; font-weight: 700; color: #0F172A; }
+.bulk-banner__sub { font-size: 0.75rem; color: #64748B; margin-top: 1px; }
+
+/* Radio mode cards */
+.mode-cards { display: flex; flex-direction: column; gap: 0.625rem; }
+.mode-card { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.875rem 1rem; border: 1px solid #E2E8F0; border-radius: 10px; background: #FFF; cursor: pointer; }
+.mode-card--selected { border-color: #EA580C; background: #FFF8F2; }
+.mode-card input[type="radio"] { margin-top: 0.1875rem; accent-color: #EA580C; width: 16px; height: 16px; }
+.mode-card__main { display: flex; flex-direction: column; gap: 0.125rem; flex: 1; }
+.mode-card__title { font-size: 0.875rem; font-weight: 600; color: #0F172A; }
+.mode-card__desc { font-size: 0.75rem; color: #64748B; }
+.reveal { margin-top: 0.625rem; padding-top: 0.625rem; border-top: 1px dashed #FED7AA; font-size: 0.8125rem; color: #0F172A; display: flex; align-items: center; gap: 0.4375rem; flex-wrap: wrap; }
+.days-input { width: 60px; text-align: center; padding: 0.375rem; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 0.8125rem; }
+.date-input { padding: 0.375rem 0.5rem; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 0.8125rem; }
+.field-err { color: #DC2626; font-size: 0.75rem; font-weight: 600; }
+
+.preview-strip { margin-top: 1rem; padding: 0.75rem 0.875rem; border-radius: 9px; font-size: 0.8125rem; font-weight: 500; background: #ECFDF5; border: 1px solid #A7F3D0; color: #047857; }
+.preview-strip--neutral { background: #F1F5F9; border-color: #E2E8F0; color: #475569; }
+.preview-strip--warn { background: #FFF7ED; border-color: #FED7AA; color: #9A3412; }

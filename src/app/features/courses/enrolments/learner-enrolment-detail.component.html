@@ -1,0 +1,247 @@
+<!-- Learner enrolment detail (mockup 03). -->
+@if (loading()) {
+  <div class="page-state">Loading enrolment…</div>
+} @else if (detail(); as d) {
+
+  <!-- Breadcrumb strip -->
+  <div class="crumb-strip">
+    <span class="crumb" (click)="back()">Courses</span>
+    <span class="crumb-sep">›</span>
+    <span class="crumb" (click)="back()">{{ d.course.title }}</span>
+    <span class="crumb-sep">›</span>
+    <span class="crumb" (click)="back()">Enrolments</span>
+    <span class="crumb-sep">›</span>
+    <span class="crumb-current">{{ d.enrolment.user.name }}</span>
+  </div>
+
+  <!-- Learner header card -->
+  <div class="lhead">
+    <button class="lhead__back" (click)="back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <div class="avatar-lg">{{ initials(d.enrolment.user.name) }}</div>
+    <div class="lhead__body">
+      <div class="lhead__name-row">
+        <span class="lhead__name">{{ d.enrolment.user.name }}</span>
+        <span class="lstatus" [class]="'lstatus--' + statusPill()">{{ statusLabel() }}</span>
+      </div>
+      <div class="lhead__email">{{ d.enrolment.user.email }}</div>
+      <div class="lhead__meta">
+        @if (d.enrolment.user.department) {
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>{{ d.enrolment.user.department.name }}</span>
+        }
+        @if (d.enrolment.user.designation) {
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>{{ d.enrolment.user.designation }}</span>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Snapshot strip -->
+  <div class="snapshot-strip">
+    <div class="snap-cell">
+      <span class="snap-label">Source</span>
+      <span class="snap-value">
+        @if (d.enrolment.source) {
+          <span class="src src--cohort"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><path d="M3 21v-1a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v1"/></svg>{{ d.enrolment.source.name }}</span>
+        } @else { {{ d.enrolment.source_type | titlecase }} }
+      </span>
+      <span class="snap-sub">{{ d.enrolment.source_type | titlecase }} assignment@if (d.enrolment.enrolled_by) { by {{ d.enrolment.enrolled_by.name }} }</span>
+    </div>
+    <div class="snap-cell">
+      <span class="snap-label">Enrolled</span>
+      <span class="snap-value">{{ fmtDate(d.enrolment.enrolled_at) }}</span>
+      <span class="snap-sub">{{ relPast(d.enrolment.enrolled_at) }}</span>
+    </div>
+    <div class="snap-cell">
+      <span class="snap-label">Due date</span>
+      <span class="snap-value">{{ d.enrolment.due_date ? fmtDate(d.enrolment.due_date) : 'No due date' }}</span>
+      @if (d.enrolment.due_date) { <span class="snap-sub" [style.color]="dueRel().color" [style.fontWeight]="600">{{ dueRel().text }}</span> }
+    </div>
+    <div class="snap-cell">
+      <span class="snap-label">Last accessed</span>
+      <span class="snap-value">{{ d.enrolment.last_accessed_at ? fmtDate(d.enrolment.last_accessed_at) : '—' }}</span>
+      <span class="snap-sub">{{ relPast(d.enrolment.last_accessed_at) }}</span>
+    </div>
+    <div class="snap-cell">
+      <span class="snap-label">Expires</span>
+      <span class="snap-value" style="color:#94A3B8;">{{ expiresLabel() }}</span>
+      <span class="snap-sub">{{ expiresSub() }}</span>
+    </div>
+  </div>
+
+  <!-- Body grid -->
+  <div class="body-grid">
+    <div class="body-main">
+
+      <!-- Overall progress -->
+      <div class="card">
+        <div class="card__head">
+          <div class="card__title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Overall progress</div>
+        </div>
+        <div class="progbig">
+          <div class="progbig__ring">
+            <svg viewBox="0 0 100 100">
+              <circle class="ring-bg" cx="50" cy="50" r="42"/>
+              <circle class="ring-fg" cx="50" cy="50" r="42" [style.stroke]="ringColor()"
+                      [attr.stroke-dasharray]="RING" [attr.stroke-dashoffset]="ringOffset(d.enrolment.progress_percent)"/>
+            </svg>
+            <div class="progbig__ring-text">
+              <span class="progbig__pct">{{ d.enrolment.progress_percent }}%</span>
+              <span class="progbig__sub">{{ statusHint() }}</span>
+            </div>
+          </div>
+          <div class="progbig__stats">
+            <div class="progbig__stat"><span class="progbig__num">{{ d.enrolment.lessons_completed_count }} / {{ d.enrolment.total_required_lessons }}</span><span class="progbig__lbl">Lessons</span></div>
+            <div class="progbig__stat"><span class="progbig__num">{{ completedModules() }} / {{ modules().length }}</span><span class="progbig__lbl">Modules</span></div>
+            <div class="progbig__stat"><span class="progbig__num">{{ fmtClock(totalTimeSeconds()) }}</span><span class="progbig__lbl">Time spent</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Module & lesson tree -->
+      <div class="card">
+        <div class="card__head">
+          <div class="card__title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> Progress by module &amp; lesson <span class="card__title-count">{{ d.enrolment.total_required_lessons }}</span></div>
+          <span class="card__head-action" (click)="toggleExpandAll()">{{ allOpen() ? 'Collapse all' : 'Expand all' }}</span>
+        </div>
+        <div class="card__body">
+          @for (mod of modules(); track mod.id; let mi = $index) {
+            <div class="mod" [class.mod--open]="isOpen(mod.id)">
+              <div class="mod__head" (click)="toggleModule(mod.id)">
+                <svg class="mod__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                <span class="mod__num">M{{ mi + 1 }}</span>
+                <span class="mod__title">{{ mod.title }}</span>
+                <span class="mod__meta">{{ mod.lessons_completed }} / {{ mod.total_required_lessons }} lessons</span>
+                <div class="mod__prog"><div class="mini-bar"><div class="mini-bar__fill"
+                     [class.mini-bar__fill--done]="mod.status === 'completed'"
+                     [class.mini-bar__fill--zero]="mod.lessons_completed === 0"
+                     [style.width.%]="mod.total_required_lessons ? (mod.lessons_completed / mod.total_required_lessons) * 100 : 0"></div></div></div>
+              </div>
+              <div class="mod__lessons">
+                @for (l of mod.lessons; track l.id) {
+                  <div class="lesson">
+                    <span class="lesson__icon" [class]="'lesson__icon--' + lessonIcon(l.status)">
+                      @switch (lessonIcon(l.status)) {
+                        @case ('done') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg> }
+                        @case ('prog') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> }
+                        @case ('locked') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> }
+                        @default { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg> }
+                      }
+                    </span>
+                    <span class="lesson__title">{{ l.title }}</span>
+                    <span class="lesson__type" [class]="lessonTypeClass(l.content_type)">{{ typeLabel(l.content_type) }}</span>
+                    @if (l.completion_method) { <span class="lesson__method" [class]="methodClass(l.completion_method)">{{ methodLabel(l.completion_method) }}</span> }
+                    @if (isQuizScore(l)) { <span class="lesson__score">{{ l.best_score_percent }}%</span> }
+                    @else { <span class="lesson__time">{{ lessonRight(l) }}</span> }
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Quiz attempts -->
+      @if (d.quiz_attempts.length) {
+        <div class="card">
+          <div class="card__head">
+            <div class="card__title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Quiz attempts <span class="card__title-count">{{ d.quiz_attempts.length }}</span></div>
+            @if (d.quiz_attempts.length > 5) { <span class="card__head-action" (click)="showAllAttempts.set(!showAllAttempts())">{{ showAllAttempts() ? 'Show less' : 'View all' }}</span> }
+          </div>
+          <div class="card__body">
+            <table class="attempts-table">
+              <thead><tr><th>Quiz</th><th>Attempt</th><th>Score</th><th>Result</th><th>Time</th><th>Submitted</th></tr></thead>
+              <tbody>
+                @for (a of attemptsShown(); track a.id) {
+                  <tr (click)="attemptId.set(a.id)">
+                    <td><div style="font-weight:600;">{{ a.lesson_title ?? 'Quiz' }}</div></td>
+                    <td>#{{ a.attempt_number }}</td>
+                    <td style="font-variant-numeric:tabular-nums;font-weight:700;" [style.color]="scoreColor(a)">{{ a.score_percent !== null ? a.score_percent + '%' : '—' }}</td>
+                    <td><span class="attempt-result" [class]="'attempt-result--' + attemptResult(a)">{{ attemptResultLabel(a) }}</span></td>
+                    <td style="font-variant-numeric:tabular-nums;">{{ attemptTime(a) }}</td>
+                    <td>{{ relPast(a.submitted_at) || fmtDate(a.submitted_at) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="body-side">
+
+      <!-- Actions -->
+      <div class="card">
+        <div class="card__head"><div class="card__title">Actions</div></div>
+        <div class="actions-list">
+          <div class="action-item" [class.action-item--disabled]="enrolment()?.status !== 'active'" (click)="openDue()">
+            <div class="action-item__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+            <div class="action-item__body"><div class="action-item__title">Change due date</div><div class="action-item__sub">{{ d.enrolment.due_date ? ('Currently ' + fmtDate(d.enrolment.due_date)) : 'No due date set' }}</div></div>
+            <span class="action-item__chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </div>
+          <div class="action-item" [class.action-item--disabled]="enrolment()?.status === 'active' || enrolment()?.status === 'completed'" (click)="openReEnrol()">
+            <div class="action-item__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.1-5.8"/><polyline points="21 4 21 9 16 9"/></svg></div>
+            <div class="action-item__body"><div class="action-item__title">Re-enrol</div><div class="action-item__sub">Available after cancel or expiry</div></div>
+            <span class="action-item__chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </div>
+          <div class="action-item" [class.action-item--disabled]="enrolment()?.status !== 'active'" (click)="sendReminder()">
+            <div class="action-item__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div>
+            <div class="action-item__body"><div class="action-item__title">Send reminder</div><div class="action-item__sub">In-app notification</div></div>
+            <span class="action-item__chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </div>
+          <div class="action-item action-item--danger" [class.action-item--disabled]="enrolment()?.status !== 'active'" (click)="openCancel()">
+            <div class="action-item__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></div>
+            <div class="action-item__body"><div class="action-item__title">Cancel enrolment</div><div class="action-item__sub">Progress preserved</div></div>
+            <span class="action-item__chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Time spent -->
+      <div class="card">
+        <div class="card__head"><div class="card__title">Time spent</div></div>
+        <div class="timestat">
+          <div class="timestat__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+          <div>
+            <div class="timestat__big">{{ fmtClock(totalTimeSeconds()) }}</div>
+            <div class="timestat__sub">Across {{ d.enrolment.lessons_completed_count }} completed lessons</div>
+          </div>
+        </div>
+        <div class="timestat__grid">
+          <div><div class="timestat__k">Avg / lesson</div><div class="timestat__v">{{ avgPerLesson() }}</div></div>
+          <div><div class="timestat__k">First access</div><div class="timestat__v">{{ fmtDate(d.enrolment.started_at) }}</div></div>
+        </div>
+      </div>
+
+      <!-- Assignment activity -->
+      @if (intents().length) {
+        <div class="card">
+          <div class="card__head"><div class="card__title">Assignment activity</div></div>
+          <div class="card__body">
+            @for (i of intents(); track i.id) {
+              <div class="intent-row">
+                <span class="intent-row__dot" [class]="'intent-row__dot--' + intentDot(i.resolution)"></span>
+                <div class="intent-row__body">
+                  <div class="intent-row__head">{{ intentHead(i) }}</div>
+                  <div class="intent-row__meta">@if (i.requested_by) { By {{ i.requested_by.name }} · }{{ fmtDate(i.created_at) }}</div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+    </div>
+  </div>
+
+  <!-- Modals -->
+  @if (showDue()) { <app-due-date-modal [enrolment]="d.enrolment" [rows]="[]" (updated)="onDueUpdated()" (closed)="showDue.set(false)" /> }
+  @if (showCancel()) { <app-cancel-modal [enrolment]="d.enrolment" [rows]="[]" (cancelled)="onCancelled()" (closed)="showCancel.set(false)" /> }
+  @if (showReEnrol()) {
+    <app-re-enrol-modal [enrolmentId]="d.enrolment.id" [courseTitle]="d.course.title"
+      [prevLessonsCompleted]="d.enrolment.lessons_completed_count" [prevTotalLessons]="d.enrolment.total_required_lessons"
+      [prevTimeSpentSeconds]="totalTimeSeconds()" [prevQuizAttempts]="d.quiz_attempts.length"
+      (reEnrolled)="onReEnrolled($event)" (closed)="showReEnrol.set(false)" />
+  }
+  @if (attemptId(); as aid) { <app-attempt-detail-modal [attemptId]="aid" (closed)="attemptId.set(null)" /> }
+}

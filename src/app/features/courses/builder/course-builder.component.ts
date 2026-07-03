@@ -1,9 +1,10 @@
 // src/app/features/courses/builder/course-builder.component.ts
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Select } from 'primeng/select';
+import { MessageService } from 'primeng/api';
 import { SelectAutoFilterDirective } from '../../../shared/select-auto-filter.directive';
 import { CoursesApiService } from '../../../core/api/courses.api.service';
 import { ModulesApiService } from '../../../core/api/modules.api.service';
@@ -19,6 +20,8 @@ import { apiError } from '../../../core/api/api-error';
 import { LessonEditorComponent } from '../lesson-editor/lesson-editor.component';
 import { CourseSettingsComponent } from '../settings/course-settings.component';
 import { CourseCollaboratorsComponent } from '../collaborators/course-collaborators.component';
+import { CourseEnrolmentsComponent } from '../enrolments/course-enrolments.component';
+import { CourseAnalyticsComponent } from '../analytics/course-analytics.component';
 
 interface TreeLesson {
   id: string;
@@ -35,7 +38,7 @@ interface TreeModule {
   lessons: TreeLesson[];
 }
 
-type Tab = 'content' | 'settings' | 'collaborators';
+type Tab = 'content' | 'settings' | 'collaborators' | 'enrolments' | 'analytics';
 type SelKind = 'basics' | 'module' | 'lesson';
 
 export const LESSON_TYPE_OPTIONS: { label: string; value: LessonContentType }[] = [
@@ -74,6 +77,8 @@ const TYPE_ICON_CLASS: Record<LessonContentType, string> = {
     LessonEditorComponent,
     CourseSettingsComponent,
     CourseCollaboratorsComponent,
+    CourseEnrolmentsComponent,
+    CourseAnalyticsComponent,
   ],
   templateUrl: './course-builder.component.html',
   styleUrls: ['./course-builder.component.scss'],
@@ -81,6 +86,7 @@ const TYPE_ICON_CLASS: Record<LessonContentType, string> = {
 export class CourseBuilderComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private toast = inject(MessageService);
   private api = inject(CoursesApiService);
   private modulesApi = inject(ModulesApiService);
   private lessonsApi = inject(LessonsApiService);
@@ -137,6 +143,9 @@ export class CourseBuilderComponent implements OnInit {
   readonly publishOpen = signal(false);
   readonly publishing = signal(false);
   readonly collaboratorCount = signal(0);
+  readonly enrolmentCount = signal<number | null>(null);
+
+  @ViewChild(CourseEnrolmentsComponent) private enrolments?: CourseEnrolmentsComponent;
 
   readonly lessonCount = computed(() =>
     this.modules().reduce((sum, m) => sum + m.lessons.length, 0),
@@ -241,6 +250,16 @@ export class CourseBuilderComponent implements OnInit {
   }
   setTab(t: Tab): void {
     this.tab.set(t);
+  }
+
+  /** Open the assign-learners wizard (delegates to the enrolments tab component). */
+  assignLearners(): void {
+    const c = this.course();
+    if (c?.status !== 'published') {
+      this.toast.add({ severity: 'warn', summary: 'Publish first', detail: 'Publish the course before assigning learners.', life: 3000 });
+      return;
+    }
+    this.enrolments?.openAssign();
   }
 
   // ---- selection ----

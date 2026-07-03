@@ -109,6 +109,14 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'courses/:id/enrolments/:enrolmentId',
+        title: 'Enrolment detail · Elevity Hub Admin',
+        loadComponent: () =>
+          import('./features/courses/enrolments/learner-enrolment-detail.component').then(
+            (m) => m.LearnerEnrolmentDetailComponent,
+          ),
+      },
+      {
         path: 'enrolments',
         title: 'Enrolments · Elevity Hub Admin',
         loadComponent: () =>

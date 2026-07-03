@@ -1,0 +1,96 @@
+<!-- Change due date (04a single / 04b bulk). -->
+<div class="backdrop" (click)="close()">
+  <div class="modal modal--560" (click)="$event.stopPropagation()">
+
+    <div class="modal__head">
+      <div class="modal__head-top">
+        <div class="modal__title-wrap">
+          <div class="modal__title">Change due date</div>
+          <div class="modal__sub">{{ isBulk() ? (rows.length + ' enrolments selected') : enrolment?.user?.name }}</div>
+        </div>
+        <button class="modal__close" (click)="close()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="modal__body">
+      @if (error()) { <div class="submit-error">{{ error() }}</div> }
+
+      <!-- Single: learner banner -->
+      @if (!isBulk() && enrolment; as e) {
+        <div class="learner-banner">
+          <span class="avatar-sm">{{ initials(e.user.name) }}</span>
+          <div class="learner-banner__info">
+            <div class="learner-banner__name">{{ e.user.name }}</div>
+            <div class="learner-banner__meta">{{ e.user.email }}@if (e.user.department) { · {{ e.user.department.name }} }</div>
+          </div>
+          <div class="learner-banner__due">
+            <div class="learner-banner__due-date">{{ e.due_date ? (e.due_date | date:'d MMM y') : 'No due date' }}</div>
+            @if (e.due_date) { <div class="due-badge" [class]="dueLabel().cls">{{ dueLabel().text }}</div> }
+          </div>
+        </div>
+      }
+
+      <!-- Bulk: selection banner + inactive warn -->
+      @if (isBulk()) {
+        <div class="bulk-banner">
+          <div class="bulk-banner__count">{{ rows.length }} learners selected</div>
+          <div class="bulk-banner__sub">{{ activeRows().length }} active · {{ inactiveCount() }} inactive</div>
+        </div>
+        @if (inactiveCount() > 0) {
+          <div class="warn-strip">
+            {{ inactiveCount() }} selected enrolment{{ inactiveCount() === 1 ? ' is' : 's are' }} inactive (cancelled or expired) and will be skipped.
+          </div>
+        }
+      }
+
+      <!-- 3 radio modes -->
+      <div class="mode-cards">
+        <label class="mode-card" [class.mode-card--selected]="mode() === 'clear'">
+          <input type="radio" name="dueMode" [checked]="mode() === 'clear'" (change)="mode.set('clear')">
+          <div class="mode-card__main"><span class="mode-card__title">Clear due date</span><span class="mode-card__desc">Remove the deadline entirely.</span></div>
+        </label>
+
+        <label class="mode-card" [class.mode-card--selected]="mode() === 'absolute'">
+          <input type="radio" name="dueMode" [checked]="mode() === 'absolute'" (change)="mode.set('absolute')">
+          <div class="mode-card__main">
+            <span class="mode-card__title">Pick a specific date</span><span class="mode-card__desc">All selected learners share this deadline.</span>
+            @if (mode() === 'absolute') {
+              <div class="reveal">Due on <input type="date" class="date-input" [(ngModel)]="absoluteDate">
+                @if (!absoluteValid()) { <span class="field-err">Pick a future date</span> }
+              </div>
+            }
+          </div>
+        </label>
+
+        <label class="mode-card" [class.mode-card--selected]="mode() === 'extend'">
+          <input type="radio" name="dueMode" [checked]="mode() === 'extend'" (change)="mode.set('extend')">
+          <div class="mode-card__main">
+            <span class="mode-card__title">Extend by N days</span>
+            <span class="mode-card__desc">{{ isBulk() ? 'Set each active learner N days from today.' : 'Push the current due date out.' }}</span>
+            @if (mode() === 'extend') {
+              <div class="reveal">Extend by <input type="number" class="days-input" min="1" max="365" [(ngModel)]="extendDays"> days
+                @if (!extendValid()) { <span class="field-err">Enter 1 to 365 days</span> }
+              </div>
+            }
+          </div>
+        </label>
+      </div>
+
+      <div class="preview-strip"
+           [class.preview-strip--neutral]="mode() === 'clear'"
+           [class.preview-strip--warn]="!valid()">
+        {{ previewText() }}
+      </div>
+    </div>
+
+    <div class="modal__foot">
+      <button class="btn-foot btn-foot--link" (click)="close()">Cancel</button>
+      <button class="btn-foot btn-foot--primary" [disabled]="!valid() || saving() || (isBulk() && activeRows().length === 0)" (click)="submit()">
+        {{ saving() ? 'Saving…' : submitLabel() }}
+      </button>
+    </div>
+
+  </div>
+</div>

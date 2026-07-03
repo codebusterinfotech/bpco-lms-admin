@@ -38,6 +38,12 @@
             @if (blockingCount() > 0) { <span class="publish-count">{{ blockingCount() }} to go</span> }
           </button>
         }
+        @if (tab() === 'enrolments') {
+          <button class="btn btn-primary" type="button" [disabled]="c.status !== 'published'"
+                  [title]="c.status !== 'published' ? 'Publish the course before assigning learners' : ''" (click)="assignLearners()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg> Assign learners
+          </button>
+        }
       </div>
     </div>
 
@@ -45,8 +51,8 @@
       <div class="tab" [class.tab--active]="tab() === 'content'" (click)="setTab('content')">Content <span class="tab__count">{{ lessonCount() }}</span></div>
       <div class="tab" [class.tab--active]="tab() === 'settings'" (click)="setTab('settings')">Settings</div>
       <div class="tab" [class.tab--active]="tab() === 'collaborators'" (click)="setTab('collaborators')">Collaborators <span class="tab__count">{{ collaboratorCount() }}</span></div>
-      <div class="tab tab--disabled" title="Available once enrolments exist (Module 5)">Participants <span class="tab-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span></div>
-      <div class="tab tab--disabled" title="Available after first publish">Analytics <span class="tab-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span></div>
+      <div class="tab" [class.tab--active]="tab() === 'enrolments'" (click)="setTab('enrolments')">Enrolments @if (enrolmentCount() !== null) { <span class="tab__count">{{ enrolmentCount() }}</span> }</div>
+      <div class="tab" [class.tab--active]="tab() === 'analytics'" (click)="setTab('analytics')">Analytics</div>
     </div>
   </div>
 
@@ -321,6 +327,24 @@
   <!-- ===== Collaborators tab ===== -->
   @if (tab() === 'collaborators') {
     <div class="tab-panel"><app-course-collaborators [courseId]="c.id" /></div>
+  }
+
+  <!-- ===== Enrolments tab ===== -->
+  @if (tab() === 'enrolments') {
+    <div class="tab-panel">
+      <app-course-enrolments
+        [courseId]="c.id"
+        [courseTitle]="c.title"
+        [courseSubtitle]="c.module_count + ' modules · ' + c.lesson_count + ' lessons' + (c.category ? ' · ' + c.category.name : '')"
+        [courseDefaultDueDays]="c.default_due_date_offset_days"
+        [coursePublished]="c.status === 'published'"
+        (totalChange)="enrolmentCount.set($event)" />
+    </div>
+  }
+
+  <!-- ===== Analytics tab ===== -->
+  @if (tab() === 'analytics') {
+    <div class="tab-panel"><app-course-analytics [courseId]="c.id" /></div>
   }
 }
 

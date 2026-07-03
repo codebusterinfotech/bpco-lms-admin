@@ -1,0 +1,284 @@
+// src/app/features/courses/enrolments/learner-enrolment-detail.component.ts
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { TitleCasePipe } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
+import { MessageService } from 'primeng/api';
+import {
+  EnrolmentsApiService,
+  EnrolmentDetail,
+  EnrolmentDetailAttempt,
+  EnrolmentDetailLesson,
+  EnrolmentIntent,
+} from '../../../core/api/enrolments.api.service';
+import { apiError } from '../../../core/api/api-error';
+import { DueDateModalComponent } from './due-date-modal.component';
+import { CancelModalComponent } from './cancel-modal.component';
+import { ReEnrolModalComponent } from './re-enrol-modal.component';
+import { AttemptDetailModalComponent } from './attempt-detail-modal.component';
+
+/** Learner enrolment detail (mockup 03). Full-page route. */
+@Component({
+  selector: 'app-learner-enrolment-detail',
+  imports: [TitleCasePipe, DueDateModalComponent, CancelModalComponent, ReEnrolModalComponent, AttemptDetailModalComponent],
+  templateUrl: './learner-enrolment-detail.component.html',
+  styleUrl: './learner-enrolment-detail.component.scss',
+})
+export class LearnerEnrolmentDetailComponent implements OnInit {
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private api = inject(EnrolmentsApiService);
+  private toast = inject(MessageService);
+
+  courseId = '';
+  enrolmentId = '';
+  readonly loading = signal(true);
+  readonly detail = signal<EnrolmentDetail | null>(null);
+  readonly intents = signal<EnrolmentIntent[]>([]);
+  readonly showAllAttempts = signal(false);
+  readonly openModules = signal<Set<string>>(new Set());
+
+  // modals
+  readonly showDue = signal(false);
+  readonly showCancel = signal(false);
+  readonly showReEnrol = signal(false);
+  readonly attemptId = signal<string | null>(null);
+
+  readonly RING = 2 * Math.PI * 42; // r=42 (matches mockup)
+
+  readonly enrolment = computed(() => this.detail()?.enrolment ?? null);
+  readonly modules = computed(() => this.detail()?.modules ?? []);
+  readonly completedModules = computed(() => this.modules().filter((m) => m.status === 'completed').length);
+  readonly totalTimeSeconds = computed(() =>
+    this.modules().flatMap((m) => m.lessons).reduce((s, l) => s + (l.time_spent_seconds ?? 0), 0),
+  );
+  readonly attemptsShown = computed(() => {
+    const a = this.detail()?.quiz_attempts ?? [];
+    return this.showAllAttempts() ? a : a.slice(0, 5);
+  });
+  readonly allOpen = computed(() => {
+    const mods = this.modules();
+    return mods.length > 0 && mods.every((m) => this.openModules().has(m.id));
+  });
+
+  async ngOnInit(): Promise<void> {
+    this.courseId = this.route.snapshot.paramMap.get('id') ?? '';
+    this.enrolmentId = this.route.snapshot.paramMap.get('enrolmentId') ?? '';
+    await this.load();
+  }
+
+  async load(): Promise<void> {
+    this.loading.set(true);
+    try {
+      const d = await this.api.detail(this.enrolmentId);
+      this.detail.set(d);
+      this.openModules.set(new Set(d.modules.map((m) => m.id))); // expanded by default
+      try {
+        const intents = await this.api.intents(d.course.id, undefined, 20);
+        this.intents.set((intents.data ?? []).filter((i) => i.user.id === d.enrolment.user.id).slice(0, 3));
+      } catch { /* non-fatal */ }
+    } catch (err) {
+      this.toast.add({ severity: 'error', summary: 'Could not load enrolment', detail: apiError(err).message, life: 4000 });
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  back(): void { void this.router.navigate(['/courses', this.courseId]); }
+
+  // ---- progress ring --------------------------------------------------------
+
+  ringOffset(pct: number): number { return this.RING * (1 - pct / 100); }
+  ringColor(): string {
+    const e = this.enrolment();
+    if (!e) return '#3B82F6';
+    if (e.status === 'completed') return '#10B981';
+    if (e.status === 'cancelled') return '#CBD5E1';
+    if (e.is_overdue) return '#F59E0B';
+    return '#3B82F6';
+  }
+  statusHint(): string {
+    const e = this.enrolment();
+    if (!e) return '';
+    if (e.status === 'completed') return 'completed';
+    if (e.status === 'cancelled') return 'cancelled';
+    if (e.is_overdue) return 'overdue';
+    if (e.progress_percent >= 60) return 'on track';
+    if (e.progress_percent > 0) return 'behind';
+    return 'not started';
+  }
+  statusPill(): string {
+    const e = this.enrolment();
+    if (!e) return 'active';
+    if (e.status === 'completed') return 'completed';
+    if (e.status === 'cancelled') return 'cancelled';
+    if (e.status === 'expired') return 'expired';
+    if (e.is_overdue) return 'overdue';
+    return 'active';
+  }
+  statusLabel(): string {
+    const e = this.enrolment();
+    if (!e) return 'Active';
+    if (e.status === 'active' && e.is_overdue) return 'Overdue';
+    return e.status.charAt(0).toUpperCase() + e.status.slice(1);
+  }
+
+  // ---- module tree ----------------------------------------------------------
+
+  isOpen(id: string): boolean { return this.openModules().has(id); }
+  toggleModule(id: string): void {
+    const next = new Set(this.openModules());
+    next.has(id) ? next.delete(id) : next.add(id);
+    this.openModules.set(next);
+  }
+  toggleExpandAll(): void {
+    if (this.allOpen()) this.openModules.set(new Set());
+    else this.openModules.set(new Set(this.modules().map((m) => m.id)));
+  }
+
+  lessonIcon(status: string): 'done' | 'prog' | 'idle' | 'locked' {
+    if (status === 'completed') return 'done';
+    if (status === 'in_progress') return 'prog';
+    if (status === 'locked') return 'locked';
+    return 'idle';
+  }
+  lessonTypeClass(t: string): string {
+    if (t === 'quiz') return 'lesson__type--quiz';
+    if (t === 'video') return 'lesson__type--video';
+    if (t === 'pdf') return 'lesson__type--pdf';
+    return '';
+  }
+  typeLabel(t: string): string {
+    const map: Record<string, string> = {
+      video: 'Video', pdf: 'PDF', audio: 'Audio', text: 'Text', quiz: 'Quiz',
+      image_gallery: 'Gallery', youtube: 'YouTube', external_link: 'Link',
+    };
+    return map[t] ?? t;
+  }
+  methodClass(m: string | null): string {
+    if (m === 'override') return 'lesson__method--override';
+    if (m === 'quiz_passed' || m === 'quiz_pass') return 'lesson__method--quiz-pass';
+    return 'lesson__method--engagement';
+  }
+  methodLabel(m: string | null): string {
+    if (m === 'override') return 'Override';
+    if (m === 'quiz_passed' || m === 'quiz_pass') return 'Quiz pass';
+    return 'Engagement';
+  }
+  lessonRight(l: EnrolmentDetailLesson): string {
+    if (l.content_type === 'quiz' && l.best_score_percent !== null) return `${l.best_score_percent}%`;
+    if (l.status === 'not_started') return 'Not started';
+    if (l.time_spent_seconds) return this.fmtClock(l.time_spent_seconds);
+    return l.status === 'in_progress' ? 'In progress' : '—';
+  }
+  isQuizScore(l: EnrolmentDetailLesson): boolean {
+    return l.content_type === 'quiz' && l.best_score_percent !== null;
+  }
+
+  // ---- quiz attempts --------------------------------------------------------
+
+  attemptResult(a: EnrolmentDetailAttempt): 'pass' | 'fail' | 'timeout' {
+    if (a.status === 'timed_out') return 'timeout';
+    return a.passed ? 'pass' : 'fail';
+  }
+  attemptResultLabel(a: EnrolmentDetailAttempt): string {
+    if (a.status === 'timed_out') return 'Timed out';
+    return a.passed ? 'Passed' : 'Failed';
+  }
+  scoreColor(a: EnrolmentDetailAttempt): string {
+    if (a.status === 'timed_out') return '#92400E';
+    return a.passed ? '#047857' : '#B91C1C';
+  }
+  attemptTime(a: EnrolmentDetailAttempt): string {
+    if (a.started_at && a.submitted_at) {
+      const s = Math.max(0, Math.round((new Date(a.submitted_at).getTime() - new Date(a.started_at).getTime()) / 1000));
+      return this.fmtClock(s);
+    }
+    return '—';
+  }
+
+  // ---- side panel -----------------------------------------------------------
+
+  avgPerLesson(): string {
+    const done = this.enrolment()?.lessons_completed_count ?? 0;
+    if (!done) return '—';
+    return this.fmtClock(Math.round(this.totalTimeSeconds() / done));
+  }
+  intentDot(res: string): string {
+    if (res === 'created') return 'created';
+    if (res === 'updated_due_date') return 'updated';
+    return 'skipped';
+  }
+  intentHead(i: EnrolmentIntent): string {
+    if (i.resolution === 'created') return i.source ? `Enrolled via ${i.source.name}` : 'Enrolled';
+    if (i.resolution === 'updated_due_date') return 'Due date updated';
+    return 'Re-assign attempt skipped (duplicate)';
+  }
+
+  // actions
+  sendReminder(): void {
+    this.toast.add({ severity: 'info', summary: 'Reminder', detail: 'Manual reminder send is not available in M4.', life: 3000 });
+  }
+  openDue(): void { if (this.enrolment()?.status === 'active') this.showDue.set(true); }
+  openCancel(): void { if (this.enrolment()?.status === 'active') this.showCancel.set(true); }
+  openReEnrol(): void {
+    const s = this.enrolment()?.status;
+    if (s === 'cancelled' || s === 'expired') this.showReEnrol.set(true);
+  }
+  onDueUpdated(): void { this.showDue.set(false); this.toast.add({ severity: 'success', summary: 'Due date updated', life: 3000 }); void this.load(); }
+  onCancelled(): void { this.showCancel.set(false); this.toast.add({ severity: 'success', summary: 'Enrolment cancelled', life: 3000 }); void this.load(); }
+  onReEnrolled(newId: string): void {
+    this.showReEnrol.set(false);
+    this.toast.add({ severity: 'success', summary: 'Re-enrolled', life: 3000 });
+    if (newId) void this.router.navigate(['/courses', this.courseId, 'enrolments', newId]);
+  }
+
+  // ---- formatting -----------------------------------------------------------
+
+  initials(name: string): string {
+    return name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase();
+  }
+  fmtDate(iso: string | null): string {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    return isNaN(d.getTime()) ? '—' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  /** e.g. 8m 04s / 2h 14m */
+  fmtClock(s: number): string {
+    if (s >= 3600) return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
+    const m = Math.floor(s / 60), sec = s % 60;
+    return `${m}m ${sec.toString().padStart(2, '0')}s`;
+  }
+  relPast(iso: string | null): string {
+    if (!iso) return '';
+    const s = Math.max(1, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+    if (s < 3600) return `${Math.max(1, Math.floor(s / 60))} min ago`;
+    const h = Math.floor(s / 3600);
+    if (h < 24) return `${h} hour${h === 1 ? '' : 's'} ago`;
+    const d = Math.floor(h / 24);
+    if (d === 1) return 'yesterday';
+    if (d < 30) return `${d} days ago`;
+    const mo = Math.floor(d / 30);
+    return `${mo} month${mo === 1 ? '' : 's'} ago`;
+  }
+  dueRel(): { text: string; color: string } {
+    const e = this.enrolment();
+    if (!e?.due_date) return { text: '', color: '#94A3B8' };
+    const days = Math.round((new Date(e.due_date).getTime() - Date.now()) / 86_400_000);
+    if (e.status === 'completed') return { text: 'met', color: '#94A3B8' };
+    if (days < 0) return { text: `${Math.abs(days)} days overdue`, color: '#DC2626' };
+    if (days === 0) return { text: 'due today', color: '#B45309' };
+    if (days <= 14) return { text: `in ${days} days`, color: '#B45309' };
+    return { text: `in ${days} days`, color: '#94A3B8' };
+  }
+  expiresLabel(): string {
+    const e = this.enrolment();
+    if (!e) return '—';
+    if (e.expires_at) return this.fmtDate(e.expires_at);
+    if (this.detail()?.course.validity_period_days && e.status !== 'completed') return 'After completion';
+    return 'Never';
+  }
+  expiresSub(): string {
+    const v = this.detail()?.course.validity_period_days;
+    return v ? `+${v} days validity` : '';
+  }
+}

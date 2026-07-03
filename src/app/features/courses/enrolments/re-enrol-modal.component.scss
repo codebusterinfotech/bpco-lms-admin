@@ -1,0 +1,20 @@
+@use 'modal-shell';
+:host { display: contents; }
+
+.prev-card { border: 1px solid #E2E8F0; border-radius: 10px; background: #F8FAFC; padding: 0.875rem 1rem; margin-bottom: 1rem; }
+.prev-card__head { display: flex; justify-content: space-between; align-items: center; font-size: 0.6875rem; font-weight: 700; color: #64748B; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.625rem; }
+.prev-card__tag { background: #FEE2E2; color: #B91C1C; border-radius: 999px; padding: 0.0625rem 0.5rem; font-size: 0.625rem; text-transform: none; letter-spacing: 0; }
+.prev-card__stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; }
+.prev-stat__num { font-size: 1rem; font-weight: 700; color: #0F172A; font-variant-numeric: tabular-nums; }
+.prev-stat__sub { font-size: 0.6875rem; font-weight: 600; color: #64748B; margin-left: 0.25rem; }
+.prev-stat__lbl { font-size: 0.6875rem; color: #64748B; margin-top: 1px; }
+
+.section-label { font-size: 0.6875rem; font-weight: 700; color: #64748B; text-transform: uppercase; letter-spacing: 0.04em; margin: 0.25rem 0 0.5rem; }
+.preserve-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem; margin-bottom: 0.875rem; }
+.preserve-card { display: flex; align-items: flex-start; gap: 0.625rem; padding: 0.75rem 0.875rem; border: 1px solid #E2E8F0; border-radius: 10px; background: #FFF; cursor: pointer; }
+.preserve-card--selected { border-color: #EA580C; background: #FFF8F2; }
+.preserve-card input[type="radio"] { margin-top: 0.1875rem; accent-color: #EA580C; }
+.preserve-card__main { display: flex; flex-direction: column; gap: 0.1875rem; }
+.preserve-card__title { font-size: 0.8125rem; font-weight: 600; color: #0F172A; display: flex; align-items: center; gap: 0.375rem; flex-wrap: wrap; }
+.preserve-card__desc { font-size: 0.6875rem; color: #64748B; line-height: 1.4; }
+.pill-reco { background: #DCFCE7; color: #047857; border-radius: 999px; padding: 0.0625rem 0.4375rem; font-size: 0.5625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }

@@ -1,0 +1,111 @@
+<!-- Cancel enrolment (05a single / 05b bulk with type-to-confirm). -->
+<div class="backdrop" (click)="close()">
+  <div class="modal" [class.modal--480]="!isBulk()" [class.modal--560]="isBulk()" (click)="$event.stopPropagation()">
+
+    <div class="modal__head">
+      <div class="modal__head--danger">
+        <div class="modal__head-icon modal__head-icon--danger">
+          @if (isBulk()) {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          } @else {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          }
+        </div>
+        <div class="modal__title-wrap">
+          <div class="modal__title">{{ isBulk() ? ('Cancel ' + activeCount() + ' enrolments?') : 'Cancel enrolment?' }}</div>
+          <div class="modal__sub">{{ isBulk() ? 'Selected learners' : enrolment?.user?.name }}</div>
+        </div>
+        <button class="modal__close" (click)="close()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="modal__body">
+      @if (error()) { <div class="submit-error">{{ error() }}</div> }
+
+      <!-- ===== BULK (05b) ===== -->
+      @if (isBulk()) {
+        <div class="pile-banner">
+          <div class="pile">
+            @for (r of pileRows(); track r.id; let i = $index) {
+              <span [class]="avatarClass(i)">{{ initials(r.user.name) }}</span>
+            }
+            @if (pileMore() > 0) { <span class="pile__avatar pile__overflow">+{{ pileMore() }}</span> }
+          </div>
+          <div>
+            <div class="pile-banner__main">{{ rows.length }} selected</div>
+            <div class="pile-banner__sub">{{ activeCount() }} active · {{ inactiveCount() }} inactive</div>
+          </div>
+        </div>
+
+        <div class="warn-strip warn-strip--danger">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <div class="warn-strip__text"><strong>{{ activeCount() }} active enrolment{{ activeCount() === 1 ? '' : 's' }} will be cancelled.</strong> @if (inactiveCount() > 0) { {{ inactiveCount() }} inactive will be skipped. } This cannot be easily undone in bulk.</div>
+        </div>
+
+        <div class="impact-strip">
+          <div class="impact-strip__head">What happens to each learner</div>
+          <div class="impact-strip__list">
+            <div class="impact-strip__item impact-strip__item--good"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>Completed lessons preserved</div>
+            <div class="impact-strip__item impact-strip__item--bad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>Active access removed</div>
+            <div class="impact-strip__item impact-strip__item--good"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>Quiz scores preserved</div>
+            <div class="impact-strip__item impact-strip__item--bad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>Reminders stop</div>
+            <div class="impact-strip__item impact-strip__item--good"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>Audit log retained</div>
+            <div class="impact-strip__item impact-strip__item--bad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>Hidden from default views</div>
+          </div>
+        </div>
+
+        <div class="reason-section">
+          <div class="reason-label">Reason for cancellation <span class="reason-label__optional">Optional, applied to all {{ activeCount() }}</span></div>
+          <textarea class="reason-input" rows="2" maxlength="280" [(ngModel)]="reason" placeholder="e.g. Cohort restructured. Reassigned to a different compliance track."></textarea>
+        </div>
+
+        @if (needsConfirm()) {
+          <div class="confirm-section">
+            <div class="confirm-section__label">Type <strong>{{ confirmPhrase() }}</strong> to confirm</div>
+            <input class="confirm-input" [class.confirm-input--match]="confirmOk()" [(ngModel)]="confirmText" placeholder="Type exactly to enable Cancel button">
+          </div>
+        }
+      }
+
+      <!-- ===== SINGLE (05a) ===== -->
+      @if (!isBulk() && enrolment; as e) {
+        <div class="learner-banner">
+          <span class="avatar-sm">{{ initials(e.user.name) }}</span>
+          <div class="learner-banner__info">
+            <div class="learner-banner__name">{{ e.user.name }}</div>
+            <div class="learner-banner__meta">{{ e.user.email }} · {{ e.progress_percent }}% complete</div>
+          </div>
+        </div>
+
+        <div class="impact-grid">
+          <div class="impact-col impact-col--keep">
+            <div class="impact-col__head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Preserved</div>
+            <ul><li>Completed lessons</li><li>Quiz attempts and scores</li><li>Audit log entry</li><li>Time spent record</li></ul>
+          </div>
+          <div class="impact-col impact-col--change">
+            <div class="impact-col__head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/></svg> Changed</div>
+            <ul><li>Status → cancelled</li><li>Hidden in default views</li><li>Reminders stopped</li><li>Re-enrolment available later</li></ul>
+          </div>
+        </div>
+
+        <label class="reason-label">Reason <span>(optional, saved to the audit log)</span></label>
+        <textarea class="reason-input" rows="2" maxlength="280" placeholder="Why is this being cancelled?" [(ngModel)]="reason"></textarea>
+
+        <div class="notify-strip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg>
+          Learner will be notified by email.
+        </div>
+      }
+    </div>
+
+    <div class="modal__foot">
+      <button class="btn-foot btn-foot--secondary" (click)="close()">{{ isBulk() ? 'Keep enrolments' : 'Keep enrolment' }}</button>
+      <button class="btn-foot btn-foot--danger" [disabled]="!confirmOk() || saving()" (click)="submit()">
+        {{ saving() ? 'Cancelling…' : submitLabel() }}
+      </button>
+    </div>
+
+  </div>
+</div>

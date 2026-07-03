@@ -1,0 +1,284 @@
+<!-- Assign-learners wizard (mockups 02a–02d). -->
+<div class="backdrop" (click)="requestClose()">
+  <div class="modal" (click)="$event.stopPropagation()">
+
+    <!-- Header + stepper -->
+    <div class="modal__head">
+      <div class="modal__head-top">
+        <div class="modal__title-wrap">
+          <div class="modal__title">Assign learners</div>
+          <div class="modal__sub">{{ courseTitle }}</div>
+        </div>
+        <button class="modal__close" (click)="requestClose()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="stepper">
+        <span class="step-dot" [class.step-dot--active]="step() === 1" [class.step-dot--done]="step() > 1">
+          @if (step() > 1) { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg> } @else { 1 }
+        </span>
+        <span class="step-label" [class.step-label--active]="step() === 1" [class.step-label--done]="step() > 1" (click)="step() > 1 && goStep(1)">Pick targets</span>
+        <span class="step-sep" [class.step-sep--done]="step() > 1"></span>
+        <span class="step-dot" [class.step-dot--active]="step() === 2" [class.step-dot--done]="step() > 2">
+          @if (step() > 2) { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg> } @else { 2 }
+        </span>
+        <span class="step-label" [class.step-label--active]="step() === 2" [class.step-label--done]="step() > 2" (click)="step() > 2 && goStep(2)">Due date</span>
+        <span class="step-sep" [class.step-sep--done]="step() > 2"></span>
+        <span class="step-dot" [class.step-dot--active]="step() === 3" [class.step-dot--done]="step() > 3">
+          @if (step() > 3) { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg> } @else { 3 }
+        </span>
+        <span class="step-label" [class.step-label--active]="step() === 3">Review</span>
+      </div>
+    </div>
+
+    <!-- Published gate banner (steps 1-3) -->
+    @if (step() < 4 && !coursePublished) {
+      <div class="ctx-banner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        Course must be <strong style="margin:0 4px;">Published</strong> before assigning learners.
+      </div>
+    }
+
+    <div class="modal__body">
+
+      <!-- ===== STEP 1: pick targets ===== -->
+      @if (step() === 1) {
+        <div class="picker-tabs">
+          <div class="picker-tab" [class.picker-tab--active]="pickerTab() === 'users'" (click)="setTab('users')">
+            Individuals @if (tabCount('users')) { <span class="picker-tab__count">{{ tabCount('users') }}</span> }
+          </div>
+          <div class="picker-tab" [class.picker-tab--active]="pickerTab() === 'cohorts'" (click)="setTab('cohorts')">
+            Cohorts @if (tabCount('cohorts')) { <span class="picker-tab__count">{{ tabCount('cohorts') }}</span> }
+          </div>
+          <div class="picker-tab" [class.picker-tab--active]="pickerTab() === 'departments'" (click)="setTab('departments')">
+            Departments @if (tabCount('departments')) { <span class="picker-tab__count">{{ tabCount('departments') }}</span> }
+          </div>
+        </div>
+
+        <div class="picker-cols">
+          <div class="picker-left">
+            <div class="search-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" placeholder="Search…" [(ngModel)]="search" (input)="onSearch()">
+            </div>
+            <div class="picker-list">
+              @if (listLoading()) {
+                <div class="picker-empty">Loading…</div>
+              } @else if (items().length === 0) {
+                <div class="picker-empty">No results.</div>
+              } @else {
+                @for (item of items(); track item.id) {
+                  <div class="picker-row" [class.picker-row--selected]="isChosen(item.id)" (click)="togglePick(item)">
+                    <span class="ck" [class.ck--checked]="isChosen(item.id)"></span>
+                    <span class="avatar-sm">{{ initials(item.name) }}</span>
+                    <div class="picker-row__info">
+                      <div class="picker-name">{{ item.name }}</div>
+                      <div class="picker-meta">{{ item.meta }}</div>
+                    </div>
+                  </div>
+                }
+              }
+            </div>
+          </div>
+
+          <div class="selected-panel">
+            <div class="selected-panel__head">
+              <span>Selected</span>
+              <span class="selected-panel__count">{{ chosen().length }} item{{ chosen().length === 1 ? '' : 's' }}</span>
+            </div>
+            <div class="chip-list">
+              @for (c of chosen(); track c.kind + c.id) {
+                <span class="chip-row-item" [class]="chipClass(c.kind)">
+                  <span class="chip-row-item__name">{{ c.name }}</span>
+                  <span class="chip-row-item__x" (click)="removeChosen(c)">×</span>
+                </span>
+              } @empty {
+                <div class="chip-empty">Nothing selected yet.</div>
+              }
+            </div>
+          </div>
+        </div>
+
+        @if (chosen().length) {
+          <div class="resolved-strip">
+            <div class="resolved-strip__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg></div>
+            <div class="resolved-strip__body">
+              <div class="resolved-strip__main">
+                @if (dryRunning()) { Resolving… } @else { Resolves to {{ resolvedCount() }} unique learner{{ resolvedCount() === 1 ? '' : 's' }} }
+              </div>
+              <div class="resolved-strip__sub">Individuals, cohorts and departments, de-duplicated. Deactivated users excluded.</div>
+            </div>
+            <div class="resolved-strip__num">{{ resolvedCount() }}</div>
+          </div>
+        }
+      }
+
+      <!-- ===== STEP 2: due date ===== -->
+      @if (step() === 2) {
+        <div class="step-heading">
+          <h3>Set a due date</h3>
+          <span class="count-pill" (click)="goStep(1)">{{ resolvedCount() }} learners</span>
+        </div>
+
+        <div class="due-cards">
+          <label class="due-card" [class.due-card--selected]="dueMode() === 'none'">
+            <input type="radio" name="dueMode" [checked]="dueMode() === 'none'" (change)="dueMode.set('none')">
+            <div class="due-card__main"><span class="due-card__title">No due date</span><span class="due-card__desc">Learners can complete anytime.</span></div>
+          </label>
+
+          <label class="due-card" [class.due-card--selected]="dueMode() === 'relative'">
+            <input type="radio" name="dueMode" [checked]="dueMode() === 'relative'" (change)="dueMode.set('relative')">
+            <div class="due-card__main">
+              <span class="due-card__title">Relative to enrolment</span><span class="due-card__desc">N days from each learner's enrolment date.</span>
+              @if (dueMode() === 'relative') {
+                <div class="due-reveal">
+                  In <input type="number" class="days-input" min="1" max="365" [(ngModel)]="relativeDays"> days from enrolment date
+                  @if (!relativeValid()) { <span class="field-err">Enter 1 to 365 days</span> }
+                </div>
+              }
+            </div>
+          </label>
+
+          <label class="due-card" [class.due-card--selected]="dueMode() === 'absolute'">
+            <input type="radio" name="dueMode" [checked]="dueMode() === 'absolute'" (change)="dueMode.set('absolute')">
+            <div class="due-card__main">
+              <span class="due-card__title">Specific date</span><span class="due-card__desc">All learners share the same deadline.</span>
+              @if (dueMode() === 'absolute') {
+                <div class="due-reveal">
+                  Due on <input type="date" class="date-input" [(ngModel)]="absoluteDate">
+                  @if (!absoluteValid()) { <span class="field-err">Pick a future date</span> }
+                </div>
+              }
+            </div>
+          </label>
+
+          @if (courseDefaultDueDays != null) {
+            <label class="due-card" [class.due-card--selected]="dueMode() === 'course_default'">
+              <input type="radio" name="dueMode" [checked]="dueMode() === 'course_default'" (change)="dueMode.set('course_default')">
+              <div class="due-card__main">
+                <span class="due-card__title">Use course default</span><span class="due-card__desc">Course default: {{ courseDefaultDueDays }} days from enrolment.</span>
+                @if (dueMode() === 'course_default') {
+                  <div class="due-reveal due-reveal--muted">Set in the Course Settings tab.</div>
+                }
+              </div>
+            </label>
+          }
+        </div>
+
+        <div class="preview-strip" [class.preview-strip--neutral]="dueMode() === 'none'" [class.preview-strip--warn]="!dueValid()">
+          @if (dueMode() === 'none') { No due date set. Learners can complete anytime. }
+          @else if (!dueValid()) { Enter a valid due date to continue. }
+          @else if (dueMode() === 'relative') { Each learner will have until {{ relativeDays }} days after their enrolment date. }
+          @else if (dueMode() === 'absolute') { All {{ resolvedCount() }} learners due on {{ dueSummaryText() }}. }
+          @else { Each learner will have until {{ courseDefaultDueDays }} days after their enrolment date (course default). }
+        </div>
+      }
+
+      <!-- ===== STEP 3: review ===== -->
+      @if (step() === 3) {
+        <div class="step-heading"><h3>Review and assign</h3></div>
+        @if (submitError()) { <div class="submit-error">{{ submitError() }}</div> }
+
+        <div class="summary-card summary-card--wide">
+          <div class="summary-card__label">Course</div>
+          <div class="summary-card__value">{{ courseTitle }}</div>
+          @if (courseSubtitle) { <div class="summary-card__meta">{{ courseSubtitle }}</div> }
+        </div>
+
+        <div class="summary-grid">
+          <div class="summary-card">
+            <div class="summary-card__label">Targets <span class="summary-card__edit" (click)="goStep(1)">Edit</span></div>
+            <div class="summary-card__value">{{ resolvedCount() }} learners</div>
+            <div class="summary-mini-chips">
+              @for (c of chosen().slice(0, 4); track c.kind + c.id) { <span class="mini-chip" [class]="chipClass(c.kind)">{{ c.name }}</span> }
+              @if (chosen().length > 4) { <span class="mini-chip mini-chip--more">+{{ chosen().length - 4 }}</span> }
+            </div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-card__label">Due date <span class="summary-card__edit" (click)="goStep(2)">Edit</span></div>
+            <div class="summary-card__value">{{ dueSummaryText() }}</div>
+          </div>
+        </div>
+
+        <div class="preflight">
+          <div class="preflight__head">
+            <span class="preflight__title">Preflight check</span>
+            @if (dryRunning()) { <span class="preflight__meta">Recomputing…</span> }
+          </div>
+          <div class="preflight__grid">
+            <div class="preflight__cell"><div class="preflight__num preflight__num--green">{{ dryRun()?.preview?.created ?? 0 }}</div><div class="preflight__lbl">Will create</div></div>
+            <div class="preflight__cell"><div class="preflight__num preflight__num--amber">{{ dryRun()?.preview?.updated_due_date ?? 0 }}</div><div class="preflight__lbl">Will update</div></div>
+            <div class="preflight__cell"><div class="preflight__num preflight__num--grey">{{ skipCount }}</div><div class="preflight__lbl">Will skip</div></div>
+          </div>
+          @if (skipCount > 0) {
+            <div class="preflight__skip">
+              {{ dryRun()?.preview?.skipped_duplicate ?? 0 }} already enrolled with the same due date
+              @if ((dryRun()?.preview?.skipped_deactivated_user ?? 0) > 0) { · {{ dryRun()?.preview?.skipped_deactivated_user }} deactivated users excluded }
+            </div>
+          }
+        </div>
+
+        <div class="idem-key">Idempotency key: <code>{{ idempotencyKey }}</code></div>
+      }
+
+      <!-- ===== STEP 4: result ===== -->
+      @if (step() === 4 && result(); as r) {
+        <div class="success-hero">
+          <div class="success-hero__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <div class="success-hero__title">{{ r.intent_count }} enrolments processed</div>
+          <div class="success-hero__sub">Successfully assigned to {{ courseTitle }}</div>
+        </div>
+        <div class="result-grid">
+          <div class="result-cell"><div class="result-num result-num--green">{{ r.created }}</div><div class="result-lbl">Created</div></div>
+          <div class="result-cell"><div class="result-num result-num--amber">{{ r.updated_due_date }}</div><div class="result-lbl">Updated</div></div>
+          <div class="result-cell"><div class="result-num result-num--grey">{{ r.skipped_duplicate + r.skipped_deactivated_user }}</div><div class="result-lbl">Skipped</div></div>
+          <div class="result-cell"><div class="result-num result-num--blue">{{ r.intent_count }}</div><div class="result-lbl">Total</div></div>
+        </div>
+        <div class="next-label">What's next?</div>
+        <div class="next-cards">
+          <button class="next-card" (click)="assignMore()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+            Assign more learners
+          </button>
+        </div>
+      }
+
+    </div>
+
+    <!-- Footer -->
+    <div class="modal__foot">
+      @if (step() === 1) {
+        <div class="foot-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Deactivated users excluded
+        </div>
+        <div class="foot-actions">
+          <button class="btn-foot btn-foot--link" (click)="requestClose()">Cancel</button>
+          <button class="btn-foot btn-foot--primary" [disabled]="!chosen().length" (click)="next()">Next: due date
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+      } @else if (step() === 2) {
+        <button class="btn-foot btn-foot--link" (click)="back()">Back</button>
+        <div class="foot-actions">
+          <button class="btn-foot btn-foot--link" (click)="requestClose()">Cancel</button>
+          <button class="btn-foot btn-foot--primary" [disabled]="!dueValid()" (click)="next()">Next: review
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+      } @else if (step() === 3) {
+        <button class="btn-foot btn-foot--link" (click)="back()">Back</button>
+        <div class="foot-actions">
+          <button class="btn-foot btn-foot--link" (click)="requestClose()">Cancel</button>
+          <button class="btn-foot btn-foot--danger" [disabled]="submitting()" (click)="submit()">
+            {{ submitting() ? 'Assigning…' : 'Assign ' + resolvedCount() + ' learners' }}
+          </button>
+        </div>
+      } @else {
+        <div></div>
+        <button class="btn-foot btn-foot--primary" (click)="close()">Done</button>
+      }
+    </div>
+
+  </div>
+</div>

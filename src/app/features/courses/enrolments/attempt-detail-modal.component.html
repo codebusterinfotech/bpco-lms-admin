@@ -1,0 +1,96 @@
+<!-- Single attempt detail (mockup 09) — modal drill-down. -->
+<div class="backdrop" (click)="close()">
+  <div class="modal modal--wide" (click)="$event.stopPropagation()">
+
+    <div class="modal__head">
+      <div class="ahead">
+        @if (data(); as d) {
+          <div class="ahead__avatar">{{ initials(d.attempt.user.name) }}</div>
+          <div class="ahead__body">
+            <div class="ahead__row1">
+              <span class="ahead__name">{{ d.attempt.user.name }}</span>
+              <span class="attempt-tag">Attempt #{{ d.attempt.attempt_number }}</span>
+              <span class="attempt-result" [class]="d.attempt.passed ? 'attempt-result--pass' : (d.attempt.status === 'timed_out' ? 'attempt-result--timeout' : 'attempt-result--fail')">{{ d.attempt.passed ? 'Passed' : (d.attempt.status === 'timed_out' ? 'Timed out' : 'Failed') }}</span>
+            </div>
+            <div class="ahead__sub">On <span class="ahead__quiz">{{ d.attempt.quiz.title }}</span>@if (d.attempt.submitted_at) { · Submitted {{ fmtDateTime(d.attempt.submitted_at) }} }</div>
+          </div>
+        } @else {
+          <div class="ahead__body"><span class="ahead__name">Attempt detail</span></div>
+        }
+      </div>
+      <button class="modal__close" (click)="close()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    @if (data(); as d) {
+      <!-- Score strip -->
+      <div class="score-strip">
+        <div class="score-cell"><span class="score-label">Final score</span><span class="score-value score-value--big" [style.color]="scoreColor()">{{ d.attempt.score_percent ?? 0 }}%</span><span class="score-sub">{{ d.attempt.passed ? 'At or above' : 'Below' }} pass mark {{ d.attempt.pass_mark_percent }}%</span></div>
+        <div class="score-cell"><span class="score-label">Points earned</span><span class="score-value">{{ d.attempt.earned_points }} / {{ d.attempt.total_points }}</span><span class="score-sub">{{ d.answers.length }} questions</span></div>
+        <div class="score-cell"><span class="score-label">Time spent</span><span class="score-value">{{ fmtTime(d.attempt.time_spent_seconds) }}</span></div>
+        <div class="score-cell"><span class="score-label">Started</span><span class="score-value">{{ fmtDateTime(d.attempt.started_at) }}</span></div>
+        <div class="score-cell"><span class="score-label">Submitted</span><span class="score-value">{{ fmtDateTime(d.attempt.submitted_at) }}</span></div>
+      </div>
+
+      <!-- Pass mark bar -->
+      <div class="pmark">
+        <div class="pmark__head"><span>Score vs pass mark</span><span class="pmark__head__strong">{{ d.attempt.score_percent ?? 0 }}% / {{ d.attempt.pass_mark_percent }}%</span></div>
+        <div class="pmark__bar">
+          <div class="pmark__bar__fill" [style.width.%]="d.attempt.score_percent ?? 0" [style.background]="fillColor()"></div>
+          <div class="pmark__marker" [style.left.%]="d.attempt.pass_mark_percent"></div>
+        </div>
+      </div>
+    }
+
+    <div class="modal__body">
+      @if (loading()) {
+        <div class="state-cell">Loading attempt…</div>
+      } @else if (error()) {
+        <div class="state-cell">{{ error() }}</div>
+      } @else if (data(); as d) {
+        @for (a of d.answers; track a.question_id; let i = $index) {
+          <div class="qcard" [class]="qcardClass(a)">
+            <div class="qcard__head">
+              <div style="display:flex;align-items:center;gap:0.5rem;">
+                <span class="qcard__num">Q{{ i + 1 }}</span>
+                <span class="qcard__type" [class]="typeClass(a.question_type)">{{ typeLabel(a.question_type) }}</span>
+              </div>
+              <span class="qcard__pts"><span [class]="ptsClass(a)">{{ a.points_earned }}</span> / {{ a.points_possible }} pts</span>
+            </div>
+            <div class="qcard__title">{{ a.question_text }}</div>
+
+            @for (o of a.options; track o.id) {
+              <div class="opt" [class]="optClass(o)">
+                <span class="opt__radio" [class.opt__radio--mc]="isMulti(a.question_type)"
+                      [class.opt__radio--correct]="o.is_correct"
+                      [class.opt__radio--selected]="o.selected && !o.is_correct"></span>
+                <div class="opt__body">{{ o.option_text }}</div>
+                @if (optFlag(o); as f) {
+                  <span class="opt__flag" [class]="f.cls">
+                    @if (f.check) { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> }
+                    @if (f.cross) { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> }
+                    {{ f.text }}
+                  </span>
+                }
+              </div>
+            }
+
+            @if (a.explanation) {
+              <div class="explanation">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                <div><span class="explanation__strong">Explanation: </span>{{ a.explanation }}</div>
+              </div>
+            }
+          </div>
+        }
+      }
+    </div>
+
+    <div class="modal__foot">
+      <div></div>
+      <button class="btn-foot btn-foot--primary" (click)="close()">Close</button>
+    </div>
+
+  </div>
+</div>

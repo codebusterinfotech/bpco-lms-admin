@@ -1,0 +1,175 @@
+<!-- Course analytics tab (mockup 06) + quiz drilldown (mockup 08). -->
+<div class="an-body">
+
+  @if (!drill()) {
+    <!-- ============ 06 OVERVIEW ============ -->
+    <div class="range-bar">
+      <span class="range-bar__label">Range:</span>
+      <div class="seg">
+        @for (r of ranges; track r.value) {
+          <button [class.active]="range() === r.value" (click)="range.set(r.value)">{{ r.label }}</button>
+        }
+      </div>
+      <div class="range-bar__spacer"></div>
+      <span class="range-bar__updated"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Updated just now · Stats refresh live</span>
+    </div>
+
+    <!-- KPI grid -->
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi__head"><span class="kpi__label">Total enrolled</span><span class="kpi__icon kpi__icon--blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span></div>
+        <div class="kpi__value">{{ aggregates()?.total ?? 0 }}</div>
+        <div class="kpi__sub">{{ aggregates()?.by_status?.active ?? 0 }} active</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi__head"><span class="kpi__label">Completion rate</span><span class="kpi__icon kpi__icon--green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></span></div>
+        <div class="kpi__value">{{ completionRate() }}<span class="kpi__unit">%</span></div>
+        <div class="kpi__sub">{{ aggregates()?.by_status?.completed ?? 0 }} completed</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi__head"><span class="kpi__label">Overdue rate</span><span class="kpi__icon kpi__icon--amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span></div>
+        <div class="kpi__value">{{ overdueRate() }}<span class="kpi__unit">%</span></div>
+        <div class="kpi__sub">{{ aggregates()?.overdue_count ?? 0 }} overdue</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi__head"><span class="kpi__label">Not started</span><span class="kpi__icon kpi__icon--purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span></div>
+        <div class="kpi__value">{{ aggregates()?.not_started_count ?? 0 }}</div>
+        <div class="kpi__sub">yet to begin</div>
+      </div>
+    </div>
+
+    <div class="body-grid">
+      <div class="grid-col">
+
+        <!-- Enrolment trend (M5 placeholder) -->
+        <div class="card">
+          <div class="card__head">
+            <div class="card__title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> Enrolment trend</div>
+            <span class="card__head-action">Full report (M5)</span>
+          </div>
+          <div class="trend-placeholder">
+            <div class="trend-placeholder__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
+            <div class="trend-placeholder__title">Coming with Module 5</div>
+            <div class="trend-placeholder__sub">Cumulative enrolments over time with a completions overlay will appear here once Reporting ships.</div>
+            <div class="trend-placeholder__viz">
+              @for (h of [20,35,28,55,42,78,65,88,72,95,82,100]; track $index) { <div class="trend-placeholder__bar" [style.height.%]="h"></div> }
+            </div>
+          </div>
+        </div>
+
+        <!-- Quiz performance -->
+        <div class="card">
+          <div class="card__head"><div class="card__title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Quiz performance <span class="card__title-count">{{ quizzes().length }}</span></div></div>
+          @if (loading()) { <div class="state-cell">Loading…</div> }
+          @else if (quizzes().length === 0) { <div class="state-cell">No quizzes in this course.</div> }
+          @else {
+            <table class="qtable">
+              <thead><tr><th>Quiz</th><th class="num">Attempts</th><th class="num">Pass rate</th><th class="num">Avg score</th><th>Most missed question</th></tr></thead>
+              <tbody>
+                @for (q of quizzes(); track q.quiz_id) {
+                  <tr (click)="openDrill(q)">
+                    <td><div class="qtitle">{{ q.lesson_title ?? 'Quiz' }}</div><div class="qsub">{{ q.question_count }} questions</div></td>
+                    <td class="num">{{ q.attempt_count }}</td>
+                    <td class="num">@if (q.pass_rate_percent !== null) { <span [style.color]="passRateColorHex(q.pass_rate_percent)" style="font-weight:700;">{{ q.pass_rate_percent }}%</span> } @else { <span class="rate-zero">No data</span> }</td>
+                    <td class="num">{{ q.avg_score_percent !== null ? q.avg_score_percent + '%' : '—' }}</td>
+                    <td>@if (q.most_missed_question) { <div class="missed-cell">{{ q.most_missed_question.question_text }}</div><div class="missed-pct">{{ q.most_missed_question.incorrect_rate_percent }}% missed</div> } @else { <span class="rate-zero">No attempts yet</span> }</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+      </div>
+
+      <div class="grid-col">
+        <!-- Completion mix (M5 placeholder) -->
+        <div class="card">
+          <div class="card__head"><div class="card__title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> Completion mix</div><span class="card__head-action">M5</span></div>
+          <div class="stacked-bar">
+            <div class="stacked-bar__head"><div><div class="stacked-bar__total">{{ aggregates()?.by_status?.completed ?? 0 }}</div><div class="stacked-bar__totalsub">Completed enrolments</div></div></div>
+            <div class="stacked-bar__bar"><div class="stacked-bar__seg stacked-bar__seg--eng" style="width:64%"></div><div class="stacked-bar__seg stacked-bar__seg--qp" style="width:28%"></div><div class="stacked-bar__seg stacked-bar__seg--ov" style="width:8%"></div></div>
+            <div class="stacked-bar__legend">
+              <div class="legend-row"><span class="legend-dot legend-dot--eng"></span><span class="legend-label">Engagement</span><span class="legend-val">—</span></div>
+              <div class="legend-row"><span class="legend-dot legend-dot--qp"></span><span class="legend-label">Quiz pass (auto)</span><span class="legend-val">—</span></div>
+              <div class="legend-row"><span class="legend-dot legend-dot--ov"></span><span class="legend-label">Override</span><span class="legend-val">—</span></div>
+            </div>
+            <div class="card-note">Per-method breakdown ships in M5</div>
+          </div>
+        </div>
+
+        <!-- Most overdue -->
+        <div class="card">
+          <div class="card__head"><div class="card__title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Most overdue</div>@if ((aggregates()?.overdue_count ?? 0) > overdue().length) { <span class="card__head-action">See all {{ aggregates()?.overdue_count }}</span> }</div>
+          @if (overdue().length === 0) { <div class="state-cell">No overdue learners 🎉</div> }
+          @else {
+            @for (o of overdue(); track o.id) {
+              <div class="overdue-row" (click)="goEnrolment(o.id)">
+                <span class="avatar-sm">{{ initials(o.user.name) }}</span>
+                <div class="ov-info"><div class="ov-name">{{ o.user.name }}</div><div class="ov-meta">@if (o.user.department) { {{ o.user.department.name }} · } {{ o.progress_percent }}% complete</div></div>
+                <span class="ov-late">{{ daysLate(o.due_date) }}</span>
+              </div>
+            }
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (drill(); as q) {
+    <!-- ============ 08 DRILLDOWN ============ -->
+    <div class="qhead">
+      <button class="qhead__back" (click)="closeDrill()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <div class="qhead__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+      <div class="qhead__body">
+        <div class="qhead__title">{{ q.lesson_title ?? 'Quiz' }}</div>
+        <div class="qhead__sub">{{ q.question_count }} questions · {{ q.total_points }} points</div>
+      </div>
+    </div>
+
+    <div class="stats-strip">
+      <div class="stat-cell"><span class="stat-label">Total attempts</span><span class="stat-value">{{ attempts().length }}</span></div>
+      <div class="stat-cell"><span class="stat-label">Pass rate</span><span class="stat-value" [style.color]="passRateColorHex(drillPassRate())">{{ drillPassRate() }}%</span></div>
+      <div class="stat-cell"><span class="stat-label">Avg score</span><span class="stat-value">{{ avgScore() }}%</span></div>
+      <div class="stat-cell"><span class="stat-label">Avg time spent</span><span class="stat-value">{{ avgTimeSpent() }}</span></div>
+    </div>
+
+    @if (q.most_missed_question) {
+      <div class="missed-callout">
+        <div class="missed-callout__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+        <div class="missed-callout__body">
+          <div class="missed-callout__label">Most missed question</div>
+          <div class="missed-callout__q">"{{ q.most_missed_question.question_text }}"</div>
+          <div class="missed-callout__meta"><span><strong>{{ q.most_missed_question.incorrect_rate_percent }}%</strong> answered incorrectly</span></div>
+        </div>
+      </div>
+    }
+
+    <div class="table-card">
+      @if (attemptsLoading()) { <div class="state-cell">Loading attempts…</div> }
+      @else if (attempts().length === 0) { <div class="state-cell">No submitted attempts yet.</div> }
+      @else {
+        <table class="atable">
+          <thead><tr><th>Learner</th><th class="num">Attempt</th><th>Result</th><th class="num">Score</th><th class="num">Earned</th><th class="num">Submitted</th><th class="num">Time</th><th class="row-chev"></th></tr></thead>
+          <tbody>
+            @for (a of attempts(); track a.id) {
+              <tr (click)="attemptId.set(a.id)">
+                <td><div class="learner-cell"><span class="avatar-sm">{{ initials(a.user.name) }}</span><div><div class="learner-name">{{ a.user.name }}</div><div class="learner-meta">{{ a.user.email }}</div></div></div></td>
+                <td class="num"><span class="attempt-num">#{{ a.attempt_number }}</span></td>
+                <td><span class="attempt-result" [class]="'attempt-result--' + attemptResult(a)">{{ a.passed ? 'Passed' : (a.status === 'timed_out' ? 'Timed out' : 'Failed') }}</span></td>
+                <td class="num"><span [style.color]="passRateColorHex(a.passed ? 100 : (a.status === 'timed_out' ? 60 : 0))" style="font-weight:700;">{{ a.score_percent !== null ? a.score_percent + '%' : '—' }}</span></td>
+                <td class="num">{{ a.earned_points }} / {{ a.total_points }}</td>
+                <td class="num">{{ fmtDate(a.submitted_at) }}</td>
+                <td class="num">{{ fmtTime(a.time_spent_seconds) }}</td>
+                <td class="row-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+  }
+</div>
+
+@if (attemptId(); as aid) {
+  <app-attempt-detail-modal [attemptId]="aid" (closed)="attemptId.set(null)" />
+}

@@ -1,0 +1,103 @@
+<!-- Re-enrol (07). -->
+<div class="backdrop" (click)="close()">
+  <div class="modal" (click)="$event.stopPropagation()">
+
+    <div class="modal__head">
+      <div class="modal__head--danger">
+        <div class="modal__head-icon modal__head-icon--brand">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.1-5.8"/><polyline points="21 4 21 9 16 9"/></svg>
+        </div>
+        <div class="modal__title-wrap">
+          <div class="modal__title">Re-enrol learner</div>
+          <div class="modal__sub">{{ courseTitle }}</div>
+        </div>
+        <button class="modal__close" (click)="close()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="modal__body">
+      @if (error()) { <div class="submit-error">{{ error() }}</div> }
+
+      <!-- Previous enrolment snapshot -->
+      <div class="prev-card">
+        <div class="prev-card__head">
+          <span>Previous enrolment</span>
+          @if (cancelledAgo) { <span class="prev-card__tag">{{ cancelledAgo }}</span> }
+        </div>
+        <div class="prev-card__stats">
+          <div class="prev-stat"><div class="prev-stat__num">{{ prevLessonsCompleted }} / {{ prevTotalLessons }}</div><div class="prev-stat__lbl">Lessons completed</div></div>
+          <div class="prev-stat"><div class="prev-stat__num">{{ prevQuizAttempts }}@if (prevQuizBest !== null) { <span class="prev-stat__sub">best {{ prevQuizBest }}%</span> }</div><div class="prev-stat__lbl">Quiz attempts</div></div>
+          <div class="prev-stat"><div class="prev-stat__num">{{ timeSpent() }}</div><div class="prev-stat__lbl">Time spent</div></div>
+        </div>
+      </div>
+
+      <!-- Preserve toggle -->
+      <div class="section-label">Previous progress</div>
+      <div class="preserve-cards">
+        <label class="preserve-card" [class.preserve-card--selected]="preserve()">
+          <input type="radio" name="preserve" [checked]="preserve()" (change)="preserve.set(true)">
+          <div class="preserve-card__main">
+            <span class="preserve-card__title">Preserve completed lessons <span class="pill-reco">Recommended</span></span>
+            <span class="preserve-card__desc">{{ prevLessonsCompleted }} lessons stay done. Learner resumes where they left off. Quizzes must be retaken.</span>
+          </div>
+        </label>
+        <label class="preserve-card" [class.preserve-card--selected]="!preserve()">
+          <input type="radio" name="preserve" [checked]="!preserve()" (change)="preserve.set(false)">
+          <div class="preserve-card__main">
+            <span class="preserve-card__title">Start fresh</span>
+            <span class="preserve-card__desc">New enrolment at 0%. Learner restarts from lesson 1. Drip rules reset.</span>
+          </div>
+        </label>
+      </div>
+
+      <div class="warn-strip">Quiz attempts and scores never copy across enrolments. The learner will need to retake quizzes for certificate eligibility.</div>
+
+      <!-- Due date -->
+      <div class="section-label">New due date</div>
+      <div class="mode-cards">
+        <label class="mode-card" [class.mode-card--selected]="dueMode() === 'none'">
+          <input type="radio" name="reDue" [checked]="dueMode() === 'none'" (change)="dueMode.set('none')">
+          <div class="mode-card__main"><span class="mode-card__title">No due date</span></div>
+        </label>
+        <label class="mode-card" [class.mode-card--selected]="dueMode() === 'relative'">
+          <input type="radio" name="reDue" [checked]="dueMode() === 'relative'" (change)="dueMode.set('relative')">
+          <div class="mode-card__main">
+            <span class="mode-card__title">Relative to enrolment <span class="pill-reco">Recommended</span></span>
+            @if (dueMode() === 'relative') {
+              <div class="reveal">In <input type="number" class="days-input" min="1" max="365" [(ngModel)]="relativeDays"> days
+                @if (!relativeValid()) { <span class="field-err">Enter 1 to 365 days</span> }
+              </div>
+            }
+          </div>
+        </label>
+        <label class="mode-card" [class.mode-card--selected]="dueMode() === 'absolute'">
+          <input type="radio" name="reDue" [checked]="dueMode() === 'absolute'" (change)="dueMode.set('absolute')">
+          <div class="mode-card__main">
+            <span class="mode-card__title">Specific date</span>
+            @if (dueMode() === 'absolute') {
+              <div class="reveal">Due on <input type="date" class="date-input" [(ngModel)]="absoluteDate">
+                @if (!absoluteValid()) { <span class="field-err">Pick a future date</span> }
+              </div>
+            }
+          </div>
+        </label>
+        @if (courseDefaultDueDays != null) {
+          <label class="mode-card" [class.mode-card--selected]="dueMode() === 'course_default'">
+            <input type="radio" name="reDue" [checked]="dueMode() === 'course_default'" (change)="dueMode.set('course_default')">
+            <div class="mode-card__main"><span class="mode-card__title">Use course default ({{ courseDefaultDueDays }} days)</span></div>
+          </label>
+        }
+      </div>
+    </div>
+
+    <div class="modal__foot">
+      <button class="btn-foot btn-foot--link" (click)="close()">Cancel</button>
+      <button class="btn-foot btn-foot--brand" [disabled]="!dueValid() || saving()" (click)="submit()">
+        {{ saving() ? 'Re-enrolling…' : 'Re-enrol learner' }}
+      </button>
+    </div>
+
+  </div>
+</div>

@@ -1,0 +1,227 @@
+<!-- Enrolments tab body (mockup 01). Shell header + tabs live in the builder. -->
+<div class="enrol-body" (click)="closeMenu()">
+
+  <!-- KPI stat strip -->
+  <div class="stat-strip">
+    <div class="stat-card">
+      <div class="stat-card__icon stat-card__icon--blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg></div>
+      <div class="stat-card__body">
+        <div class="stat-card__label">Total enrolled</div>
+        <div class="stat-card__value">{{ aggregates()?.total ?? 0 }}</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card__icon stat-card__icon--green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></div>
+      <div class="stat-card__body">
+        <div class="stat-card__label">Completed</div>
+        <div class="stat-card__value">{{ aggregates()?.by_status?.completed ?? 0 }} <span class="stat-card__pct stat-card__pct--green">{{ completedPct() }}%</span></div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card__icon stat-card__icon--amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+      <div class="stat-card__body">
+        <div class="stat-card__label">Overdue</div>
+        <div class="stat-card__value">{{ aggregates()?.overdue_count ?? 0 }} <span class="stat-card__pct stat-card__pct--amber">{{ overduePct() }}%</span></div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card__icon stat-card__icon--purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="10"/></svg></div>
+      <div class="stat-card__body">
+        <div class="stat-card__label">Not started</div>
+        <div class="stat-card__value">{{ aggregates()?.not_started_count ?? 0 }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter bar -->
+  <div class="filter-bar">
+    <div class="filter-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" placeholder="Search by name or email" [(ngModel)]="search" (input)="onSearchInput()">
+    </div>
+    <p-select class="filter-p-select" [options]="statusOptions" optionLabel="label" optionValue="value"
+              [(ngModel)]="statusFilter" (onChange)="onFilterChange()" appendTo="body" />
+    <p-select class="filter-p-select" [options]="sourceOptions" optionLabel="label" optionValue="value"
+              [(ngModel)]="sourceFilter" (onChange)="onFilterChange()" appendTo="body" />
+    <p-select class="filter-p-select" [options]="departmentOptions()" optionLabel="label" optionValue="value"
+              [(ngModel)]="departmentFilter" (onChange)="onFilterChange()" appendTo="body" appSelectAutoFilter />
+    @if (overdueOnly) {
+      <span class="filter-chip">Overdue only <span class="filter-chip__x" (click)="overdueOnly = false; onFilterChange()">×</span></span>
+    } @else {
+      <button class="filter-toggle" (click)="overdueOnly = true; onFilterChange()">Overdue only</button>
+    }
+    <div class="filter-spacer"></div>
+    @if (hasActiveFilters()) {
+      <span class="filter-link" (click)="resetFilters()">Reset filters</span>
+    }
+  </div>
+
+  <!-- Bulk action bar -->
+  @if (!readOnly && selected().size > 0) {
+    <div class="bulk-bar">
+      <span class="bulk-bar__count">{{ selected().size }} selected</span>
+      <span class="bulk-bar__divider"></span>
+      <button class="bulk-btn" (click)="changeDueDateSelected()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Change due date
+      </button>
+      <button class="bulk-btn" (click)="cancelSelected()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> Cancel enrolments
+      </button>
+      <button class="bulk-btn bulk-btn--disabled" title="Coming in next release">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Export CSV
+      </button>
+      <div class="bulk-spacer"></div>
+      <span class="bulk-bar__clear" (click)="clearSelection()">Clear selection</span>
+    </div>
+  }
+
+  <!-- Table -->
+  <div class="table-card">
+    <table>
+      <thead>
+        <tr>
+          @if (!readOnly) {
+            <th class="col-check">
+              <span class="ck" [class.ck--checked]="allVisibleSelected()" [class.ck--partial]="partialSelected()" (click)="toggleAllVisible()"></span>
+            </th>
+          }
+          <th>Learner</th>
+          <th>Status</th>
+          <th>Source</th>
+          <th class="sortable" [class.sorted]="sortBy() === 'progress_percent'" (click)="toggleSort('progress_percent')">
+            Progress <span class="sort-indicator">{{ sortBy() === 'progress_percent' ? (sortDir() === 'asc' ? '▲' : '▼') : '' }}</span>
+          </th>
+          <th class="sortable" [class.sorted]="sortBy() === 'due_date'" (click)="toggleSort('due_date')">
+            Due date <span class="sort-indicator">{{ sortBy() === 'due_date' ? (sortDir() === 'asc' ? '▲' : '▼') : '' }}</span>
+          </th>
+          <th class="sortable" [class.sorted]="sortBy() === 'enrolled_at'" (click)="toggleSort('enrolled_at')">
+            Enrolled <span class="sort-indicator">{{ sortBy() === 'enrolled_at' ? (sortDir() === 'asc' ? '▲' : '▼') : '' }}</span>
+          </th>
+          <th class="sortable" [class.sorted]="sortBy() === 'last_accessed_at'" (click)="toggleSort('last_accessed_at')">
+            Last accessed <span class="sort-indicator">{{ sortBy() === 'last_accessed_at' ? (sortDir() === 'asc' ? '▲' : '▼') : '' }}</span>
+          </th>
+          @if (!readOnly) { <th class="col-actions"></th> }
+        </tr>
+      </thead>
+      <tbody>
+        @if (loading()) {
+          <tr><td [attr.colspan]="readOnly ? 7 : 9" class="state-cell">Loading enrolments…</td></tr>
+        } @else if (rows().length === 0) {
+          <tr><td [attr.colspan]="readOnly ? 7 : 9" class="state-cell">
+            @if (hasActiveFilters()) {
+              No enrolments match these filters. <span class="filter-link" (click)="resetFilters()">Reset filters</span>
+            } @else {
+              No one is enrolled in this course yet.
+            }
+          </td></tr>
+        } @else {
+          @for (row of rows(); track row.id; let i = $index) {
+            <tr [class.row--selected]="isSelected(row.id)" [style.opacity]="row.status === 'cancelled' ? 0.7 : 1">
+              @if (!readOnly) {
+                <td><span class="ck" [class.ck--checked]="isSelected(row.id)" (click)="toggleRow(row.id)"></span></td>
+              }
+              <td>
+                <div class="learner-cell">
+                  <span [class]="avatarClass(i)">{{ initials(row.user.name) }}</span>
+                  <div class="learner-info">
+                    <span class="learner-name">{{ row.user.name }}</span>
+                    <span class="learner-meta">{{ row.user.email }}@if (row.user.department) { · {{ row.user.department.name }} }</span>
+                  </div>
+                </div>
+              </td>
+              <td><span class="lstatus" [class]="'lstatus--' + row.status">{{ row.status | titlecase }}</span></td>
+              <td>
+                <span class="src" [class]="sourceClass(row)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M5 21v-1a7 7 0 0 1 14 0v1"/></svg>{{ sourceLabel(row) }}
+                </span>
+              </td>
+              <td>
+                <div class="prog-row">
+                  <div class="prog-bar"><div class="prog-bar__fill" [class]="progressClass(row)" [style.width.%]="row.progress_percent"></div></div>
+                  <span class="prog-text">{{ row.progress_percent }}%</span>
+                </div>
+              </td>
+              <td>
+                @if (row.due_date) {
+                  <div class="due-cell">
+                    <span class="due-date" [style.color]="dueRelative(row).cls === 'due-rel--overdue' ? '#DC2626' : null">{{ fmtDate(row.due_date) }}</span>
+                    <span class="due-rel" [class]="dueRelative(row).cls">{{ dueRelative(row).text }}</span>
+                  </div>
+                } @else {
+                  <span class="due-cell--none">No due date</span>
+                }
+              </td>
+              <td><span class="due-date">{{ fmtDate(row.enrolled_at) }}</span></td>
+              <td><span class="last-accessed">{{ relativePast(row.last_accessed_at) }}</span></td>
+              @if (!readOnly) {
+                <td>
+                  <div class="menu-anchor">
+                    <button class="btn-icon" [class.btn-icon--open]="openMenu() === row.id" (click)="toggleMenu(row.id, $event)">
+                      <svg viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="3" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="8" cy="13" r="1.5"/></svg>
+                    </button>
+                    @if (openMenu() === row.id) {
+                      <div class="row-menu" (click)="$event.stopPropagation()">
+                        <div class="row-menu__item" (click)="viewDetail(row)">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg> View learner detail
+                        </div>
+                        @if (row.status === 'active') {
+                          <div class="row-menu__item" (click)="changeDueDateRow(row)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Change due date
+                          </div>
+                          <div class="row-menu__divider"></div>
+                          <div class="row-menu__item row-menu__item--danger" (click)="cancelRow(row)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg> Cancel enrolment
+                          </div>
+                        }
+                      </div>
+                    }
+                  </div>
+                </td>
+              }
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+
+    <!-- Footer / pagination -->
+    @if (!loading() && pagination().total > 0) {
+      <div class="table-footer">
+        <span>Showing {{ (pagination().page - 1) * pagination().page_size + 1 }} to
+          {{ (pagination().page - 1) * pagination().page_size + rows().length }} of {{ pagination().total }} enrolments</span>
+        <div class="pagination">
+          <button class="page-btn" [class.page-btn--disabled]="pagination().page <= 1" (click)="goToPage(pagination().page - 1)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          @for (p of pages; track p) {
+            <button class="page-btn" [class.page-btn--active]="p === pagination().page" (click)="goToPage(p)">{{ p }}</button>
+          }
+          <button class="page-btn" [class.page-btn--disabled]="pagination().page >= pagination().total_pages" (click)="goToPage(pagination().page + 1)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+</div>
+
+@if (showAssign()) {
+  <app-assign-learners
+    [courseId]="courseId"
+    [courseTitle]="courseTitle"
+    [courseSubtitle]="courseSubtitle"
+    [courseDefaultDueDays]="courseDefaultDueDays"
+    [coursePublished]="coursePublished"
+    (assigned)="onAssigned($event)"
+    (closed)="showAssign.set(false)" />
+}
+
+@if (dueModal(); as dm) {
+  <app-due-date-modal [enrolment]="dm.single" [rows]="dm.rows"
+    (updated)="onDueUpdated()" (closed)="dueModal.set(null)" />
+}
+
+@if (cancelModal(); as cm) {
+  <app-cancel-modal [enrolment]="cm.single" [rows]="cm.rows"
+    (cancelled)="onCancelled($event)" (closed)="cancelModal.set(null)" />
+}
