@@ -1,5 +1,5 @@
 // src/app/features/courses/enrolments/re-enrol-modal.component.ts
-import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { EnrolmentsApiService, DueDateMode } from '../../../core/api/enrolments.api.service';
 import { apiError } from '../../../core/api/api-error';
@@ -34,15 +34,17 @@ export class ReEnrolModalComponent implements OnInit {
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
 
-  readonly relativeValid = computed(() => this.relativeDays >= 1 && this.relativeDays <= 365);
-  readonly absoluteValid = computed(() => !!this.absoluteDate && new Date(this.absoluteDate).getTime() > Date.now());
-  readonly dueValid = computed(() => {
+  // Plain methods: read ngModel-bound plain props, so they must re-run each CD
+  // cycle rather than only on signal changes.
+  relativeValid(): boolean { return this.relativeDays >= 1 && this.relativeDays <= 365; }
+  absoluteValid(): boolean { return !!this.absoluteDate && new Date(this.absoluteDate).getTime() > Date.now(); }
+  dueValid(): boolean {
     switch (this.dueMode()) {
       case 'relative': return this.relativeValid();
       case 'absolute': return this.absoluteValid();
       default: return true;
     }
-  });
+  }
 
   ngOnInit(): void {
     if (this.courseDefaultDueDays != null) this.relativeDays = this.courseDefaultDueDays;

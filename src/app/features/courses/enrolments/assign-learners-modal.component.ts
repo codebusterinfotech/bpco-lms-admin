@@ -71,15 +71,17 @@ export class AssignLearnersModalComponent implements OnInit {
     department: this.chosen().filter((c) => c.kind === 'department'),
   }));
   readonly resolvedCount = computed(() => this.dryRun()?.resolved_target_size ?? 0);
-  readonly relativeValid = computed(() => this.relativeDays >= 1 && this.relativeDays <= 365);
-  readonly absoluteValid = computed(() => !!this.absoluteDate && new Date(this.absoluteDate).getTime() > Date.now());
-  readonly dueValid = computed(() => {
+  // Plain methods: read ngModel-bound plain props (relativeDays/absoluteDate),
+  // so they must re-run each CD cycle rather than only on signal changes.
+  relativeValid(): boolean { return this.relativeDays >= 1 && this.relativeDays <= 365; }
+  absoluteValid(): boolean { return !!this.absoluteDate && new Date(this.absoluteDate).getTime() > Date.now(); }
+  dueValid(): boolean {
     switch (this.dueMode()) {
       case 'relative': return this.relativeValid();
       case 'absolute': return this.absoluteValid();
       default: return true;
     }
-  });
+  }
 
   ngOnInit(): void {
     this.idempotencyKey = this.uuid();

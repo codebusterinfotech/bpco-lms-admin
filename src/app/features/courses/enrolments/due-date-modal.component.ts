@@ -35,15 +35,19 @@ export class DueDateModalComponent implements OnInit {
   readonly activeRows = computed(() => this.rows.filter((r) => r.status === 'active'));
   readonly inactiveCount = computed(() => this.rows.length - this.activeRows().length);
 
-  readonly extendValid = computed(() => this.extendDays >= 1 && this.extendDays <= 365);
-  readonly absoluteValid = computed(() => !!this.absoluteDate && new Date(this.absoluteDate).getTime() > Date.now());
-  readonly valid = computed(() => {
+  // Plain methods (not computed signals): they read `extendDays`/`absoluteDate`,
+  // which are plain ngModel properties. A computed() wouldn't re-run on a
+  // non-signal change, so validity would never update as the admin types/picks.
+  extendValid(): boolean { return this.extendDays >= 1 && this.extendDays <= 365; }
+  absoluteValid(): boolean { return !!this.absoluteDate && new Date(this.absoluteDate).getTime() > Date.now(); }
+  valid(): boolean {
     switch (this.mode()) {
       case 'clear': return true;
       case 'extend': return this.extendValid();
       case 'absolute': return this.absoluteValid();
+      default: return false;
     }
-  });
+  }
 
   ngOnInit(): void {
     // Default to a sensible mode: extend for single with a due date, else specific date.
