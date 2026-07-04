@@ -1,0 +1,49 @@
+<!-- M6 mockup 09 — certificate preview (two-column). -->
+<div class="backdrop" (click)="close()"></div>
+<div class="modal">
+  <div class="modal__head">
+    <div class="modal__title">Certificate preview</div>
+    <button class="modal__close" (click)="close()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+  </div>
+
+  <div class="modal__body">
+    <!-- LEFT: preview image -->
+    <div class="preview-col">
+      @if (row.status === 'revoked') {
+        <div class="revoked-note">This certificate has been revoked — the PDF and preview are no longer available.</div>
+      } @else {
+        <div class="preview-frame"><img [src]="previewUrl()" alt="Certificate preview" /></div>
+        <div class="cert-id-caption">{{ row.certificate_id_text }}</div>
+      }
+    </div>
+
+    <!-- RIGHT: metadata -->
+    <div class="meta-col">
+      <div class="meta-header">Certificate details</div>
+      <div class="meta-primary">
+        <div class="meta-learner">{{ row.learner.full_name }}</div>
+        <div class="meta-course">{{ row.course.title }}</div>
+      </div>
+
+      <div class="meta-grid">
+        <div class="meta-item"><div class="m-label">Issued</div><div class="m-value">{{ absDate(row.issued_at) }}</div></div>
+        <div class="meta-item"><div class="m-label">Expires</div><div class="m-value">{{ row.expires_at ? absDate(row.expires_at) : 'No expiry' }}</div></div>
+        <div class="meta-item"><div class="m-label">Status</div><div class="m-value"><span class="status-pill" [class]="statusClass()">{{ statusLabel() }}</span></div></div>
+        <div class="meta-item"><div class="m-label">Department</div><div class="m-value">{{ row.department_name ?? '—' }}</div></div>
+      </div>
+
+      <div class="meta-signatory">
+        <div class="meta-item"><div class="m-label">Signatory</div><div class="m-value">{{ row.signatory_name ?? '—' }}</div></div>
+        <div class="meta-item"><div class="m-label">Re-issued</div><div class="m-value">@if (row.reissue_count > 0) { {{ row.reissue_count }} time{{ row.reissue_count === 1 ? '' : 's' }} } @else { <span class="not-reissued">Not re-issued</span> }</div></div>
+      </div>
+
+      <div class="meta-actions">
+        <button class="btn btn-primary" [disabled]="!row.download_available || downloading()" (click)="download()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg> {{ downloading() ? 'Downloading…' : 'Download PDF' }}</button>
+        <button class="btn btn-secondary" (click)="verify()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg> Open verification page</button>
+        @if (isAdmin && row.status !== 'revoked') {
+          <button class="btn btn-danger-outline" (click)="revoke.emit()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg> Revoke certificate</button>
+        }
+      </div>
+    </div>
+  </div>
+</div>

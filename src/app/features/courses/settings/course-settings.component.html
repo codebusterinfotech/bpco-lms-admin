@@ -151,41 +151,52 @@
         <div>
           <span class="section-icon-dot icon-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg></span>
           <span class="section-title">Certificate</span>
-          <div class="section-sub">When learners receive a certificate, and optional signatory overrides.</div>
+          <div class="section-sub">Choose whether learners get a certificate on completion. You can also override the tenant defaults for this course.</div>
         </div>
       </div>
-      <div class="field">
-        <label class="field__label">Trigger</label>
-        <p-select styleClass="eh-select-full" [options]="certOptions" [ngModel]="certTrigger()"
-          (onChange)="onCert($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
+
+      <div class="toggle-row toggle-row--boxed">
+        <div class="toggle-row__text">
+          <div class="toggle-row__label">Issue a certificate on course completion</div>
+          <div class="toggle-row__sub">Learners who complete this course receive a downloadable certificate in their library.</div>
+        </div>
+        <label class="toggle"><input type="checkbox" [checked]="issuesCert()" (change)="toggleIssues()" /><span class="toggle__slider"></span></label>
       </div>
-      @if (certNeedsQuiz()) {
-        <div class="field">
-          <label class="field__label">Certificate quiz <span class="field__opt">— required when trigger involves a quiz</span></label>
-          <p-select styleClass="eh-select-full" [options]="[]" [disabled]="true" placeholder="(Quizzes arrive in the quiz module)" appendTo="body" />
-        </div>
-      }
-      <div class="field">
-        <div class="toggle-row">
-          <div class="toggle-row__text">
-            <div class="toggle-row__label">Override default signatory</div>
-            <div class="toggle-row__sub">Use a course-specific signatory instead of the tenant default.</div>
-          </div>
-          <label class="toggle"><input type="checkbox" [checked]="signatoryOverride()" (change)="toggleSignatory()" /><span class="toggle__slider"></span></label>
-        </div>
-        @if (signatoryOverride()) {
-          <div class="field-row" style="margin-top: 0.75rem;">
+
+      @if (issuesCert()) {
+        <button class="advanced-toggle" [class.advanced-toggle--open]="advancedOpen()" type="button" (click)="toggleAdvanced()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+          Advanced settings for this course
+        </button>
+
+        @if (advancedOpen()) {
+          <div class="advanced-panel">
+            <div class="panel-intro">Fields left blank use the tenant default set in <strong>Tenant Settings → Certificates</strong>. Filling any field overrides only that field for this course.</div>
+
             <div class="field">
-              <label class="field__label">Signatory name</label>
-              <input class="input" [ngModel]="signatoryName()" (ngModelChange)="signatoryName.set($event)" (blur)="onSignatory()" />
+              <label class="field__label">Override certificate title <span class="field__opt">Optional</span></label>
+              <input class="input" [ngModel]="ovrTitle()" (ngModelChange)="ovrTitle.set($event)" (blur)="onOvrTitle()" placeholder="Use tenant default" maxlength="120" />
+              <div class="fallback-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Currently: <span class="value">{{ defaultTitle() }}</span></div>
             </div>
+
             <div class="field">
-              <label class="field__label">Signatory title</label>
-              <input class="input" [ngModel]="signatoryTitle()" (ngModelChange)="signatoryTitle.set($event)" (blur)="onSignatory()" />
+              <label class="field__label">Override subtitle <span class="field__opt">Optional</span></label>
+              <input class="input" [ngModel]="ovrSubtitle()" (ngModelChange)="ovrSubtitle.set($event)" (blur)="onOvrSubtitle()" placeholder="Use tenant default" maxlength="200" />
+              <div class="fallback-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Currently: <span class="value">{{ defaultSubtitle() }}</span></div>
+            </div>
+
+            <div class="field">
+              <label class="field__label">Override signatory <span class="field__opt">Optional</span></label>
+              <p-select styleClass="eh-select-full" [options]="signatoryFormOptions()" [ngModel]="ovrSignatoryId()"
+                (onChange)="onOvrSignatory($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
+              <div class="fallback-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Currently: <span class="value">{{ defaultSignatoryLabel() }}</span></div>
+              @if (!hasDefaultSignatory()) {
+                <div class="field-warn">Configure a tenant default signatory before this course can issue certificates.</div>
+              }
             </div>
           </div>
         }
-      </div>
+      }
     </section>
 
     <!-- Learning objectives (deferred persistence) -->

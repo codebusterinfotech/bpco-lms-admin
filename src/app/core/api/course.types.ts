@@ -52,6 +52,10 @@ export interface CourseDetail extends CourseListItem {
   completion_quiz_id: string | null;
   certificate_trigger: string;
   certificate_quiz_id: string | null;
+  issues_certificate?: boolean;
+  certificate_template_override_title?: string | null;
+  certificate_template_override_subtitle?: string | null;
+  certificate_signatory_override_id?: string | null;
   collaborators: AuthorRef[];
 }
 
@@ -339,6 +343,10 @@ export type UpdateCoursePayload = Partial<{
   signatory_name_override: string | null;
   signatory_title_override: string | null;
   signatory_image_url_override: string | null;
+  issues_certificate: boolean;
+  certificate_template_override_title: string | null;
+  certificate_template_override_subtitle: string | null;
+  certificate_signatory_override_id: string | null;
 }>;
 
 export interface CreateCategoryPayload {

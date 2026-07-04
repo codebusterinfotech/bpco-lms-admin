@@ -92,7 +92,10 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
       },
       {
         label: 'Settings',
-        items: [{ label: 'Workspace settings', key: 'settings', route: '/settings' }],
+        items: [
+          { label: 'Workspace settings', key: 'settings', route: '/settings' },
+          { label: 'Certificates', key: 'certificates', route: '/settings/certificates' },
+        ],
       },
     ];
     if (this.isAdmin()) return full;

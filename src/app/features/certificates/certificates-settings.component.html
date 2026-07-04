@@ -1,0 +1,146 @@
+<!-- M6 mockup 01 — Tenant Settings → Certificates. -->
+<div class="page-head">
+  <nav class="crumbs"><span>Tenant Settings</span><span class="sep">/</span><span class="current">Certificates</span></nav>
+  <h1>Certificates</h1>
+  <p>Configure how certificates look, who signs them, and which courses issue them. Template changes apply to new certificates and regenerate cached ones on next download.</p>
+</div>
+
+@if (loading()) {
+  <div class="state">Loading…</div>
+} @else {
+  @if (!hasDefault()) {
+    <div class="banner banner--warn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      Configure a default signatory to start issuing certificates. No certificate can be issued until one is set.
+    </div>
+  }
+
+  <div class="two-col">
+    <!-- FORM -->
+    <div class="card">
+      <div class="card-body">
+        <h2>Template</h2>
+        <div class="card-sub">Every certificate this tenant issues uses this template. Courses can override the title, subtitle, and signatory.</div>
+
+        <div class="field">
+          <div class="label-row"><label>Certificate title</label><span class="counter">{{ title.length }} / 120</span></div>
+          <input type="text" [(ngModel)]="title" maxlength="120">
+          <div class="helper">The main heading printed on the certificate.</div>
+        </div>
+        <div class="field">
+          <div class="label-row"><label>Subtitle</label><span class="counter">Optional · {{ subtitle.length }} / 200</span></div>
+          <input type="text" [(ngModel)]="subtitle" maxlength="200">
+          <div class="helper">Small text above the learner name.</div>
+        </div>
+        <div class="field">
+          <div class="label-row"><label>Secondary line</label><span class="counter">Optional · {{ secondary.length }} / 200</span></div>
+          <input type="text" [(ngModel)]="secondary" maxlength="200" placeholder="e.g. Awarded on completion of the course">
+          <div class="helper">Extra line under the subtitle.</div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>Brand colour</label>
+            <div class="color-picker">
+              <input type="color" class="swatch" [(ngModel)]="color">
+              <input type="text" class="hex" [(ngModel)]="color" maxlength="7">
+            </div>
+            @if (!colorValid()) { <div class="helper helper--err">Must be a #RRGGBB hex.</div> }
+            @else { <div class="helper">Used for the border, title, and dividers.</div> }
+          </div>
+          <div class="field">
+            <label>Tenant logo</label>
+            <div class="logo-preview">
+              <div class="logo-mini">{{ (template()?.logo_url) ? '' : 'A' }}</div>
+              <div class="logo-meta"><div class="name">{{ template()?.logo_url ? 'Custom logo' : 'No logo set' }}</div><div class="size">Rendered top-left on the certificate</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <h2>Default signatory</h2>
+        <div class="card-sub">Signs every certificate unless a course sets an override.</div>
+        <div class="field">
+          <label>Signatory</label>
+          <select [(ngModel)]="defaultSigId">
+            <option value="">— None —</option>
+            @for (s of activeSignatories(); track s.id) { <option [value]="s.id">{{ s.full_name }}, {{ s.designation }}</option> }
+          </select>
+          <div class="helper">Only active signatories appear here. Manage the full list below.</div>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        @if (isDirty()) { <div class="dirty-hint"><span class="dot"></span> Unsaved changes</div> }
+        <button class="btn btn-secondary" [disabled]="!isDirty()" (click)="cancel()">Cancel</button>
+        <button class="btn btn-primary" [disabled]="!canSave()" (click)="save()">{{ saving() ? 'Saving…' : 'Save template' }}</button>
+      </div>
+    </div>
+
+    <!-- PREVIEW -->
+    <div class="preview-column">
+      <div class="preview-panel">
+        <h3>Live preview <span class="version-pill">v{{ template()?.version }}</span></h3>
+        <div class="preview-frame">
+          <img class="cert-img" [src]="previewSrc()" alt="Certificate preview" />
+        </div>
+        <div class="preview-caption">Preview uses sample data and the last saved template. Save to refresh.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIGNATORIES -->
+  <section class="sig-section">
+    <div class="section-head">
+      <div><h2>Signatories</h2><p>People who can sign certificates. The default is used unless a course sets an override.</p></div>
+      <div class="section-actions">
+        <label class="toggle-archived"><input type="checkbox" [ngModel]="showArchived()" (ngModelChange)="toggleShowArchived()"> Show archived</label>
+        <button class="btn btn-primary" (click)="openAdd()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg> Add signatory</button>
+      </div>
+    </div>
+
+    @if (signatories().length === 0) {
+      <div class="state">No signatories yet. Add one to start issuing certificates.</div>
+    } @else {
+      <div class="sig-list">
+        @for (s of signatories(); track s.id) {
+          <div class="sig-card" [class.sig-card--archived]="s.archived_at">
+            <div class="sig-avatar" [class]="avatarVariant(s.id)">{{ initials(s.full_name) }}</div>
+            <div class="sig-info">
+              <div class="sig-name-row">
+                <div class="sig-name">{{ s.full_name }}</div>
+                @if (s.is_default) { <span class="badge-default">Default</span> }
+                @if (s.archived_at) { <span class="badge-archived">Archived</span> }
+              </div>
+              <div class="sig-designation">{{ s.designation }}</div>
+              <div class="sig-meta">
+                <span>{{ s.referenced_by_courses_count === 0 ? 'Not used on any course' : 'Used on ' + s.referenced_by_courses_count + ' course' + (s.referenced_by_courses_count === 1 ? '' : 's') }}</span>
+                <span>Signed {{ s.issued_certificates_count }} certificate{{ s.issued_certificates_count === 1 ? '' : 's' }}</span>
+              </div>
+            </div>
+            <div class="sig-sign">
+              @if (s.has_signature) { <img [src]="s.signature_url" alt="signature" class="sign-img" /> }
+              @else { <span class="no-sign">No signature</span> }
+            </div>
+            <div class="menu-wrap">
+              <button class="overflow-btn" (click)="toggleMenu(s.id)"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>
+              @if (menuFor() === s.id) {
+                <div class="row-menu">
+                  <button (click)="openEdit(s)">Edit</button>
+                  @if (!s.is_default && !s.archived_at) { <button (click)="makeDefault(s)">Make default</button> }
+                  @if (!s.archived_at) { <button class="danger" (click)="archive(s)">Archive</button> }
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </section>
+}
+
+@if (modalOpen()) {
+  <app-signatory-modal [signatory]="editing()" [currentDefaultName]="template()?.default_signatory?.full_name ?? null" (saved)="onModalSaved()" (closed)="modalOpen.set(false)" />
+}
+@if (menuFor()) { <div class="menu-backdrop" (click)="menuFor.set(null)"></div> }

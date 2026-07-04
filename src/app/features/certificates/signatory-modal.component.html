@@ -1,0 +1,63 @@
+<!-- M6 mockup 02 — add / edit signatory modal. -->
+<div class="backdrop" (click)="close()"></div>
+<div class="modal">
+  <div class="modal__head">
+    <div>
+      <div class="modal__title">{{ editing ? 'Edit signatory' : 'Add signatory' }}</div>
+      <div class="modal__sub">Signatories can be selected as the default or as a per-course override.</div>
+    </div>
+    <button class="modal__close" (click)="close()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+  </div>
+
+  <div class="modal__body">
+    <div class="field">
+      <div class="label-row"><label>Full name</label><span class="counter">{{ fullName.length }} / 120</span></div>
+      <input type="text" [(ngModel)]="fullName" maxlength="120" placeholder="e.g. Ananya Rao">
+      <div class="helper">Printed on the certificate exactly as entered.</div>
+    </div>
+    <div class="field">
+      <div class="label-row"><label>Designation</label><span class="counter">{{ designation.length }} / 120</span></div>
+      <input type="text" [(ngModel)]="designation" maxlength="120" placeholder="e.g. Chief Learning Officer">
+      <div class="helper">Shown below the name on the certificate signature line.</div>
+    </div>
+
+    <label class="checkbox-row">
+      <input type="checkbox" [(ngModel)]="isDefault" [disabled]="!!editing?.is_default">
+      <div class="cb-body">
+        <div class="cb-label">Set as default signatory</div>
+        <div class="cb-helper">
+          @if (editing?.is_default) { This signatory is already the default. }
+          @else { This signatory will sign every certificate unless a course sets an override.@if (currentDefaultName) {  The current default (<strong>{{ currentDefaultName }}</strong>) will be demoted.} }
+        </div>
+      </div>
+    </label>
+
+    <div class="signature-upload">
+      <div class="su-label">Signature image <span class="su-optional">Optional</span></div>
+
+      @if (filePreview() || existingSignatureUrl()) {
+        <div class="su-preview">
+          <img [src]="filePreview() ?? existingSignatureUrl()" alt="signature" />
+          <div class="su-preview-actions">
+            <label class="su-mini-btn"><input type="file" accept="image/png" (change)="onFileInput($event)" hidden> Replace</label>
+            @if (filePreview()) { <button class="su-mini-btn" (click)="removeFile()">Remove</button> }
+          </div>
+        </div>
+      } @else {
+        <label class="upload-zone" [class.upload-zone--drag]="dragOver()" [class.upload-zone--err]="uploadError()"
+               (drop)="onDrop($event)" (dragover)="onDragOver($event)" (dragleave)="onDragLeave()">
+          <div class="uz-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg></div>
+          <div class="uz-primary">Drop a signature PNG here or <strong>click to browse</strong></div>
+          <div class="uz-secondary">PNG only. Max 800 by 400 pixels. Max 500 KB.</div>
+          <input type="file" accept="image/png" (change)="onFileInput($event)" hidden>
+        </label>
+      }
+      @if (uploadError()) { <div class="su-error">{{ uploadError() }}</div> }
+    </div>
+  </div>
+
+  <div class="modal__footer">
+    <button class="btn btn-secondary" (click)="close()">Cancel</button>
+    <button class="btn btn-primary" [disabled]="!valid() || saving()" (click)="submit()">{{ saving() ? 'Saving…' : (editing ? 'Save changes' : 'Add signatory') }}</button>
+  </div>
+</div>

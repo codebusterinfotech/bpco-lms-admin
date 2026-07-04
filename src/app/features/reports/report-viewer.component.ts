@@ -10,6 +10,7 @@ const TITLES: Record<ReportType, string> = {
   'department-summary': 'Department Summary',
   'overdue-at-risk': 'Overdue and At-Risk',
   'quiz-performance': 'Quiz Performance',
+  'certificate-issuance': 'Certificate Issuance',
 };
 
 /**

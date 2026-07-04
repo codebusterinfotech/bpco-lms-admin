@@ -29,6 +29,7 @@ export class ReportsHubComponent implements OnInit {
     { type: 'department-summary', title: 'Department Summary', desc: 'Aggregate metrics per department: total learners, completion %, overdue %, avg completion time.', icon: 'dp', count: null, countLabel: 'departments' },
     { type: 'overdue-at-risk', title: 'Overdue and At-Risk', desc: 'Enrolments past due, due within 7 days, or at risk of missing the deadline. Sorted by urgency.', icon: 'oa', count: null, countLabel: 'flagged' },
     { type: 'quiz-performance', title: 'Quiz Performance', desc: 'Best score per learner-quiz or all attempts. Toggle aggregate vs per-attempt on the report page.', icon: 'qp', count: null, countLabel: 'attempts' },
+    { type: 'certificate-issuance', title: 'Certificate Issuance', desc: 'Every certificate issued by your tenant, with status, expiry, and re-issue history.', icon: 'ci', count: null, countLabel: 'certificates' },
   ]);
 
   async ngOnInit(): Promise<void> {
@@ -54,7 +55,8 @@ export class ReportsHubComponent implements OnInit {
     for (const t of this.tiles()) {
       try {
         const res = await this.api.report(t.type, { page_size: 1, ...(t.type === 'quiz-performance' ? { view: 'attempts' } : {}) });
-        this.tiles.update((ts) => ts.map((x) => (x.type === t.type ? { ...x, count: res.pagination.total } : x)));
+        const total = res.pagination?.total ?? (res as unknown as { total?: number }).total ?? null;
+        this.tiles.update((ts) => ts.map((x) => (x.type === t.type ? { ...x, count: total } : x)));
       } catch { /* leave count null */ }
     }
   }

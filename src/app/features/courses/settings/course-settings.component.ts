@@ -6,6 +6,7 @@ import { SelectAutoFilterDirective } from '../../../shared/select-auto-filter.di
 import { CoursesApiService } from '../../../core/api/courses.api.service';
 import { CategoriesApiService } from '../../../core/api/categories.api.service';
 import { UsersApiService } from '../../../core/api/users.api.service';
+import { CertificatesApiService, CertTemplate } from '../../../core/api/certificates.api.service';
 import { CourseDetail, UpdateCoursePayload } from '../../../core/api/course.types';
 import { apiError } from '../../../core/api/api-error';
 
@@ -26,6 +27,7 @@ export class CourseSettingsComponent implements OnInit {
   private api = inject(CoursesApiService);
   private categoriesApi = inject(CategoriesApiService);
   private usersApi = inject(UsersApiService);
+  private certApi = inject(CertificatesApiService);
 
   readonly dripModes: { value: string; label: string; sub: string }[] = [
     { value: 'free', label: 'Free', sub: 'All lessons unlocked immediately on enrolment.' },
@@ -77,6 +79,15 @@ export class CourseSettingsComponent implements OnInit {
   readonly signatoryName = signal('');
   readonly signatoryTitle = signal('');
 
+  // M6 certificate config
+  readonly issuesCert = signal(true);
+  readonly advancedOpen = signal(false);
+  readonly ovrTitle = signal('');
+  readonly ovrSubtitle = signal('');
+  readonly ovrSignatoryId = signal('');
+  readonly certTemplate = signal<CertTemplate | null>(null);
+  readonly sigOptions = signal<Opt[]>([]);
+
   reassignTo: string | null = null;
   readonly savingOwner = signal(false);
   readonly savedAt = signal<number | null>(null);
@@ -101,6 +112,19 @@ export class CourseSettingsComponent implements OnInit {
     this.validityDays.set(c.validity_period_days);
     this.reEnrol.set(c.re_enrolment_policy);
     this.certTrigger.set(c.certificate_trigger);
+    this.issuesCert.set(c.issues_certificate ?? true);
+    this.ovrTitle.set(c.certificate_template_override_title ?? '');
+    this.ovrSubtitle.set(c.certificate_template_override_subtitle ?? '');
+    this.ovrSignatoryId.set(c.certificate_signatory_override_id ?? '');
+    this.advancedOpen.set(!!(c.certificate_template_override_title || c.certificate_template_override_subtitle || c.certificate_signatory_override_id));
+    try {
+      const tpl = await this.certApi.getTemplate();
+      this.certTemplate.set(tpl);
+    } catch { /* non-fatal */ }
+    try {
+      const sigs = await this.certApi.listSignatories(false);
+      this.sigOptions.set(sigs.signatories.map((s) => ({ label: `${s.full_name}, ${s.designation}`, value: s.id })));
+    } catch { /* non-fatal */ }
     try {
       const cats = await this.categoriesApi.list();
       this.categoryOptions.set(cats.items.map((x) => ({ label: x.name, value: x.id })));
@@ -133,6 +157,26 @@ export class CourseSettingsComponent implements OnInit {
   onValidity(): void { void this.savePatch({ validity_period_days: this.numOrNull(this.validityDays()) }); }
   onReEnrol(v: string): void { this.reEnrol.set(v); void this.savePatch({ re_enrolment_policy: v }); }
   onCert(v: string): void { this.certTrigger.set(v); void this.savePatch({ certificate_trigger: v }); }
+
+  // ---- M6 certificate config ----
+  toggleIssues(): void {
+    this.issuesCert.update((v) => !v);
+    if (!this.issuesCert()) this.advancedOpen.set(false);
+    void this.savePatch({ issues_certificate: this.issuesCert() });
+  }
+  toggleAdvanced(): void { this.advancedOpen.update((v) => !v); }
+  onOvrTitle(): void { void this.savePatch({ certificate_template_override_title: this.ovrTitle().trim() || null }); }
+  onOvrSubtitle(): void { void this.savePatch({ certificate_template_override_subtitle: this.ovrSubtitle().trim() || null }); }
+  onOvrSignatory(v: string): void { this.ovrSignatoryId.set(v); void this.savePatch({ certificate_signatory_override_id: v || null }); }
+
+  defaultTitle(): string { return this.certTemplate()?.title ?? 'Certificate of Completion'; }
+  defaultSubtitle(): string { return this.certTemplate()?.subtitle ?? '—'; }
+  defaultSignatoryLabel(): string {
+    const d = this.certTemplate()?.default_signatory;
+    return d ? `${d.full_name}, ${d.designation}` : 'No default signatory set';
+  }
+  hasDefaultSignatory(): boolean { return !!this.certTemplate()?.default_signatory; }
+  signatoryFormOptions(): Opt[] { return [{ label: 'Use tenant default', value: '' }, ...this.sigOptions()]; }
 
   setDrip(value: string): void {
     this.dripMode.set(value);

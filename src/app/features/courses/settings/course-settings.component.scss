@@ -99,3 +99,16 @@
 .btn { display: inline-flex; align-items: center; gap: 0.4375rem; padding: 0.4375rem 0.875rem; border-radius: 7px; font-size: 0.8125rem; font-weight: 600; border: 1px solid transparent; cursor: pointer; white-space: nowrap; }
 .btn-secondary { background: var(--color-surface); color: var(--color-primary); border-color: var(--color-border-strong); &:hover:not(:disabled) { background: var(--color-bg); } &:disabled { color: var(--color-text-light); cursor: not-allowed; } }
 .btn-danger { background: var(--color-surface); color: var(--color-danger); border-color: #fca5a5; &:hover { background: #fef2f2; border-color: #f87171; } }
+
+/* M6 certificate section */
+.toggle-row--boxed { border: 1px solid #E2E8F0; border-radius: 10px; padding: 0.875rem 1rem; }
+.advanced-toggle { display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 1rem; background: transparent; border: none; color: #4F46E5; font-size: 0.8125rem; font-weight: 600; cursor: pointer; padding: 0.25rem 0; }
+.advanced-toggle svg { width: 16px; height: 16px; transition: transform 0.15s; }
+.advanced-toggle--open svg { transform: rotate(180deg); }
+.advanced-panel { margin-top: 0.75rem; padding: 1rem; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; }
+.panel-intro { font-size: 0.75rem; color: #64748B; line-height: 1.5; margin-bottom: 1rem; }
+.field__opt { font-size: 0.75rem; color: #94A3B8; font-weight: 400; margin-left: 0.375rem; }
+.fallback-hint { display: flex; align-items: center; gap: 0.375rem; margin-top: 0.375rem; font-size: 0.75rem; color: #94A3B8; }
+.fallback-hint svg { width: 12px; height: 12px; }
+.fallback-hint .value { color: #475569; font-weight: 500; }
+.field-warn { margin-top: 0.5rem; font-size: 0.75rem; color: #B45309; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 6px; padding: 0.4375rem 0.625rem; }

@@ -35,7 +35,7 @@ export interface ExportRow {
   error_message?: string | null;
 }
 
-export type ReportType = 'learner-progress' | 'department-summary' | 'overdue-at-risk' | 'quiz-performance';
+export type ReportType = 'learner-progress' | 'department-summary' | 'overdue-at-risk' | 'quiz-performance' | 'certificate-issuance';
 
 /** M5 §4/§5 — reports + CSV export lifecycle. */
 @Injectable({ providedIn: 'root' })

@@ -1,0 +1,97 @@
+<!-- M6 mockup 05/06 — Certificate Issuance report. -->
+<div class="page-head">
+  <div class="page-head__row">
+    <div>
+      <nav class="page-crumb"><a (click)="back()">Reports Hub</a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg><span class="page-crumb__current">Certificate Issuance</span></nav>
+      <div class="page-title">Certificate Issuance</div>
+      <div class="page-sub">Every certificate issued by your tenant, with status, expiry, and re-issue history.</div>
+    </div>
+    <div class="page-head__actions">
+      <button class="btn btn-primary" [disabled]="exporting()" (click)="exportCsv()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> {{ exporting() ? 'Queuing…' : 'Export CSV' }}</button>
+    </div>
+  </div>
+</div>
+
+<div class="b-body">
+  <div class="filter-bar">
+    <p-select styleClass="eh-select" [options]="rangeOptions" [ngModel]="range()" (onChange)="setRange($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
+    <p-select styleClass="eh-select" [options]="statusOptions" [ngModel]="status()" (onChange)="setStatus($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
+    <div class="search-input">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input placeholder="Search by learner or cert ID" [ngModel]="search()" (ngModelChange)="onSearch($event)">
+    </div>
+    <button class="more-btn" [class.more-btn--on]="advancedOpen() || advancedCount() > 0" (click)="toggleAdvanced()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg> More filters @if (advancedCount() > 0) { <span class="more-badge">{{ advancedCount() }}</span> }</button>
+    <div class="filter-spacer"></div>
+    @if (hasFilters()) { <span class="filter-link" (click)="reset()">Reset filters</span> }
+  </div>
+  @if (advancedOpen()) {
+    <div class="filter-bar filter-bar--advanced">
+      <span class="adv-label">More filters</span>
+      <p-select styleClass="eh-select" [options]="courseOptions()" [ngModel]="course()" (onChange)="setCourse($event.value)" optionLabel="label" optionValue="value" [filter]="courseOptions().length > 5" appendTo="body" />
+      <p-select styleClass="eh-select" [options]="deptOptions()" [ngModel]="dept()" (onChange)="setDept($event.value)" optionLabel="label" optionValue="value" [filter]="deptOptions().length > 5" appendTo="body" />
+      <p-select styleClass="eh-select" [options]="signatoryOptions()" [ngModel]="signatory()" (onChange)="setSignatory($event.value)" optionLabel="label" optionValue="value" [filter]="signatoryOptions().length > 5" appendTo="body" />
+    </div>
+  }
+
+  <div class="result-summary"><span><strong>{{ total() | number }}</strong> certificate{{ total() === 1 ? '' : 's' }}@if (range() !== 'all') { · last {{ range() }} days }</span></div>
+
+  <div class="table-card">
+    <div class="table-scroll">
+      <table>
+        <thead><tr>
+          <th>Cert ID</th><th>Learner</th><th>Course</th><th>Issued</th><th>Expires</th><th>Status</th><th>Signatory</th><th class="col-c">Re-issued</th><th class="col-c">Verify</th><th class="col-c"></th>
+        </tr></thead>
+        <tbody>
+          @if (loading()) { <tr><td colspan="10" class="state-cell">Loading…</td></tr> }
+          @else if (rows().length === 0) { <tr><td colspan="10" class="state-cell">No certificates match these filters.</td></tr> }
+          @else {
+            @for (r of rows(); track r.id) {
+              <tr>
+                <td><span class="cert-id" (click)="openPreview(r)">{{ r.certificate_id_text }}</span></td>
+                <td><div class="learner-cell"><div class="avatar-mini" [class]="avatarVariant(r.learner.id)">{{ initials(r.learner.full_name) }}</div><div><div class="learner-name">{{ r.learner.full_name }}</div><div class="learner-email">{{ r.learner.email }}</div></div></div></td>
+                <td class="course-title">{{ r.course.title }}</td>
+                <td class="date-cell"><div class="relative">{{ relDate(r.issued_at) }}</div><div class="absolute">{{ absDate(r.issued_at) }}</div></td>
+                <td class="date-cell">@if (r.expires_at) { <div class="relative">{{ relDate(r.expires_at) }}</div><div class="absolute">{{ absDate(r.expires_at) }}</div> } @else { <span class="date-null">No expiry</span> }</td>
+                <td><span class="status-pill" [class]="statusClass(r)">{{ statusLabel(r) }}</span></td>
+                <td class="signatory-cell">{{ r.signatory_name ?? '—' }}</td>
+                <td class="col-c">@if (r.reissue_count > 0) { <span class="reissue-badge" [title]="'Re-issued ' + r.reissue_count + ' time(s)'">{{ r.reissue_count }}</span> }</td>
+                <td class="col-c"><a class="verify-link" (click)="verify(r)" title="Open verification page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a></td>
+                <td class="col-c">
+                  <div class="menu-wrap">
+                    <button class="actions-btn" (click)="toggleMenu(r.id)"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>
+                    @if (menuFor() === r.id) {
+                      <div class="row-menu">
+                        <button (click)="openPreview(r)">Preview</button>
+                        <button (click)="download(r)" [disabled]="!r.download_available">Download</button>
+                        <button (click)="verify(r)">Verify</button>
+                        @if (isAdmin) {
+                          <div class="menu-sep"></div>
+                          <button (click)="openReissue(r)" [disabled]="r.status === 'revoked'">Re-issue</button>
+                          <button class="danger" (click)="openRevoke(r)" [disabled]="r.status === 'revoked'">Revoke</button>
+                        }
+                      </div>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (!loading() && total() > 0) {
+      <div class="pagination">
+        <div class="pagination-info">Showing {{ rangeStart() }} to {{ rangeEnd() }} of {{ total() | number }}</div>
+        <div class="pagination-controls">
+          <button class="page-btn" [disabled]="page() <= 1" (click)="goTo(page() - 1)">‹</button>
+          <span class="page-btn page-btn--active">{{ page() }}</span>
+          <button class="page-btn" [disabled]="page() >= totalPages()" (click)="goTo(page() + 1)">›</button>
+        </div>
+      </div>
+    }
+  </div>
+</div>
+
+@if (actionModal(); as a) { <app-cert-action-modal [kind]="a.kind" [row]="a.row" (done)="onActionDone()" (closed)="actionModal.set(null)" /> }
+@if (previewRow(); as r) { <app-cert-preview-modal [row]="r" [isAdmin]="isAdmin" (closed)="previewRow.set(null)" (revoke)="openRevoke(r); previewRow.set(null)" /> }
+@if (menuFor()) { <div class="menu-backdrop" (click)="menuFor.set(null)"></div> }

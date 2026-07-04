@@ -186,6 +186,12 @@ export const routes: Routes = [
           import('./features/reports/quiz-performance-report.component').then((m) => m.QuizPerformanceReportComponent),
       },
       {
+        path: 'reports/certificate-issuance',
+        title: 'Certificate Issuance · Elevity Hub Admin',
+        loadComponent: () =>
+          import('./features/certificates/certificate-issuance-report.component').then((m) => m.CertificateIssuanceReportComponent),
+      },
+      {
         path: 'reports/:type',
         title: 'Report · Elevity Hub Admin',
         loadComponent: () =>
@@ -208,6 +214,13 @@ export const routes: Routes = [
           import(
             './features/notifications/notifications-settings.component'
           ).then((m) => m.NotificationsSettingsComponent),
+      },
+      {
+        path: 'settings/certificates',
+        title: 'Certificates · Elevity Hub Admin',
+        canActivate: [adminOnlyGuard],
+        loadComponent: () =>
+          import('./features/certificates/certificates-settings.component').then((m) => m.CertificatesSettingsComponent),
       },
       {
         path: 'settings',
