@@ -3,6 +3,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { ReportsApiService, ComplianceSnapshot, ExportRow, ReportType } from '../../core/api/reports.api.service';
+import { AuthService } from '../../core/auth/auth.service';
 
 interface ReportTile { type: ReportType; title: string; desc: string; icon: string; count: number | null; countLabel: string; }
 
@@ -16,6 +17,7 @@ interface ReportTile { type: ReportType; title: string; desc: string; icon: stri
 export class ReportsHubComponent implements OnInit {
   private api = inject(ReportsApiService);
   private router = inject(Router);
+  private auth = inject(AuthService);
 
   readonly snapshot = signal<ComplianceSnapshot | null>(null);
   readonly snapLoading = signal(true);
@@ -30,6 +32,11 @@ export class ReportsHubComponent implements OnInit {
   ]);
 
   async ngOnInit(): Promise<void> {
+    // Department Summary is tenant-admin only (M5 §4 / mockup 07). Hide the tile
+    // for managers/instructors so they don't hit a 403 they can't act on.
+    if (!this.auth.isAdminRole) {
+      this.tiles.update((ts) => ts.filter((t) => t.type !== 'department-summary'));
+    }
     await this.loadSnapshot();
     void this.loadCounts();
     void this.loadExports();
