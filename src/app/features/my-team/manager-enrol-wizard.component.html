@@ -1,0 +1,248 @@
+<!-- Manager enrol wizard (mockups 18–21). -->
+<div class="backdrop" (click)="close()"></div>
+<div class="modal">
+  <div class="modal__head">
+    <div class="modal__title-block">
+      <div class="modal__title">{{ step() === 4 ? 'Done' : (step() === 3 ? 'Review and confirm' : 'Enrol team') }}</div>
+      <div class="modal__subtitle">
+        @if (step() === 4) {
+          Enrolments have been created. Here's what happened.
+        } @else if (step() === 3) {
+          Nothing is created until you click enrol.
+        } @else if (step() === 2 && selectedCourse(); as c) {
+          Select which team members will be enrolled in
+          <span class="subtitle-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg> {{ c.title }}</span>
+        } @else {
+          Enrol one or more direct reports in a course.
+        }
+      </div>
+    </div>
+    <button class="modal__close" (click)="close()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+  </div>
+
+  <!-- Stepper -->
+  <div class="stepper">
+    @for (s of [{n:1,l:'Choose course',sub:'Pick one course'},{n:2,l:'Select reports',sub:'Pick who to enrol'},{n:3,l:'Review',sub:'Confirm details'},{n:4,l:'Done',sub:'Summary'}]; track s.n) {
+      <div class="step" [class.step--active]="step() === s.n" [class.step--done]="step() > s.n">
+        <div class="step__num">@if (step() > s.n) { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg> } @else { {{ s.n }} }</div>
+        <div><div class="step__label">{{ s.l }}</div><div class="step__label-sub">{{ s.n === 1 && selectedCourse() ? selectedCourse()!.title : s.sub }}</div></div>
+      </div>
+      @if (s.n < 4) { <div class="step__connector"></div> }
+    }
+  </div>
+
+  <div class="modal__body">
+    <!-- STEP 1: course -->
+    @if (step() === 1) {
+      <div class="step-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg> Enrolments you create here are sourced as manager assignments and can be tracked separately from department or cohort enrolments.</div>
+      <div class="filter-row">
+        <div class="search-input">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input placeholder="Search courses by title" [ngModel]="search()" (ngModelChange)="onCourseSearch($event)">
+        </div>
+        <p-select styleClass="eh-select" [options]="categoryOptions()" [ngModel]="category()" (onChange)="setCategory($event.value)" optionLabel="label" optionValue="value" [filter]="categoryOptions().length > 5" appendTo="body" />
+      </div>
+      @if (coursesLoading()) { <div class="empty-cell">Loading courses…</div> }
+      @else if (courses().length === 0) { <div class="empty-cell">No published courses available to enrol.</div> }
+      @else {
+        <div class="course-grid">
+          @for (c of courses(); track c.course_id) {
+            <div class="course-card" [class.course-card--selected]="isCoursePicked(c)" (click)="pickCourse(c)">
+              <div class="course-thumb-lg" [class]="'course-thumb-lg ' + catChipClass(c.category_name)">{{ courseAbbr(c.title) }}</div>
+              <div class="course-body">
+                @if (c.category_name) { <div class="cat-chip" [class]="catChipClass(c.category_name)">{{ c.category_name }}</div> }
+                <div class="course-title">{{ c.title }}</div>
+                <div class="course-meta">
+                  @if (c.default_duration_hours != null) { <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> {{ durationLabel(c.default_duration_hours) }}</span> }
+                  <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg> {{ c.lesson_count ?? 0 }} lessons</span>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    }
+
+    <!-- STEP 2: reports -->
+    @if (step() === 2) {
+      <div class="filter-row">
+        <div class="search-input">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input placeholder="Search by name or email" [ngModel]="reportSearch()" (ngModelChange)="onReportSearch($event)">
+        </div>
+        <label class="toggle-hide" (click)="toggleHideEnrolled()">
+          <span class="toggle-hide__track" [class.toggle-hide__track--on]="hideEnrolled()"><span class="toggle-hide__thumb"></span></span>
+          Hide already enrolled
+        </label>
+      </div>
+
+      <div class="sel-controls">
+        <div class="sel-controls__left"><span class="sel-count">{{ selectedCount() }} selected</span> of {{ reports().length }} shown</div>
+        <div class="sel-controls__links"><span class="sel-controls__link" (click)="toggleAllReports()">{{ allReportsPicked() ? 'Clear' : 'Select all' }}</span></div>
+      </div>
+
+      @if (reportsLoading()) { <div class="empty-cell">Loading team…</div> }
+      @else if (reports().length === 0) { <div class="empty-cell">{{ hideEnrolled() ? 'Everyone on your team is already enrolled in this course.' : 'No direct reports to enrol.' }}</div> }
+      @else {
+        <div class="member-list">
+          @for (r of reports(); track r.user_id) {
+            <div class="member-row" [class.member-row--selected]="isReportPicked(r.user_id)" [class.member-row--disabled]="isEnrolled(r)" (click)="toggleReport(r)">
+              <span class="cb" [class.cb--checked]="isReportPicked(r.user_id)" [class.cb--disabled]="isEnrolled(r)"></span>
+              <div class="avatar-md">{{ initials(r.user_name) }}</div>
+              <div class="member-info">
+                <div class="member-name">{{ r.user_name }}</div>
+                <div class="member-meta">{{ r.designation ? r.designation + ' · ' : '' }}{{ r.email }}</div>
+              </div>
+              <div class="member-dept">{{ r.department_name ?? '' }}</div>
+              <div>
+                @if (r.enrolment_status === 'completed') { <span class="enr-chip enr-chip--done">COMPLETED</span> }
+                @else if (r.enrolment_status === 'enrolled') { <span class="enr-chip">ENROLLED</span> }
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <div class="due-block">
+        <div class="due-block__label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Due date <span class="due-block__label-optional">optional</span>
+        </div>
+        <div class="due-input-row">
+          <span class="due-quick-chip" [class.due-quick-chip--active]="dueChipActive('none')" (click)="setDueNone()">No due date</span>
+          <span class="due-quick-chip" [class.due-quick-chip--active]="dueChipActive('7')" (click)="setDueRelative(7)">+7 days</span>
+          <span class="due-quick-chip" [class.due-quick-chip--active]="dueChipActive('14')" (click)="setDueRelative(14)">+14 days</span>
+          <span class="due-quick-chip" [class.due-quick-chip--active]="dueChipActive('30')" (click)="setDueRelative(30)">+30 days</span>
+          <input type="date" class="due-input" [class.due-input--active]="dueChipActive('custom')" [ngModel]="absoluteDate()" (ngModelChange)="setDueCustom($event)">
+        </div>
+      </div>
+    }
+
+    <!-- STEP 3: review -->
+    @if (step() === 3) {
+      <!-- Summary card -->
+      <div class="summary">
+        <div class="summary__head">
+          <div class="course-thumb-lg" [class]="'course-thumb-lg ' + catChipClass(selectedCourse()?.category_name ?? null)">{{ courseAbbr(selectedCourse()?.title ?? '') }}</div>
+          <div class="summary__info">
+            <div class="summary__course-title">{{ selectedCourse()?.title }}</div>
+            @if (selectedCourse()?.category_name) { <div class="summary__course-cat">{{ selectedCourse()?.category_name }}</div> }
+          </div>
+        </div>
+        <div class="summary__stats">
+          <div><div class="summary__stat-label">Members</div><div class="summary__stat-value"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg> {{ selectedCount() }} team member{{ selectedCount() === 1 ? '' : 's' }}</div></div>
+          <div><div class="summary__stat-label">Due date</div><div class="summary__stat-value"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> {{ dueSummary() }}</div></div>
+          <div><div class="summary__stat-label">Source</div><div class="summary__stat-value"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M6 21v-2a6 6 0 0 1 12 0v2"/></svg> Manager assignment</div></div>
+        </div>
+      </div>
+
+      <!-- Pre-flight conflict warning -->
+      @if (previewLoading()) { <div class="empty-cell">Running pre-flight check…</div> }
+      @else if (preview(); as p) {
+        @if (conflictCount() > 0) {
+          <div class="notice notice--warn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg>
+            <div><strong>{{ conflictCount() }} of {{ selectedCount() }} selected won't be newly enrolled.</strong>
+              @if (p.preview.skipped_duplicate > 0) { {{ p.preview.skipped_duplicate }} already enrolled (skipped). }
+              @if (p.preview.updated_due_date > 0) { {{ p.preview.updated_due_date }} will have the due date updated. }
+              @if (p.preview.skipped_deactivated_user > 0) { {{ p.preview.skipped_deactivated_user }} inactive (skipped). }
+              The other {{ p.preview.created }} will be enrolled as manager assignments.</div>
+          </div>
+        }
+        @if (p.warnings?.length) { @for (w of p.warnings; track w.code) { <div class="notice notice--warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg><div>{{ w.message }}</div></div> } }
+      }
+
+      <div class="section-label">Members to enrol <span class="section-label__link" (click)="editSelection()">Edit selection</span></div>
+      <div class="members-preview">
+        @for (r of selectedReportList(); track r.user_id) {
+          <div class="members-preview__row">
+            <div class="avatar-sm">{{ initials(r.user_name) }}</div>
+            <div class="member-cell"><span class="member-name">{{ r.user_name }}</span>@if (r.designation) { <span class="member-designation">· {{ r.designation }}</span> }</div>
+            <div class="member-dept">{{ r.department_name ?? '' }}</div>
+          </div>
+        }
+      </div>
+
+      <div class="section-label">Notifications</div>
+      <div class="notif-block">
+        <div class="notif-row" (click)="notifyInApp.set(!notifyInApp())">
+          <span class="cb-inline" [class.cb-inline--checked]="notifyInApp()"></span>
+          <div><div class="notif-label">Send in-app notification</div><div class="notif-desc">Each enrolled member sees a new-enrolment card on their learner dashboard.</div></div>
+        </div>
+        <div class="notif-row notif-row--disabled">
+          <span class="cb-inline" [class.cb-inline--checked]="notifyEmail()"></span>
+          <div><div class="notif-label">Send email notification</div><div class="notif-desc">Controlled by your workspace notification settings.</div></div>
+        </div>
+      </div>
+
+      @if (submitError()) { <div class="notice notice--error"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><div>{{ submitError() }}</div></div> }
+    }
+
+    <!-- STEP 4: done -->
+    @if (step() === 4) {
+      <div class="hero" role="status" aria-live="polite">
+        <div class="hero__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
+        <div class="hero__title">{{ resultTitle() }} in {{ selectedCourse()?.title }}</div>
+        <div class="hero__msg">
+          @if (dueMode() !== 'none') { Enrolments are due {{ dueSummary() }}. } Learners will see the course on their dashboard within a minute.
+          @if (skippedCount() > 0) { {{ skippedCount() }} row{{ skippedCount() === 1 ? ' was' : 's were' }} skipped as noted below. }
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat-tile"><div class="stat-tile__value" [class]="(result()?.summary?.created ?? 0) > 0 ? 'stat-tile__value--success' : 'stat-tile__value--zero'">{{ result()?.summary?.created ?? 0 }}</div><div class="stat-tile__label">Enrolled</div></div>
+        <div class="stat-tile"><div class="stat-tile__value" [class]="skippedCount() > 0 ? 'stat-tile__value--skipped' : 'stat-tile__value--zero'">{{ skippedCount() }}</div><div class="stat-tile__label">Skipped</div></div>
+        <div class="stat-tile"><div class="stat-tile__value stat-tile__value--zero">0</div><div class="stat-tile__label">Failed</div></div>
+      </div>
+
+      <div class="section-label">Per-member outcome</div>
+      <div class="outcome-list">
+        @for (o of outcomes(); track o.user_id) {
+          <div class="outcome-row">
+            <div class="outcome-icon" [class]="'outcome-icon--' + outcomeIcon(o)">
+              @if (outcomeIcon(o) === 'success') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> }
+              @else { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg> }
+            </div>
+            <div class="avatar-sm">{{ initials(o.user_name ?? '?') }}</div>
+            <div class="outcome-body">
+              <div class="outcome-name">{{ o.user_name ?? 'Member' }}</div>
+              <div class="outcome-reason" [class.outcome-reason--warn]="outcomeIcon(o) === 'skipped'">{{ outcomeReason(o) }}</div>
+            </div>
+            <div class="outcome-meta">{{ outcomeMeta(o) }}</div>
+          </div>
+        }
+      </div>
+
+      <div class="next-actions">
+        <div class="next-action" (click)="enrolAnother()">
+          <div class="next-action__icon next-action__icon--enrol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+          <div class="next-action__body"><div class="next-action__title">Enrol another course</div><div class="next-action__desc">Restart the wizard for a different course</div></div>
+        </div>
+        <div class="next-action" (click)="trackProgress()">
+          <div class="next-action__icon next-action__icon--track"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg></div>
+          <div class="next-action__body"><div class="next-action__title">Track team progress</div><div class="next-action__desc">Open the Learner Progress report filtered to this course</div></div>
+        </div>
+      </div>
+    }
+  </div>
+
+  <div class="modal__footer">
+    <div class="modal__footer-left">{{ step() === 4 ? 'Step 4 of 4 · Complete' : 'Step ' + step() + ' of 4' }}</div>
+    <div class="modal__footer-right">
+      @if (step() === 4) {
+        <button class="btn btn-primary" (click)="close()">Done</button>
+      } @else {
+        @if (step() > 1) { <button class="btn btn-secondary" (click)="back()">Back</button> }
+        <button class="btn btn-secondary" (click)="close()">Cancel</button>
+        <button class="btn btn-primary" [class.btn-primary--disabled]="!nextEnabled()" [disabled]="!nextEnabled()" (click)="next()">
+          @switch (step()) {
+            @case (1) { Next: Select reports }
+            @case (2) { Next: Review {{ selectedCount() }} {{ selectedCount() === 1 ? 'member' : 'members' }} }
+            @case (3) { {{ submitting() ? 'Enrolling…' : 'Enrol ' + enrolCount() + (enrolCount() === 1 ? ' member' : ' members') }} }
+          }
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      }
+    </div>
+  </div>
+</div>

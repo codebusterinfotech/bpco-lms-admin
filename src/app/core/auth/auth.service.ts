@@ -17,6 +17,8 @@ export interface AuthError {
 }
 
 const ADMIN_ROLES = ['tenant_admin', 'super_admin'];
+/** Roles allowed into the admin SPA. Managers get a scoped surface (My Team + Reports). */
+const APP_ROLES = ['tenant_admin', 'super_admin', 'manager', 'instructor'];
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -48,8 +50,8 @@ export class AuthService {
       ),
     );
 
-    const isAdmin = res.user.roles.some((r) => ADMIN_ROLES.includes(r));
-    if (!isAdmin) {
+    const canAccess = res.user.roles.some((r) => APP_ROLES.includes(r));
+    if (!canAccess) {
       await this.logout();
       throw {
         code: 'NOT_ADMIN',
@@ -146,6 +148,17 @@ export class AuthService {
   get isAdminRole(): boolean {
     const roles = this._currentUser()?.roles ?? [];
     return roles.some((r) => ADMIN_ROLES.includes(r));
+  }
+
+  /** Manager (but not admin) — gets the scoped My Team surface. */
+  get isManagerRole(): boolean {
+    return (this._currentUser()?.roles ?? []).includes('manager');
+  }
+
+  /** Any role allowed into the admin SPA (admin, manager, instructor). */
+  get canAccessApp(): boolean {
+    const roles = this._currentUser()?.roles ?? [];
+    return roles.some((r) => APP_ROLES.includes(r));
   }
 
   private fromMe(me: MeResponse): AdminCurrentUser {

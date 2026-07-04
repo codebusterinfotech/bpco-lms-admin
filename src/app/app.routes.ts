@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { AuthLayoutComponent } from './layout/auth-layout/auth-layout.component';
 import { AdminLayoutComponent } from './layout/admin-layout/admin-layout.component';
-import { adminRoleGuard } from './core/auth/role.guard';
+import { adminRoleGuard, adminOnlyGuard } from './core/auth/role.guard';
 
 export const routes: Routes = [
   // Protected admin surfaces — wrapped in AdminLayout, guarded by role.
@@ -15,6 +15,7 @@ export const routes: Routes = [
       {
         path: '',
         title: 'Dashboard · Elevity Hub Admin',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./features/dashboard/dashboard.component').then(
             (m) => m.DashboardComponent,
@@ -23,6 +24,7 @@ export const routes: Routes = [
       {
         path: 'users',
         title: 'Users · Elevity Hub Admin',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./features/users/users.component').then(
             (m) => m.UsersComponent,
@@ -31,6 +33,7 @@ export const routes: Routes = [
       {
         path: 'users/invite',
         title: 'Invite user · Elevity Hub Admin',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./features/users/user-invite.component').then(
             (m) => m.UserInviteComponent,
@@ -39,14 +42,24 @@ export const routes: Routes = [
       {
         path: 'users/:id/edit',
         title: 'Edit user · Elevity Hub Admin',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./features/users/user-edit.component').then(
             (m) => m.UserEditComponent,
           ),
       },
       {
+        path: 'users/:id',
+        title: 'User detail · Elevity Hub Admin',
+        loadComponent: () =>
+          import('./features/users/user-detail.component').then(
+            (m) => m.UserDetailComponent,
+          ),
+      },
+      {
         path: 'departments',
         title: 'Departments · Elevity Hub Admin',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./features/departments/departments.component').then(
             (m) => m.DepartmentsComponent,
@@ -55,6 +68,7 @@ export const routes: Routes = [
       {
         path: 'cohorts',
         title: 'Cohorts · Elevity Hub Admin',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./features/cohorts/cohorts.component').then(
             (m) => m.CohortsComponent,
@@ -63,6 +77,7 @@ export const routes: Routes = [
       {
         path: 'cohorts/new',
         title: 'New cohort · Elevity Hub Admin',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./features/cohorts/cohort-form.component').then(
             (m) => m.CohortFormComponent,
@@ -71,6 +86,7 @@ export const routes: Routes = [
       {
         path: 'cohorts/:id/edit',
         title: 'Edit cohort · Elevity Hub Admin',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./features/cohorts/cohort-form.component').then(
             (m) => m.CohortFormComponent,
@@ -79,6 +95,7 @@ export const routes: Routes = [
       {
         path: 'cohorts/:id/members',
         title: 'Cohort members · Elevity Hub Admin',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./features/cohorts/cohort-members.component').then(
             (m) => m.CohortMembersComponent,
@@ -87,6 +104,7 @@ export const routes: Routes = [
       {
         path: 'courses',
         title: 'Courses · Elevity Hub Admin',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./features/courses/list/courses.component').then(
             (m) => m.CoursesComponent,
@@ -95,6 +113,7 @@ export const routes: Routes = [
       {
         path: 'course-categories',
         title: 'Course categories · Elevity Hub Admin',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./features/courses/categories/categories.component').then(
             (m) => m.CategoriesComponent,
@@ -103,6 +122,7 @@ export const routes: Routes = [
       {
         path: 'courses/:id',
         title: 'Course builder · Elevity Hub Admin',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./features/courses/builder/course-builder.component').then(
             (m) => m.CourseBuilderComponent,
@@ -111,14 +131,70 @@ export const routes: Routes = [
       {
         path: 'courses/:id/enrolments/:enrolmentId',
         title: 'Enrolment detail · Elevity Hub Admin',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./features/courses/enrolments/learner-enrolment-detail.component').then(
             (m) => m.LearnerEnrolmentDetailComponent,
           ),
       },
       {
+        path: 'my-team',
+        title: 'My Team · Elevity Hub Admin',
+        loadComponent: () =>
+          import('./features/my-team/manager-dashboard.component').then((m) => m.ManagerDashboardComponent),
+      },
+      {
+        path: 'my-team/roster',
+        title: 'Team Roster · Elevity Hub Admin',
+        loadComponent: () =>
+          import('./features/my-team/team-roster.component').then((m) => m.TeamRosterComponent),
+      },
+      {
+        path: 'enrol/team',
+        title: 'Enrol Team · Elevity Hub Admin',
+        loadComponent: () =>
+          import('./features/my-team/manager-enrol-wizard.component').then((m) => m.ManagerEnrolWizardComponent),
+      },
+      {
+        path: 'reports',
+        title: 'Reports Hub · Elevity Hub Admin',
+        loadComponent: () =>
+          import('./features/reports/reports-hub.component').then((m) => m.ReportsHubComponent),
+      },
+      {
+        path: 'reports/learner-progress',
+        title: 'Learner Progress · Elevity Hub Admin',
+        loadComponent: () =>
+          import('./features/reports/learner-progress-report.component').then((m) => m.LearnerProgressReportComponent),
+      },
+      {
+        path: 'reports/department-summary',
+        title: 'Department Summary · Elevity Hub Admin',
+        loadComponent: () =>
+          import('./features/reports/department-summary-report.component').then((m) => m.DepartmentSummaryReportComponent),
+      },
+      {
+        path: 'reports/overdue-at-risk',
+        title: 'Overdue and At-Risk · Elevity Hub Admin',
+        loadComponent: () =>
+          import('./features/reports/overdue-at-risk-report.component').then((m) => m.OverdueAtRiskReportComponent),
+      },
+      {
+        path: 'reports/quiz-performance',
+        title: 'Quiz Performance · Elevity Hub Admin',
+        loadComponent: () =>
+          import('./features/reports/quiz-performance-report.component').then((m) => m.QuizPerformanceReportComponent),
+      },
+      {
+        path: 'reports/:type',
+        title: 'Report · Elevity Hub Admin',
+        loadComponent: () =>
+          import('./features/reports/report-viewer.component').then((m) => m.ReportViewerComponent),
+      },
+      {
         path: 'enrolments',
         title: 'Enrolments · Elevity Hub Admin',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./features/enrolments/enrolments.component').then(
             (m) => m.EnrolmentsComponent,
@@ -127,6 +203,7 @@ export const routes: Routes = [
       {
         path: 'notifications-settings',
         title: 'Notification settings · Elevity Hub Admin',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import(
             './features/notifications/notifications-settings.component'
@@ -135,6 +212,7 @@ export const routes: Routes = [
       {
         path: 'settings',
         title: 'Workspace settings · Elevity Hub Admin',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./features/settings/settings.component').then(
             (m) => m.SettingsComponent,
@@ -143,6 +221,7 @@ export const routes: Routes = [
       {
         path: 'audit',
         title: 'Audit log · Elevity Hub Admin',
+        canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./features/audit/audit.component').then(
             (m) => m.AuditComponent,

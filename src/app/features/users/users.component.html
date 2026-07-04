@@ -67,15 +67,67 @@
     Show deactivated
   </button>
 
+  <div class="filter-spacer"></div>
+
+  <button class="adv-toggle" type="button" [class.adv-toggle--on]="advancedOpen()" (click)="openAdvanced()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+    {{ advancedOpen() ? 'Hide advanced' : 'Show advanced' }}
+    @if (advancedCount() > 0) { <span class="adv-toggle__count">{{ advancedCount() }}</span> }
+  </button>
+
+  <button class="cols-chip" type="button" [class.cols-chip--on]="showColumns()" (click)="toggleColumns()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4"/><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+    Columns @if (showColumns()) { <span class="cols-chip__count">4</span> }
+  </button>
+
   <div class="filter-divider"></div>
   <button class="filter-clear" type="button" (click)="clearFilters()">Clear</button>
 </div>
+
+@if (advancedOpen()) {
+  <div class="filter-bar filter-bar--advanced">
+    <span class="adv-label">Advanced</span>
+    <p-select styleClass="eh-select" [options]="enrolmentStatusOptions" [ngModel]="enrolmentStatus()" (onChange)="setEnrolmentStatus($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
+    <p-select styleClass="eh-select" [options]="courseOptions()" [ngModel]="courseFilter()" (onChange)="setCourse($event.value)" optionLabel="label" optionValue="value" [filter]="courseOptions().length > 5" filterPlaceholder="Search courses…" appendTo="body" />
+    <p-select styleClass="eh-select" [options]="managerOptions()" [ngModel]="managerFilter()" (onChange)="setManager($event.value)" optionLabel="label" optionValue="value" [filter]="managerOptions().length > 5" filterPlaceholder="Search managers…" appendTo="body" />
+  </div>
+}
+
+<!-- Selection strip -->
+@if (selected().size > 0) {
+  <div class="selection-strip">
+    <span class="selection-strip__count">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+      {{ selected().size }} selected
+    </span>
+    <span class="selection-strip__hint">on this page</span>
+    <div class="filter-spacer"></div>
+    <div class="sel-actions-anchor">
+      <button class="actions-dropdown-btn" type="button" (click)="actionsOpen.set(!actionsOpen())">
+        Actions
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      @if (actionsOpen()) {
+        <div class="actions-menu">
+          <div class="actions-menu__item" (click)="bulkEnrol()">Enrol in course</div>
+          <div class="actions-menu__item" (click)="bulkTransferDept()">Transfer department</div>
+          <div class="actions-menu__item" (click)="bulkChangeManager()">Change manager</div>
+          <div class="actions-menu__item" (click)="bulkActivate()">Activate</div>
+          <div class="actions-menu__sep"></div>
+          <div class="actions-menu__item actions-menu__item--danger" (click)="bulkDeactivate()">Deactivate</div>
+        </div>
+      }
+    </div>
+    <span class="selection-strip__clear" (click)="clearSelection()">Clear</span>
+  </div>
+}
 
 <!-- Table -->
 <div class="table-wrapper">
   <table>
     <thead>
       <tr>
+        <th class="col-check"><span class="ck" [class.ck--checked]="allVisibleSelected()" [class.ck--partial]="partialSelected()" (click)="toggleAll()"></span></th>
         <th class="sortable" [class.sorted]="sortKey() === 'name'" (click)="toggleSort('name')">
           Name <span class="sort-indicator">{{ sortKey() === 'name' ? (sortDir() === 'asc' ? '▲' : '▾') : '▲' }}</span>
         </th>
@@ -83,15 +135,22 @@
         <th>Roles</th>
         <th>Department</th>
         <th class="sortable" [class.sorted]="sortKey() === 'lastLogin'" (click)="toggleSort('lastLogin')">Last login</th>
+        @if (showColumns()) {
+          <th class="col-num col-m5">Active</th>
+          <th class="col-num col-m5">Completed</th>
+          <th class="col-num col-m5">Overdue</th>
+          <th class="col-m5">Last activity</th>
+        }
         <th class="row-actions"></th>
       </tr>
     </thead>
     <tbody>
       @for (u of rows(); track u.id) {
-        <tr>
+        <tr [class.row--selected]="isSelected(u.id)">
+          <td class="col-check"><span class="ck" [class.ck--checked]="isSelected(u.id)" (click)="toggleRow(u.id)"></span></td>
           <td>
             <div class="user-cell">
-              <div class="user-name">{{ u.name }}</div>
+              <a class="user-name user-name--link" [routerLink]="['/users', u.id]">{{ u.name }}</a>
               <div class="user-email">{{ u.email }}</div>
             </div>
           </td>
@@ -120,6 +179,12 @@
           <td>
             <span class="last-login" [class.last-login--never]="!u.lastLoginAt">{{ lastLoginLabel(u) }}</span>
           </td>
+          @if (showColumns()) {
+            <td class="col-num col-m5"><span class="agg-val" [class.agg-val--zero]="!u.activeCount">{{ u.activeCount ?? 0 }}</span></td>
+            <td class="col-num col-m5"><span class="agg-val" [class.agg-val--zero]="!u.completedCount">{{ u.completedCount ?? 0 }}</span></td>
+            <td class="col-num col-m5"><span class="agg-val" [class.agg-val--alert]="(u.overdueCount ?? 0) > 0" [class.agg-val--zero]="!u.overdueCount">{{ u.overdueCount ?? 0 }}</span></td>
+            <td class="col-m5"><span class="last-login" [class.last-login--never]="!u.lastActivity" [class.last-login--stale]="isStale(u.lastActivity)">{{ lastActivityLabel(u) }}</span></td>
+          }
           <td class="row-actions">
             <button
               class="btn-icon"
@@ -162,7 +227,7 @@
           </td>
         </tr>
       } @empty {
-        <tr><td colspan="6" class="empty-state">No users match your filters.</td></tr>
+        <tr><td [attr.colspan]="colspan()" class="empty-state">No users match your filters.</td></tr>
       }
     </tbody>
   </table>
@@ -193,3 +258,7 @@
 </div>
 
 <p-confirmdialog />
+
+@if (bulkModal(); as bm) {
+  <app-bulk-user-modal [kind]="bm.kind" [users]="bm.users" (done)="onBulkDone($event)" (closed)="bulkModal.set(null)" />
+}

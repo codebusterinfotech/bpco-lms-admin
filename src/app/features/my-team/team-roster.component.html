@@ -1,0 +1,97 @@
+<!-- Manager team roster (mockup 16). -->
+<div class="page-head">
+  <div class="page-head__row">
+    <div>
+      <nav class="page-crumb"><a (click)="goDashboard()">My Team</a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg><span class="page-crumb__current">Roster</span></nav>
+      <div class="page-title">Team roster</div>
+      <div class="page-sub">Your direct reports with per-member enrolment metrics.</div>
+    </div>
+    <div class="page-head__actions">
+      <button class="btn btn-primary" (click)="enrolAll()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Enrol team</button>
+    </div>
+  </div>
+</div>
+
+<div class="b-body">
+  <div class="scope-banner">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>
+    <span>Showing your direct reports</span>
+    <span class="scope-banner__meta">{{ total() }} team member{{ total() === 1 ? '' : 's' }}</span>
+  </div>
+
+  <div class="filter-bar">
+    <div class="search-input">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input placeholder="Search by name or email" [ngModel]="search()" (ngModelChange)="onSearch($event)">
+    </div>
+    <p-select styleClass="eh-select" [options]="deptOptions()" [ngModel]="dept()" (onChange)="setDept($event.value)" optionLabel="label" optionValue="value" [filter]="deptOptions().length > 5" appendTo="body" />
+    <p-select styleClass="eh-select" [options]="progressOptions" [ngModel]="progress()" (onChange)="setProgress($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
+    <div class="filter-spacer"></div>
+    @if (hasFilters()) { <span class="filter-link" (click)="reset()">Reset filters</span> }
+  </div>
+
+  @if (selected().size > 0) {
+    <div class="selection-strip">
+      <span><strong>{{ selected().size }}</strong> member{{ selected().size === 1 ? '' : 's' }} selected</span>
+      <button class="strip-btn" (click)="enrolSelected()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Enrol selected in course</button>
+      <span class="strip-clear" (click)="clearSelection()">Clear</span>
+    </div>
+  }
+
+  <div class="result-summary">
+    <span class="result-summary__count">Showing <strong>{{ total() }}</strong> team member{{ total() === 1 ? '' : 's' }}</span>
+  </div>
+
+  <div class="table-card">
+    <div class="table-scroll">
+      <table>
+        <thead><tr>
+          <th class="col-checkbox"><span class="cb" [class.cb--checked]="allSelected()" (click)="toggleAll()"></span></th>
+          <th>Member</th><th>Designation</th><th>Department</th>
+          <th class="col-num">Active</th><th class="col-num">Completed</th>
+          <th class="col-num sorted">Overdue <span class="sort-indicator">↓</span></th>
+          <th>Avg progress</th><th class="col-actions"></th>
+        </tr></thead>
+        <tbody>
+          @if (loading()) { <tr><td colspan="9" class="state-cell">Loading…</td></tr> }
+          @else if (rows().length === 0) { <tr><td colspan="9" class="state-cell">You have no direct reports yet. Ask an admin to assign team members.</td></tr> }
+          @else {
+            @for (r of rows(); track r.user_id) {
+              <tr>
+                <td class="col-checkbox"><span class="cb" [class.cb--checked]="selected().has(r.user_id)" (click)="toggle(r.user_id)"></span></td>
+                <td>
+                  <div class="learner-cell" (click)="openMember(r.user_id)">
+                    <div class="avatar-md" [class]="'avatar-md' + avatarVariant(r.user_id)">{{ initials(r.user_name) }}</div>
+                    <div><div class="learner-name">{{ r.user_name }}</div>@if (r.learner_email) { <div class="learner-meta">{{ r.learner_email }}</div> }</div>
+                  </div>
+                </td>
+                <td class="designation">{{ r.designation ?? '—' }}</td>
+                <td class="dept">{{ r.department_name ?? '—' }}</td>
+                <td class="col-num">{{ r.active_enrolments }}</td>
+                <td class="col-num">{{ r.completed_courses }}</td>
+                <td class="col-num"><span class="overdue-cell" [class]="r.overdue_enrolments > 0 ? 'overdue-cell--nonzero' : 'overdue-cell--zero'">{{ r.overdue_enrolments }}</span></td>
+                <td><div class="team-progress"><div class="team-progress__bar"><div class="team-progress__fill" [class]="progFill(r.avg_progress_percent)" [style.width.%]="r.avg_progress_percent"></div></div><span class="team-progress__text">{{ r.avg_progress_percent }}%</span></div></td>
+                <td class="col-actions">
+                  <div class="menu-wrap">
+                    <button class="btn-icon" (click)="toggleMenu(r.user_id)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
+                    @if (menuFor() === r.user_id) {
+                      <div class="row-menu">
+                        <button (click)="openMember(r.user_id)">View detail</button>
+                        <button (click)="enrolMember(r.user_id)">Enrol in course</button>
+                      </div>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (!loading() && total() > 0) {
+      <div class="table-footer"><div>Showing <strong>1 to {{ rows().length }}</strong> of <strong>{{ total() }}</strong> team members</div></div>
+    }
+  </div>
+</div>
+
+@if (menuFor()) { <div class="menu-backdrop" (click)="closeMenu()"></div> }

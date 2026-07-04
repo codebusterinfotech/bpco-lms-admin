@@ -27,6 +27,11 @@ export interface UserDto {
   createdAt: string;
   updatedAt: string;
   inviteExpired?: boolean;
+  // M5 §1 optional aggregate columns (present when include_columns requested)
+  activeCount?: number;
+  completedCount?: number;
+  overdueCount?: number;
+  lastActivity?: string | null;
 }
 
 export interface UserDetailDto extends UserDto {
@@ -87,4 +92,59 @@ export interface UsersQuery {
   status?: string;
   role?: string;
   departmentId?: string;
+  // M5 §1 extensions
+  managerId?: string;
+  enrolmentStatus?: string;
+  enrolledInCourseId?: string;
+  progressMin?: number;
+  progressMax?: number;
+  includeColumns?: string;
+}
+
+export interface UserTabPage<T> {
+  data: T[];
+  pagination: { page: number; page_size: number; total: number; total_pages: number };
+  scope: string;
+}
+export interface UserEnrolmentRow {
+  enrolment_id: string;
+  course_id: string;
+  course_title: string;
+  source_type: string;
+  status: string;
+  progress_percent: number;
+  enrolled_at: string | null;
+  due_date: string | null;
+  completed_at: string | null;
+  last_activity_at: string | null;
+  is_overdue: boolean;
+}
+export interface UserQuizRow {
+  attempt_id: string;
+  course_id: string;
+  course_title: string;
+  quiz_id: string;
+  quiz_title: string;
+  attempt_number: number;
+  submitted_at: string | null;
+  score_percent: number | null;
+  result: string;
+  time_taken_seconds: number | null;
+}
+export interface UserActivity {
+  sessions: Array<{ id: string; device: string; ip_country: string | null; started_at: string | null; ended_at: string | null; duration_seconds: number | null }>;
+  recent_lessons: Array<{ lesson_progress_id: string; lesson_id: string; lesson_title: string; lesson_type: string; course_id: string; course_title: string; updated_at: string | null; position_summary: string }>;
+  scope: string;
+}
+
+export type BulkAction = 'transfer_department' | 'change_manager' | 'activate' | 'deactivate' | 'enrol';
+export interface BulkActionResult {
+  requested: number;
+  succeeded: number;
+  skipped: number;
+  failed: number;
+  skipped_details: Array<{ user_id: string; reason: string }>;
+  failed_details: Array<{ user_id: string; reason: string }>;
+  audit_batch_id: string | null;
+  notification_id: string | null;
 }

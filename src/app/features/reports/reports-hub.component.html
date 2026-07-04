@@ -1,0 +1,104 @@
+<!-- Reports Hub (mockup 07). -->
+<div class="page-head">
+  <nav class="page-crumb"><span>Admin</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg><span>Reports Hub</span></nav>
+  <div class="page-title">Reports Hub</div>
+  <div class="page-sub">Compliance overview, report catalog, and your recent CSV exports.</div>
+</div>
+
+<div class="b-body">
+
+  <!-- Compliance snapshot -->
+  <div class="section-head">
+    <div class="section-title">Compliance snapshot</div>
+    <div class="section-meta">
+      @if (snapshot()) { <span class="section-meta__dot"></span> Updated {{ relative(snapshot()!.computed_at) || 'just now' }} · }
+      <a class="section-meta__refresh" (click)="refreshSnapshot()">Refresh</a>
+    </div>
+  </div>
+  <div class="kpi-strip">
+    <div class="kpi-tile">
+      <div class="kpi-tile__icon kpi-tile__icon--overdue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+      <div class="kpi-tile__body">
+        <div class="kpi-tile__label">Overdue enrolments</div>
+        <div class="kpi-tile__value kpi-tile__value--danger">{{ snapLoading() ? '…' : (snapshot()?.overdue_count ?? 0) }}</div>
+        <a class="kpi-tile__link" (click)="open('overdue-at-risk')">View report <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></a>
+      </div>
+    </div>
+    <div class="kpi-tile">
+      <div class="kpi-tile__icon kpi-tile__icon--due-soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+      <div class="kpi-tile__body">
+        <div class="kpi-tile__label">Due next 7 days</div>
+        <div class="kpi-tile__value kpi-tile__value--warn">{{ snapLoading() ? '…' : (snapshot()?.due_next_7_days_count ?? 0) }}</div>
+        <a class="kpi-tile__link" (click)="open('overdue-at-risk')">View report <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></a>
+      </div>
+    </div>
+    <div class="kpi-tile">
+      <div class="kpi-tile__icon kpi-tile__icon--at-risk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+      <div class="kpi-tile__body">
+        <div class="kpi-tile__label">Departments at risk</div>
+        <div class="kpi-tile__value kpi-tile__value--amber">{{ snapLoading() ? '…' : (snapshot()?.departments_at_risk_count ?? 0) }}</div>
+        <a class="kpi-tile__link" (click)="open('department-summary')">View report <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Report catalog -->
+  <div class="section-head"><div class="section-title">Reports</div></div>
+  <div class="report-grid">
+    @for (t of tiles(); track t.type) {
+      <div class="report-tile" (click)="open(t.type)">
+        <div class="report-tile__icon" [class]="'report-tile__icon--' + t.icon">
+          @switch (t.icon) {
+            @case ('lp') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg> }
+            @case ('dp') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> }
+            @case ('oa') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> }
+            @default { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> }
+          }
+        </div>
+        <div class="report-tile__title">{{ t.title }}</div>
+        <div class="report-tile__desc">{{ t.desc }}</div>
+        <div class="report-tile__foot">
+          <span>{{ t.count !== null ? (t.count | number) + ' ' + t.countLabel : '—' }}</span>
+          <span class="report-tile__cta">Open <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Recent exports -->
+  <div class="panel" id="recent-exports">
+    <div class="panel__head">
+      <div class="panel__title">Your recent exports</div>
+      <div class="panel__sub">Generated CSVs · 7-day expiry</div>
+    </div>
+    @if (!exportsAvailable()) {
+      <div class="export-empty">Recent exports are unavailable right now.</div>
+    } @else if (exports().length === 0) {
+      <div class="export-empty">No exports yet. Open a report and use “Export CSV”.</div>
+    } @else {
+      @for (e of exports(); track e.id) {
+        <div class="export-row">
+          <div class="export-row__type-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+          <div class="export-row__file">
+            <div class="export-row__name">{{ reportLabel(e.report_type) }}@if (e.truncated) { <span class="truncated-chip">TRUNCATED</span> }</div>
+            <div class="export-row__meta">Requested {{ relative(e.requested_at) }}</div>
+          </div>
+          <div class="export-row__rows">{{ e.row_count !== null ? (e.row_count | number) + ' rows' : 'Estimating…' }}</div>
+          <div>
+            @switch (e.status) {
+              @case ('ready') { <span class="rstatus rstatus--ready"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Ready</span> }
+              @case ('failed') { <span class="rstatus rstatus--failed">Failed</span> }
+              @case ('expired') { <span class="rstatus rstatus--expired">Expired</span> }
+              @default { <span class="rstatus rstatus--generating">Generating</span> }
+            }
+          </div>
+          <button class="export-btn" [class.export-btn--primary]="e.status === 'ready'" [disabled]="e.status !== 'ready'" (click)="download(e)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            {{ e.status === 'ready' ? 'Download' : 'Waiting…' }}
+          </button>
+        </div>
+      }
+    }
+  </div>
+
+</div>

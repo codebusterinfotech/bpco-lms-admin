@@ -388,3 +388,41 @@
     justify-content: center;
   }
 }
+
+/* Notification bell (M5 §8) */
+.notif-wrap { position: relative; }
+.topbar-icon-btn-badge {
+  position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px;
+  border-radius: 999px; background: var(--color-danger); color: #fff; font-size: 0.625rem;
+  font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+  border: 2px solid var(--color-surface); line-height: 1;
+}
+.notif-panel {
+  position: absolute; top: calc(100% + 0.5rem); right: 0; width: 360px; max-width: calc(100vw - 2rem);
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16); z-index: 41; overflow: hidden;
+  animation: userMenuIn 140ms ease-out;
+}
+.notif-panel__head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.75rem 0.875rem; border-bottom: 1px solid var(--color-border);
+}
+.notif-panel__title { font-size: 0.875rem; font-weight: var(--weight-semibold); color: var(--color-text); }
+.notif-panel__mark { background: transparent; border: none; color: #4f46e5; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+.notif-panel__mark:hover { text-decoration: underline; }
+.notif-panel__empty { padding: 2rem 1rem; text-align: center; color: var(--color-text-muted); font-size: 0.8125rem; }
+.notif-panel__list { max-height: 380px; overflow-y: auto; }
+.notif-item {
+  display: flex; gap: 0.625rem; width: 100%; text-align: left; background: transparent; border: none;
+  padding: 0.6875rem 0.875rem; border-bottom: 1px solid #F1F5F9; cursor: pointer;
+}
+.notif-item:last-child { border-bottom: none; }
+.notif-item:hover { background: var(--color-surface-alt); }
+.notif-item--unread { background: #F5F7FF; }
+.notif-item--unread:hover { background: #EEF2FF; }
+.notif-item__dot { width: 8px; height: 8px; border-radius: 50%; background: transparent; margin-top: 0.375rem; flex-shrink: 0; }
+.notif-item__dot--on { background: #4f46e5; }
+.notif-item__body { display: flex; flex-direction: column; min-width: 0; }
+.notif-item__title { font-size: 0.8125rem; font-weight: 600; color: var(--color-text); }
+.notif-item__text { font-size: 0.75rem; color: var(--color-text-muted); line-height: 1.4; margin-top: 1px; }
+.notif-item__time { font-size: 0.6875rem; color: #94A3B8; margin-top: 0.25rem; }

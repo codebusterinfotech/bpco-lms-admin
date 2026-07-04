@@ -1,0 +1,77 @@
+<!-- Department Summary report (mockup 10). -->
+<div class="page-head">
+  <div class="page-head__row">
+    <div>
+      <nav class="page-crumb"><a (click)="back()">Reports Hub</a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg><span class="page-crumb__current">Department Summary</span></nav>
+      <div class="page-title">Department Summary</div>
+      <div class="page-sub">Aggregate metrics per department. Available to tenant admin only.</div>
+    </div>
+    <div class="page-head__actions">
+      <button class="btn btn-secondary" (click)="load()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg> Refresh</button>
+      <button class="btn btn-primary" [disabled]="exporting()" (click)="exportCsv()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> {{ exporting() ? 'Queuing…' : 'Export CSV' }}</button>
+    </div>
+  </div>
+</div>
+
+<div class="b-body">
+  @if (forbidden()) {
+    <div class="forbidden-note">Department Summary is available to tenant admins only.</div>
+  } @else {
+    <div class="filter-bar">
+      <p-select styleClass="eh-select" [options]="courseOptions()" [ngModel]="course()" (onChange)="setCourse($event.value)" optionLabel="label" optionValue="value" [filter]="courseOptions().length > 5" appendTo="body" />
+      <label class="toggle" (click)="toggleZero()">
+        <span class="toggle__track" [class.toggle__track--on]="includeZero()"><span class="toggle__thumb"></span></span>
+        Include departments with zero enrolments
+      </label>
+      <div class="filter-spacer"></div>
+      <span class="filter-link" (click)="reset()">Reset filters</span>
+    </div>
+
+    <div class="result-summary">
+      <span>Showing <strong>{{ total() }}</strong> department{{ total() === 1 ? '' : 's' }}@if (!includeZero()) { · zero-enrolment departments hidden }</span>
+    </div>
+
+    <div class="table-card">
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th>Department</th>
+            <th class="col-num">Total learners</th>
+            <th class="col-num">Active</th>
+            <th class="col-num">Completed</th>
+            <th class="col-num">Completed %</th>
+            <th class="col-num">Overdue</th>
+            <th class="col-num">Overdue %</th>
+            <th class="col-num">Avg completion days</th>
+          </tr></thead>
+          <tbody>
+            @if (loading()) { <tr><td colspan="8" class="state-cell">Loading…</td></tr> }
+            @else if (rows().length === 0) { <tr><td colspan="8" class="state-cell">No departments match.</td></tr> }
+            @else {
+              @for (r of rows(); track r.department_id) {
+                <tr>
+                  <td>
+                    <div class="dept-cell">
+                      <div class="dept-icon">{{ abbr(r.department_name) }}</div>
+                      <div>
+                        <div class="dept-name">{{ r.department_name }}@if (atRisk(r)) { <span class="at-risk-flag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg> AT RISK</span> }</div>
+                        <div class="dept-meta">{{ r.total_learners }} member{{ r.total_learners === 1 ? '' : 's' }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="col-num">{{ r.total_learners }}</td>
+                  <td class="col-num">{{ r.active_enrolments }}</td>
+                  <td class="col-num">{{ r.completed_count }}</td>
+                  <td class="col-num"><span class="pct-cell" [class]="completedClass(r.completed_percent)">{{ r.completed_percent }}% <span class="mini-bar"><span class="mini-bar__fill" [class]="fillClass('completed', r.completed_percent)" [style.width.%]="r.completed_percent"></span></span></span></td>
+                  <td class="col-num">{{ r.overdue_count }}</td>
+                  <td class="col-num"><span class="pct-cell" [class]="overdueClass(r.overdue_percent)">{{ r.overdue_percent }}% <span class="mini-bar"><span class="mini-bar__fill" [class]="fillClass('overdue', r.overdue_percent)" [style.width.%]="r.overdue_percent"></span></span></span></td>
+                  <td class="col-num col-time">{{ r.avg_completion_days !== null ? (r.avg_completion_days | number:'1.0-1') : '—' }}</td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>

@@ -1,0 +1,54 @@
+<!-- Generic report viewer (base for mockups 08–13). -->
+<div class="page-head">
+  <nav class="page-crumb">
+    <a (click)="back()">Reports Hub</a>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+    <span class="page-crumb__current">{{ title() }}</span>
+  </nav>
+  <div class="head-row">
+    <div>
+      <div class="page-title">{{ title() }}</div>
+      <div class="page-sub">{{ page()?.pagination?.total ?? 0 | number }} rows @if (page()?.scope) { · scope: {{ page()!.scope }} }</div>
+    </div>
+    <div class="head-actions">
+      @if (isQuiz()) {
+        <div class="seg">
+          <button [class.active]="view() === 'aggregate'" (click)="setView('aggregate')">Aggregate</button>
+          <button [class.active]="view() === 'attempts'" (click)="setView('attempts')">Attempts</button>
+        </div>
+      }
+      <button class="btn btn-secondary" [disabled]="exporting()" (click)="exportCsv()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        {{ exporting() ? 'Queuing…' : 'Export CSV' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="b-body">
+  <div class="table-card">
+    @if (loading()) {
+      <div class="state-cell">Loading…</div>
+    } @else if (!page() || page()!.data.length === 0) {
+      <div class="state-cell">No rows match.</div>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <thead><tr>@for (c of columns(); track c) { <th>{{ colLabel(c) }}</th> }</tr></thead>
+          <tbody>
+            @for (row of page()!.data; track $index) {
+              <tr>@for (c of columns(); track c) { <td>{{ cell(row, c) }}</td> }</tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="table-footer">
+        <span>Page {{ pageNum() }} of {{ totalPages() }} · {{ page()!.pagination.total | number }} rows</span>
+        <div class="pagination">
+          <button class="page-btn" [disabled]="pageNum() <= 1" (click)="goTo(pageNum() - 1)">‹</button>
+          <button class="page-btn" [disabled]="pageNum() >= totalPages()" (click)="goTo(pageNum() + 1)">›</button>
+        </div>
+      </div>
+    }
+  </div>
+</div>

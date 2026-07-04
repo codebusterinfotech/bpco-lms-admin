@@ -1,0 +1,89 @@
+<!-- Learner Progress report (mockup 08/09). -->
+<div class="page-head">
+  <div class="page-head__row">
+    <div>
+      <nav class="page-crumb"><a (click)="back()">Reports Hub</a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg><span class="page-crumb__current">Learner Progress</span></nav>
+      <div class="page-title">Learner Progress</div>
+      <div class="page-sub">One row per enrolment across all learners and courses.</div>
+    </div>
+    <div class="page-head__actions">
+      <button class="btn btn-secondary" (click)="load()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg> Refresh</button>
+      <button class="btn btn-primary" [disabled]="exporting()" (click)="exportCsv()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> {{ exporting() ? 'Queuing…' : 'Export CSV' }}</button>
+    </div>
+  </div>
+</div>
+
+<div class="b-body">
+  <div class="filter-bar">
+    <div class="filter-bar__row">
+      <p-select styleClass="eh-select" [options]="rangeOptions" [ngModel]="range()" (onChange)="setRange($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
+      <p-select styleClass="eh-select" [options]="deptOptions()" [ngModel]="dept()" (onChange)="setDept($event.value)" optionLabel="label" optionValue="value" [filter]="deptOptions().length > 5" appendTo="body" />
+      <p-select styleClass="eh-select" [options]="courseOptions()" [ngModel]="course()" (onChange)="setCourse($event.value)" optionLabel="label" optionValue="value" [filter]="courseOptions().length > 5" appendTo="body" />
+      <p-select styleClass="eh-select" [options]="statusOptions" [ngModel]="status()" (onChange)="setStatus($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
+      <div class="filter-spacer"></div>
+      <button class="advanced-toggle" [class.advanced-toggle--on]="advancedOpen()" (click)="toggleAdvanced()">
+        {{ advancedOpen() ? 'Hide advanced' : 'Advanced' }}
+        @if (advancedCount() > 0) { <span class="advanced-toggle__count">{{ advancedCount() }}</span> }
+      </button>
+      <span class="filter-link" (click)="reset()">Reset filters</span>
+    </div>
+    @if (advancedOpen()) {
+      <div class="filter-bar__row filter-bar__row--advanced">
+        <span class="filter-bar__advanced-label">Advanced</span>
+        <p-select styleClass="eh-select" [options]="cohortOptions()" [ngModel]="cohort()" (onChange)="setCohort($event.value)" optionLabel="label" optionValue="value" [filter]="cohortOptions().length > 5" appendTo="body" />
+        <p-select styleClass="eh-select" [options]="sourceOptions" [ngModel]="sourceType()" (onChange)="setSource($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
+        <span class="range-inline">Progress
+          <input type="number" min="0" max="100" placeholder="min" [ngModel]="progressMin()" (ngModelChange)="progressMin.set($event === '' || $event === null ? null : +$event)" (change)="onProgress()">
+          to
+          <input type="number" min="0" max="100" placeholder="max" [ngModel]="progressMax()" (ngModelChange)="progressMax.set($event === '' || $event === null ? null : +$event)" (change)="onProgress()"> %
+        </span>
+      </div>
+    }
+  </div>
+
+  <div class="result-summary" [class.result-summary--filtered]="hasFilters()">
+    <span>Showing <strong>{{ rangeStart() }} to {{ rangeEnd() }}</strong> of <strong>{{ total() | number }}</strong> enrolments@if (range() !== 'all') { · last {{ range() }} days }@if (hasFilters()) { · <span class="result-summary__flag">filtered</span> }</span>
+    @if (hasFilters()) { <span class="filter-link" (click)="reset()">Clear all</span> }
+  </div>
+
+  <div class="table-card">
+    <div class="table-scroll">
+      <table>
+        <thead><tr>
+          <th>Learner</th><th>Designation</th><th>Department</th><th>Course</th><th>Source</th>
+          <th>Enrolled</th><th>Due</th><th>Progress</th><th>Status</th><th>Last activity</th><th>Time spent</th>
+        </tr></thead>
+        <tbody>
+          @if (loading()) { <tr><td colspan="11" class="state-cell">Loading…</td></tr> }
+          @else if (rows().length === 0) { <tr><td colspan="11" class="state-cell">No enrolments match these filters.</td></tr> }
+          @else {
+            @for (r of rows(); track r.enrolment_id; let i = $index) {
+              <tr>
+                <td><div class="learner-cell"><div class="avatar-sm">{{ initials(r.learner_name) }}</div><div><div class="learner-name">{{ r.learner_name }}</div></div></div></td>
+                <td class="designation">{{ r.designation ?? '—' }}</td>
+                <td>{{ r.department_name ?? '—' }}</td>
+                <td><div class="course-cell"><div class="course-thumb">{{ courseAbbr(r.course_title) }}</div>{{ r.course_title }}</div></td>
+                <td><span class="src-badge" [class]="srcClass(r.enrolment_source)">{{ srcLabel(r.enrolment_source) }}</span></td>
+                <td class="lastact">{{ fmtDate(r.enrolled_date) }}</td>
+                <td [class]="r.is_overdue ? 'lastact--stale' : 'lastact'">{{ fmtDate(r.due_date) }}</td>
+                <td><div class="progress"><div class="progress__bar"><div class="progress__fill" [class]="progClass(r)" [style.width.%]="r.progress_percent"></div></div><span class="progress__text">{{ r.progress_percent }}%</span></div></td>
+                <td><span class="estatus" [class]="'estatus--' + estatus(r)">{{ estatusLabel(r) }}</span></td>
+                <td class="lastact">{{ relative(r.last_activity) }}</td>
+                <td class="time-val">{{ fmtTime(r.time_spent_seconds) }}</td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (!loading() && total() > 0) {
+      <div class="table-footer">
+        <span>Page {{ page() }} of {{ totalPages() }}</span>
+        <div class="pagination">
+          <button class="page-btn" [disabled]="page() <= 1" (click)="goTo(page() - 1)">‹</button>
+          <button class="page-btn" [disabled]="page() >= totalPages()" (click)="goTo(page() + 1)">›</button>
+        </div>
+      </div>
+    }
+  </div>
+</div>

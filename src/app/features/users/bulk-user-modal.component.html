@@ -1,0 +1,84 @@
+<!-- Bulk transfer-dept (02) / change-manager (03) modal. -->
+<div class="backdrop" (click)="close()">
+  <div class="modal" (click)="$event.stopPropagation()">
+
+    <div class="modal__head">
+      <div class="modal__title-block">
+        <div class="modal__title">{{ title() }}</div>
+        <div class="modal__subtitle">{{ users.length }} user{{ users.length === 1 ? '' : 's' }} selected</div>
+      </div>
+      <button class="modal__close" (click)="close()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="modal__body">
+      @if (error()) { <div class="submit-error">{{ error() }}</div> }
+
+      <div class="field">
+        <label class="field__label field__label-required">{{ fieldLabel() }}</label>
+        <div class="field__control">
+          <svg class="field__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input class="select-search" type="text" [placeholder]="loading() ? 'Loading…' : 'Search ' + fieldLabel().toLowerCase() + '…'"
+                 [ngModel]="search()" (ngModelChange)="search.set($event); open.set(true)" (focus)="open.set(true)">
+        </div>
+        @if (open() && filtered().length) {
+          <div class="picker-panel">
+            @for (o of filtered(); track o.id) {
+              @if (isDept()) {
+                <div class="picker-item" [class.picker-item--selected]="selectedId() === o.id" (click)="pick(o)">
+                  <svg class="picker-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                  {{ o.name }}<span class="picker-item__meta">{{ o.meta }}</span>
+                </div>
+              } @else {
+                <div class="picker-item picker-item--person" [class.picker-item--selected]="selectedId() === o.id" (click)="pick(o)">
+                  <span class="picker-avatar">{{ initials(o.name) }}</span>
+                  <div class="picker-info"><div class="picker-name">{{ o.name }}</div><div class="picker-meta">{{ o.meta }}</div></div>
+                  @if (selectedId() === o.id) { <svg class="picker-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> }
+                </div>
+              }
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Selected users preview -->
+      <div class="preview">
+        <div class="preview__label">{{ isDept() ? 'Users to transfer' : 'Users to reassign' }}</div>
+        <div class="preview__chips">
+          @for (u of users; track u.id) {
+            <span class="user-chip">
+              <span class="user-chip__avatar">{{ initials(u.name) }}</span>
+              {{ u.name }}
+              @if (!isDept() && selected()) {
+                <span class="user-chip__from">{{ currentManagerName(u) }}</span>
+                <span class="user-chip__arrow">→</span>{{ selected()!.name }}
+              }
+            </span>
+          }
+        </div>
+      </div>
+
+      <!-- Notice -->
+      @if (isDept()) {
+        <div class="notice notice--warn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span>Department-sourced enrolments already assigned to these users are <strong>not</strong> retroactively adjusted.</span>
+        </div>
+      } @else {
+        <div class="notice notice--info">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span>Affected users receive an in-app notification unless they've opted out.</span>
+        </div>
+      }
+    </div>
+
+    <div class="modal__footer">
+      <button class="btn btn-secondary" (click)="close()">Cancel</button>
+      <button class="btn btn-primary" [class.btn-primary--disabled]="!selectedId() || saving()" [disabled]="!selectedId() || saving()" (click)="confirm()">
+        {{ saving() ? 'Saving…' : confirmLabel() }}
+      </button>
+    </div>
+
+  </div>
+</div>

@@ -1,0 +1,97 @@
+<!-- Overdue and At-Risk report (mockup 11). -->
+<div class="page-head">
+  <div class="page-head__row">
+    <div>
+      <nav class="page-crumb"><a (click)="back()">Reports Hub</a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg><span class="page-crumb__current">Overdue and At-Risk</span></nav>
+      <div class="page-title">Overdue and At-Risk</div>
+      <div class="page-sub">Enrolments past due, due soon, or at risk of missing the deadline.</div>
+    </div>
+    <div class="page-head__actions">
+      <button class="btn btn-secondary" (click)="load()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg> Refresh</button>
+      <button class="btn btn-primary" [disabled]="exporting()" (click)="exportCsv()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> {{ exporting() ? 'Queuing…' : 'Export CSV' }}</button>
+    </div>
+  </div>
+</div>
+
+<div class="b-body">
+  @if (managerScope()) {
+    <div class="scope-banner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg> Showing your direct reports</div>
+  }
+
+  <!-- Risk type segmented toggle -->
+  <div class="risk-toggle">
+    @for (r of risks; track r.key) {
+      <span class="risk-toggle__item" [class.risk-toggle__item--active]="risk() === r.key" (click)="setRisk(r.key)">
+        @switch (r.key) {
+          @case ('overdue') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> }
+          @case ('due_soon') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> }
+          @case ('at_risk') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg> }
+        }
+        {{ r.label }} <span class="risk-toggle__count">{{ countFor(r.key) }}</span>
+      </span>
+    }
+  </div>
+
+  <div class="filter-bar">
+    <p-select styleClass="eh-select" [options]="deptOptions()" [ngModel]="dept()" (onChange)="setDept($event.value)" optionLabel="label" optionValue="value" [filter]="deptOptions().length > 5" appendTo="body" />
+    <p-select styleClass="eh-select" [options]="courseOptions()" [ngModel]="course()" (onChange)="setCourse($event.value)" optionLabel="label" optionValue="value" [filter]="courseOptions().length > 5" appendTo="body" />
+    <p-select styleClass="eh-select" [options]="managerOptions()" [ngModel]="manager()" (onChange)="setManager($event.value)" optionLabel="label" optionValue="value" [filter]="managerOptions().length > 5" appendTo="body" />
+    <div class="filter-spacer"></div>
+    @if (hasFilters()) { <span class="filter-link" (click)="reset()">Reset filters</span> }
+  </div>
+
+  <div class="result-summary">
+    <span class="result-summary__count">Showing <strong>{{ rangeStart() }} to {{ rangeEnd() }}</strong> of <strong>{{ total() }}</strong> flagged enrolments</span>
+  </div>
+
+  <div class="table-card">
+    <div class="table-scroll">
+      <table>
+        <thead><tr>
+          <th>Learner</th><th>Designation</th><th>Department</th><th>Course</th>
+          <th>Manager</th><th>Enrolled</th><th class="sorted">Due <span class="sort-indicator">↓</span></th><th>Progress</th>
+        </tr></thead>
+        <tbody>
+          @if (loading()) { <tr><td colspan="8" class="state-cell">Loading…</td></tr> }
+          @else if (rows().length === 0) { <tr><td colspan="8" class="state-cell">Nothing flagged — no overdue or at-risk enrolments.</td></tr> }
+          @else {
+            @for (r of rows(); track r.enrolment_id) {
+              <tr>
+                <td><div class="learner-cell"><div class="avatar-sm" [class]="'avatar-sm' + avatarVariant(r.learner_id)">{{ initials(r.learner_name) }}</div><div><div class="learner-name">{{ r.learner_name }}</div>@if (r.learner_email) { <div class="learner-meta">{{ r.learner_email }}</div> }</div></div></td>
+                <td class="designation">{{ r.designation ?? '—' }}</td>
+                <td>{{ r.department_name ?? '—' }}</td>
+                <td><div class="course-cell"><div class="course-thumb" [class]="'course-thumb' + courseThumbVariant(r.course_title)">{{ courseAbbr(r.course_title) }}</div>{{ r.course_title }}</div></td>
+                <td>{{ r.manager_name ?? '—' }}</td>
+                <td>{{ fmtDate(r.enrolled_date) }}</td>
+                <td>
+                  <div class="due-cell">
+                    <div class="due-cell__date" [class.due-cell__date--past]="isOverdue(r)">{{ fmtDate(r.due_date) }}</div>
+                    @if (isOverdue(r)) {
+                      <span class="risk-badge risk-badge--overdue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> {{ overdueLabel(r) }}</span>
+                    } @else {
+                      <span class="risk-badge risk-badge--due-soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> {{ dueSoonLabel(r) }}</span>
+                      @if (atRisk(r)) {
+                        <span class="risk-badge risk-badge--at-risk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg> At risk</span>
+                      }
+                    }
+                  </div>
+                </td>
+                <td><div class="progress"><div class="progress__bar"><div class="progress__fill" [class]="progClass(r)" [style.width.%]="r.progress_percent"></div></div><span class="progress__text">{{ r.progress_percent }}%</span></div></td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (!loading() && total() > 0) {
+      <div class="table-footer">
+        <div>Showing <strong>{{ rangeStart() }} to {{ rangeEnd() }}</strong> of <strong>{{ total() }}</strong> matching enrolments</div>
+        <div class="pagination">
+          <button class="page-btn" [class.page-btn--disabled]="page() <= 1" [disabled]="page() <= 1" (click)="goTo(page() - 1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
+          <span class="page-btn page-btn--active">{{ page() }}</span>
+          <button class="page-btn" [class.page-btn--disabled]="page() >= totalPages()" [disabled]="page() >= totalPages()" (click)="goTo(page() + 1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></button>
+        </div>
+      </div>
+    }
+  </div>
+</div>

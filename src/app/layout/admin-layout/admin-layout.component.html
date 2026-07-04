@@ -19,7 +19,7 @@
     </div>
 
     <nav class="sidebar-nav">
-      @for (group of navGroups; track group.label) {
+      @for (group of navGroups(); track group.label) {
         <div class="nav-group">
           <span class="nav-group-label">{{ group.label }}</span>
           @for (item of group.items; track item.route) {
@@ -66,6 +66,11 @@
                     <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
                     <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
                   }
+                  @case ('myteam') {
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                  }
                   @case ('settings') {
                     <circle cx="12" cy="12" r="3" />
                     <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
@@ -89,10 +94,36 @@
       </div>
 
       <div class="topbar-actions">
-        <button class="topbar-icon-btn" type="button" aria-label="Notifications">
-          <i class="pi pi-bell"></i>
-          <span class="topbar-icon-btn-dot"></span>
-        </button>
+        <div class="notif-wrap">
+          <button class="topbar-icon-btn" type="button" aria-label="Notifications" (click)="toggleNotif()">
+            <i class="pi pi-bell"></i>
+            @if (unreadCount() > 0) { <span class="topbar-icon-btn-badge">{{ unreadCount() > 9 ? '9+' : unreadCount() }}</span> }
+          </button>
+          @if (notifOpen()) {
+            <div class="notif-panel">
+              <div class="notif-panel__head">
+                <span class="notif-panel__title">Notifications</span>
+                @if (unreadCount() > 0) { <button class="notif-panel__mark" type="button" (click)="markAllRead()">Mark all read</button> }
+              </div>
+              @if (notifications().length === 0) {
+                <div class="notif-panel__empty">You're all caught up.</div>
+              } @else {
+                <div class="notif-panel__list">
+                  @for (n of notifications(); track n.id) {
+                    <button class="notif-item" type="button" [class.notif-item--unread]="!n.is_read" (click)="openNotif(n)">
+                      <span class="notif-item__dot" [class.notif-item__dot--on]="!n.is_read"></span>
+                      <span class="notif-item__body">
+                        <span class="notif-item__title">{{ n.title }}</span>
+                        <span class="notif-item__text">{{ n.body }}</span>
+                        <span class="notif-item__time">{{ relTime(n.created_at) }}</span>
+                      </span>
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
         <div class="topbar-user" [class.topbar-user--open]="menuOpen()">
           <button class="topbar-user__toggle" type="button" (click)="toggleUserMenu()" aria-haspopup="true" [attr.aria-expanded]="menuOpen()">
             <span class="avatar">{{ userInitials() }}</span>
@@ -120,9 +151,12 @@
     </header>
 
     @if (menuOpen()) { <div class="menu-backdrop" (click)="menuOpen.set(false)"></div> }
+    @if (notifOpen()) { <div class="menu-backdrop" (click)="notifOpen.set(false)"></div> }
 
     <main class="content">
       <router-outlet />
     </main>
   </div>
+
+  <app-export-toast-stack />
 </div>

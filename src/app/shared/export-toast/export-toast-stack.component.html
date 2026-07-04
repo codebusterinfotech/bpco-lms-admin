@@ -1,0 +1,37 @@
+<!-- Export toast stack (mockup 14). Ready / Truncated / Failed variants. -->
+@if (svc.toasts().length) {
+  <div class="toast-stack">
+    @for (t of svc.toasts(); track t.id) {
+      <div class="toast" [class]="'toast--' + t.kind" [attr.role]="role(t)">
+        <div class="toast__icon">
+          @switch (t.kind) {
+            @case ('ready') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> }
+            @case ('truncated') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> }
+            @default { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> }
+          }
+        </div>
+        <div class="toast__body">
+          <div class="toast__title">{{ t.title }}@if (t.kind === 'truncated') { <span class="toast-chip">TRUNCATED</span> }</div>
+          <div class="toast__msg">{{ t.message }}</div>
+          <div class="toast__actions">
+            @if (t.kind === 'failed') {
+              <button class="toast__cta toast__cta--danger-primary" (click)="svc.retry(t)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg> Retry</button>
+              <button class="toast__cta toast__cta--secondary" (click)="svc.viewInList(t)">See details</button>
+            } @else {
+              <button class="toast__cta toast__cta--primary" (click)="svc.download(t)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Download</button>
+              @if (t.kind === 'truncated') {
+                <button class="toast__cta toast__cta--secondary" (click)="svc.adjustFilters(t)">Adjust filters</button>
+              } @else {
+                <button class="toast__cta toast__cta--secondary" (click)="svc.viewInList(t)">View in list</button>
+              }
+            }
+          </div>
+        </div>
+        <button class="toast__close" (click)="svc.dismiss(t.id)" aria-label="Dismiss">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+        @if (t.kind === 'ready') { <div class="toast__progress"></div> }
+      </div>
+    }
+  </div>
+}

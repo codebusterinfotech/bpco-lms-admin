@@ -1,15 +1,21 @@
 // src/app/core/api/users.api.service.ts
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  BulkAction,
+  BulkActionResult,
   CreateUserPayload,
   Paginated,
   UpdateUserPayload,
   UserDetailDto,
   UserDto,
   UsersQuery,
+  UserTabPage,
+  UserEnrolmentRow,
+  UserQuizRow,
+  UserActivity,
 } from './org.types';
 
 /** Module 2 user-management endpoints (admin). */
@@ -17,6 +23,8 @@ import {
 export class UsersApiService {
   private http = inject(HttpClient);
   private readonly base = `${environment.apiBaseUrl}/users`;
+  /** M5 §3 scope-aware user-detail endpoints live under /admin/users (admin + manager). */
+  private readonly detailBase = `${environment.apiBaseUrl}/admin/users`;
 
   list(query: UsersQuery): Promise<Paginated<UserDto>> {
     let params = new HttpParams();
@@ -50,5 +58,40 @@ export class UsersApiService {
 
   reactivate(id: string): Promise<UserDto> {
     return firstValueFrom(this.http.post<UserDto>(`${this.base}/${id}/reactivate`, {}));
+  }
+
+  // ---- M5 §3 user detail tabs (scope-aware; admin + manager) ----
+  /** Header profile via the scope-enforced endpoint (404 off-scope for managers). */
+  userSummary(id: string): Promise<UserDetailDto> {
+    return firstValueFrom(this.http.get<UserDetailDto>(`${this.detailBase}/${id}`));
+  }
+  userEnrolments(id: string, q: { status?: string; page?: number } = {}): Promise<UserTabPage<UserEnrolmentRow>> {
+    let params = new HttpParams();
+    if (q.status && q.status !== 'any') params = params.set('status', q.status);
+    if (q.page) params = params.set('page', String(q.page));
+    return firstValueFrom(this.http.get<UserTabPage<UserEnrolmentRow>>(`${this.detailBase}/${id}/enrolments`, { params }));
+  }
+  userQuizHistory(id: string, q: { course_id?: string; result?: string; page?: number } = {}): Promise<UserTabPage<UserQuizRow>> {
+    let params = new HttpParams();
+    if (q.course_id) params = params.set('course_id', q.course_id);
+    if (q.result && q.result !== 'any') params = params.set('result', q.result);
+    if (q.page) params = params.set('page', String(q.page));
+    return firstValueFrom(this.http.get<UserTabPage<UserQuizRow>>(`${this.detailBase}/${id}/quiz-history`, { params }));
+  }
+  userActivity(id: string): Promise<UserActivity> {
+    return firstValueFrom(this.http.get<UserActivity>(`${this.detailBase}/${id}/activity`));
+  }
+
+  /** M5 §2 — bulk user action. */
+  bulkAction(
+    userIds: string[],
+    action: BulkAction,
+    params: Record<string, unknown>,
+    idempotencyKey: string,
+  ): Promise<BulkActionResult> {
+    const headers = new HttpHeaders({ 'Idempotency-Key': idempotencyKey });
+    return firstValueFrom(
+      this.http.post<BulkActionResult>(`${this.base}/bulk-action`, { user_ids: userIds, action, params }, { headers }),
+    );
   }
 }
