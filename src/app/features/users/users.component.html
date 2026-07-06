@@ -89,6 +89,12 @@
     <span class="adv-label">Advanced</span>
     <p-select styleClass="eh-select" [options]="enrolmentStatusOptions" [ngModel]="enrolmentStatus()" (onChange)="setEnrolmentStatus($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
     <p-select styleClass="eh-select" [options]="courseOptions()" [ngModel]="courseFilter()" (onChange)="setCourse($event.value)" optionLabel="label" optionValue="value" [filter]="courseOptions().length > 5" filterPlaceholder="Search courses…" appendTo="body" />
+    <span class="progress-range" [class.progress-range--disabled]="!progressEnabled()" [title]="progressEnabled() ? '' : 'Pick a course first'">
+      Progress
+      <input type="number" min="0" max="100" placeholder="min" [disabled]="!progressEnabled()" [ngModel]="progressMin()" (ngModelChange)="onProgress('min', $event)">
+      to
+      <input type="number" min="0" max="100" placeholder="max" [disabled]="!progressEnabled()" [ngModel]="progressMax()" (ngModelChange)="onProgress('max', $event)"> %
+    </span>
     <p-select styleClass="eh-select" [options]="managerOptions()" [ngModel]="managerFilter()" (onChange)="setManager($event.value)" optionLabel="label" optionValue="value" [filter]="managerOptions().length > 5" filterPlaceholder="Search managers…" appendTo="body" />
   </div>
 }

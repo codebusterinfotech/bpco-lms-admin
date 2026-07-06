@@ -67,9 +67,9 @@
 
     <div class="tabs">
       @if (!isManager()) { <a class="tab" [routerLink]="['/users', userId, 'edit']">Profile</a> }
-      <div class="tab" [class.tab--active]="tab() === 'enrolments'" (click)="setTab('enrolments')">Enrolments <span class="tab__badge">{{ enrolTotal() }}</span></div>
-      <div class="tab" [class.tab--active]="tab() === 'quiz'" (click)="setTab('quiz')">Quiz history <span class="tab__badge">{{ quizTotal() }}</span></div>
-      <div class="tab" [class.tab--active]="tab() === 'activity'" (click)="setTab('activity')">Activity</div>
+      <div class="tab" [class.tab--active]="tab() === 'enrolments'" (click)="setTab('enrolments')">Enrolments <span class="tab__badge">{{ enrolTotal() }}</span> <span class="tab__new">NEW</span></div>
+      <div class="tab" [class.tab--active]="tab() === 'quiz'" (click)="setTab('quiz')">Quiz history <span class="tab__badge">{{ quizTotal() }}</span> <span class="tab__new">NEW</span></div>
+      <div class="tab" [class.tab--active]="tab() === 'activity'" (click)="setTab('activity')">Activity <span class="tab__new">NEW</span></div>
     </div>
   </div>
 

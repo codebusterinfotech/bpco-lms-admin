@@ -3,6 +3,7 @@ import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signa
 import { FormsModule } from '@angular/forms';
 import { UsersApiService } from '../../core/api/users.api.service';
 import { DepartmentsApiService } from '../../core/api/departments.api.service';
+import { CoursesApiService } from '../../core/api/courses.api.service';
 import { UserDto } from '../../core/api/org.types';
 
 interface Option { id: string; name: string; meta: string; }
@@ -15,13 +16,14 @@ interface Option { id: string; name: string; meta: string; }
   styleUrl: './bulk-user-modal.component.scss',
 })
 export class BulkUserModalComponent implements OnInit {
-  @Input({ required: true }) kind!: 'transfer_department' | 'change_manager';
+  @Input({ required: true }) kind!: 'transfer_department' | 'change_manager' | 'enrol';
   @Input({ required: true }) users: UserDto[] = [];
   @Output() done = new EventEmitter<{ succeeded: number; skipped: number; failed: number }>();
   @Output() closed = new EventEmitter<void>();
 
   private api = inject(UsersApiService);
   private deptApi = inject(DepartmentsApiService);
+  private coursesApi = inject(CoursesApiService);
 
   readonly loading = signal(true);
   readonly options = signal<Option[]>([]);
@@ -32,20 +34,31 @@ export class BulkUserModalComponent implements OnInit {
   readonly error = signal<string | null>(null);
 
   readonly isDept = computed(() => this.kind === 'transfer_department');
-  readonly title = computed(() => (this.isDept() ? 'Transfer department' : 'Change manager'));
-  readonly fieldLabel = computed(() => (this.isDept() ? 'Department' : 'New manager'));
+  readonly isEnrol = computed(() => this.kind === 'enrol');
+  readonly title = computed(() => (this.isDept() ? 'Transfer department' : this.isEnrol() ? 'Enrol in course' : 'Change manager'));
+  readonly fieldLabel = computed(() => (this.isDept() ? 'Department' : this.isEnrol() ? 'Course' : 'New manager'));
   readonly selected = computed(() => this.options().find((o) => o.id === this.selectedId()) ?? null);
   readonly filtered = computed(() => {
     const q = this.search().trim().toLowerCase();
     return q ? this.options().filter((o) => o.name.toLowerCase().includes(q)) : this.options();
   });
-  readonly confirmLabel = computed(() => this.selected() ? `${this.isDept() ? 'Transfer to' : 'Change to'} ${this.selected()!.name}` : (this.isDept() ? 'Transfer department' : 'Change manager'));
+  readonly confirmLabel = computed(() => {
+    const verb = this.isDept() ? 'Transfer to' : this.isEnrol() ? 'Enrol in' : 'Change to';
+    const fallback = this.isDept() ? 'Transfer department' : this.isEnrol() ? 'Enrol in course' : 'Change manager';
+    return this.selected() ? `${verb} ${this.selected()!.name}` : fallback;
+  });
 
   async ngOnInit(): Promise<void> {
     try {
       if (this.isDept()) {
         const res = await this.deptApi.list();
         this.options.set(res.items.map((d) => ({ id: d.id, name: d.name, meta: `${d.userCount} member${d.userCount === 1 ? '' : 's'}` })));
+      } else if (this.isEnrol()) {
+        const res = await this.coursesApi.list({ limit: 100 } as never);
+        const items = (res as { items?: { id: string; title: string; status?: string; category?: { name?: string } | null; lesson_count?: number }[] }).items ?? [];
+        this.options.set(items
+          .filter((c) => c.status === 'published')
+          .map((c) => ({ id: c.id, name: c.title, meta: c.category?.name ?? `${c.lesson_count ?? 0} lessons` })));
       } else {
         const res = await this.api.list({ role: 'manager', pageSize: 100 });
         this.options.set(res.items.map((u) => ({ id: u.id, name: u.name, meta: u.designation ?? u.email })));
@@ -63,7 +76,9 @@ export class BulkUserModalComponent implements OnInit {
     if (!this.selectedId() || this.saving()) return;
     this.saving.set(true);
     this.error.set(null);
-    const params = this.isDept() ? { department_id: this.selectedId() } : { manager_id: this.selectedId() };
+    const params = this.isDept() ? { department_id: this.selectedId() }
+      : this.isEnrol() ? { course_id: this.selectedId() }
+      : { manager_id: this.selectedId() };
     try {
       const res = await this.api.bulkAction(this.users.map((u) => u.id), this.kind, params, this.uuid());
       this.done.emit({ succeeded: res.succeeded, skipped: res.skipped, failed: res.failed });

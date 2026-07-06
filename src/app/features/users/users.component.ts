@@ -79,11 +79,16 @@ export class UsersComponent {
   readonly enrolmentStatus = signal<string>('any');
   readonly courseFilter = signal<'all' | string>('all');
   readonly managerFilter = signal<'all' | string>('all');
+  readonly progressMin = signal<number | null>(null);
+  readonly progressMax = signal<number | null>(null);
+  /** Progress range only applies once a course is picked (backend requires it). */
+  readonly progressEnabled = computed(() => this.courseFilter() !== 'all');
 
   // ---- M5 aggregate columns (persisted) ----
   readonly showColumns = signal<boolean>(this.readColsPref());
   readonly advancedCount = computed(() =>
-    (this.enrolmentStatus() !== 'any' ? 1 : 0) + (this.courseFilter() !== 'all' ? 1 : 0) + (this.managerFilter() !== 'all' ? 1 : 0),
+    (this.enrolmentStatus() !== 'any' ? 1 : 0) + (this.courseFilter() !== 'all' ? 1 : 0) + (this.managerFilter() !== 'all' ? 1 : 0)
+    + ((this.progressEnabled() && (this.progressMin() != null || this.progressMax() != null)) ? 1 : 0),
   );
 
   // ---- selection ----
@@ -119,6 +124,8 @@ export class UsersComponent {
         enrolmentStatus: this.enrolmentStatus() === 'any' ? undefined : this.enrolmentStatus(),
         enrolledInCourseId: this.courseFilter() === 'all' ? undefined : this.courseFilter(),
         managerId: this.managerFilter() === 'all' ? undefined : this.managerFilter(),
+        progressMin: this.progressEnabled() && this.progressMin() != null ? this.progressMin()! : undefined,
+        progressMax: this.progressEnabled() && this.progressMax() != null ? this.progressMax()! : undefined,
         includeColumns: this.showColumns() ? 'active_count,completed_count,overdue_count,last_activity' : undefined,
       };
       void this.load(query);
@@ -136,6 +143,8 @@ export class UsersComponent {
       enrolmentStatus: this.enrolmentStatus() === 'any' ? undefined : this.enrolmentStatus(),
       enrolledInCourseId: this.courseFilter() === 'all' ? undefined : this.courseFilter(),
       managerId: this.managerFilter() === 'all' ? undefined : this.managerFilter(),
+      progressMin: this.progressEnabled() && this.progressMin() != null ? this.progressMin()! : undefined,
+      progressMax: this.progressEnabled() && this.progressMax() != null ? this.progressMax()! : undefined,
       includeColumns: this.showColumns() ? 'active_count,completed_count,overdue_count,last_activity' : undefined,
     };
   }
@@ -185,15 +194,20 @@ export class UsersComponent {
   setDept(value: string): void { this.deptFilter.set(value); this.page.set(1); }
   toggleDeactivated(): void { this.showDeactivated.update((v) => !v); this.page.set(1); }
   setEnrolmentStatus(v: string): void { this.enrolmentStatus.set(v); this.page.set(1); }
-  setCourse(v: string): void { this.courseFilter.set(v); this.page.set(1); }
+  setCourse(v: string): void { this.courseFilter.set(v); if (v === 'all') { this.progressMin.set(null); this.progressMax.set(null); } this.page.set(1); }
   setManager(v: string): void { this.managerFilter.set(v); this.page.set(1); }
+  onProgress(which: 'min' | 'max', v: unknown): void {
+    const n = v === '' || v == null ? null : Math.max(0, Math.min(100, Number(v)));
+    (which === 'min' ? this.progressMin : this.progressMax).set(n);
+    this.page.set(1);
+  }
   toggleColumns(): void { const next = !this.showColumns(); this.showColumns.set(next); try { localStorage.setItem(COLS_KEY, String(next)); } catch { /* */ } }
   private readColsPref(): boolean { try { return localStorage.getItem(COLS_KEY) === 'true'; } catch { return false; } }
 
   clearFilters(): void {
     this.search.set(''); this.roleFilter.set('all'); this.deptFilter.set('all');
     this.showDeactivated.set(false); this.enrolmentStatus.set('any'); this.courseFilter.set('all');
-    this.managerFilter.set('all'); this.page.set(1);
+    this.managerFilter.set('all'); this.progressMin.set(null); this.progressMax.set(null); this.page.set(1);
   }
   toggleSort(key: SortKey): void {
     if (this.sortKey() === key) this.sortDir.update((d) => (d === 'asc' ? 'desc' : 'asc'));
@@ -253,10 +267,10 @@ export class UsersComponent {
     });
   }
   // Bulk modal (transfer department / change manager)
-  readonly bulkModal = signal<{ kind: 'transfer_department' | 'change_manager'; users: UserDto[] } | null>(null);
+  readonly bulkModal = signal<{ kind: 'transfer_department' | 'change_manager' | 'enrol'; users: UserDto[] } | null>(null);
   bulkTransferDept(): void { this.actionsOpen.set(false); this.bulkModal.set({ kind: 'transfer_department', users: this.selectedRows() }); }
   bulkChangeManager(): void { this.actionsOpen.set(false); this.bulkModal.set({ kind: 'change_manager', users: this.selectedRows() }); }
-  bulkEnrol(): void { this.actionsOpen.set(false); this.toast.add({ severity: 'info', summary: 'Enrol in course', detail: 'Opens the assign-course modal.', life: 3000 }); }
+  bulkEnrol(): void { this.actionsOpen.set(false); this.bulkModal.set({ kind: 'enrol', users: this.selectedRows() }); }
   private selectedRows(): UserDto[] { return this.rows().filter((u) => this.selected().has(u.id)); }
   onBulkDone(res: { succeeded: number; skipped: number; failed: number }): void {
     this.bulkModal.set(null);
