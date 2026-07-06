@@ -9,6 +9,7 @@ import { UsersApiService } from '../../core/api/users.api.service';
 import { DepartmentsApiService } from '../../core/api/departments.api.service';
 import { AssignableRole, UserStatus } from '../../core/api/org.types';
 import { apiError } from '../../core/api/api-error';
+import { UserTabsComponent } from './user-tabs.component';
 
 interface SelectOption {
   label: string;
@@ -21,7 +22,7 @@ interface SelectOption {
  */
 @Component({
   selector: 'app-user-edit',
-  imports: [SelectAutoFilterDirective, TitleCasePipe, FormsModule, RouterLink, Select],
+  imports: [SelectAutoFilterDirective, TitleCasePipe, FormsModule, RouterLink, Select, UserTabsComponent],
   templateUrl: './user-edit.component.html',
   styleUrl: './user-edit.component.scss',
 })
