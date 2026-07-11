@@ -136,6 +136,13 @@ export class LessonContentApiService {
       }),
     );
   }
+  updateAudioThumbnail(lessonId: string, thumbnailUrl: string | null): Promise<AudioContent> {
+    return firstValueFrom(
+      this.http.patch<AudioContent>(`${this.base}/${lessonId}/audio`, {
+        thumbnail_url: thumbnailUrl,
+      }),
+    );
+  }
 
   // pdf (multipart upload — dev media pipeline)
   getPdf(lessonId: string): Promise<PdfContent | null> {
@@ -144,12 +151,16 @@ export class LessonContentApiService {
   uploadPdf(lessonId: string, file: File, onProgress?: (pct: number) => void): Promise<PdfContent> {
     return this.postFile<PdfContent>(`${this.base}/${lessonId}/pdf`, [file], 'file', onProgress);
   }
-  updatePdf(lessonId: string, autoCompleteOnLastPage: boolean): Promise<PdfContent> {
-    return firstValueFrom(
-      this.http.patch<PdfContent>(`${this.base}/${lessonId}/pdf`, {
-        auto_complete_on_last_page: autoCompleteOnLastPage,
-      }),
-    );
+  updatePdf(
+    lessonId: string,
+    autoCompleteOnLastPage: boolean,
+    minPagesRead?: number | null,
+  ): Promise<PdfContent> {
+    const payload: { auto_complete_on_last_page: boolean; min_pages_read?: number | null } = {
+      auto_complete_on_last_page: autoCompleteOnLastPage,
+    };
+    if (minPagesRead !== undefined) payload.min_pages_read = minPagesRead;
+    return firstValueFrom(this.http.patch<PdfContent>(`${this.base}/${lessonId}/pdf`, payload));
   }
 
   // image gallery (multi-file upload — dev media pipeline)
@@ -164,6 +175,13 @@ export class LessonContentApiService {
   reorderGallery(lessonId: string, order: string[]): Promise<GalleryContent> {
     return firstValueFrom(
       this.http.patch<GalleryContent>(`${this.base}/${lessonId}/gallery`, { order }),
+    );
+  }
+  updateGalleryCompletion(lessonId: string, minImagesViewed: number | null): Promise<GalleryContent> {
+    return firstValueFrom(
+      this.http.patch<GalleryContent>(`${this.base}/${lessonId}/gallery`, {
+        min_images_viewed: minImagesViewed,
+      }),
     );
   }
   updateGalleryImage(lessonId: string, imageId: string, caption: string | null): Promise<GalleryContent> {

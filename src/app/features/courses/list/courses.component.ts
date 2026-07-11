@@ -3,7 +3,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Select } from 'primeng/select';
 import { SelectAutoFilterDirective } from '../../../shared/select-auto-filter.directive';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { CoursesApiService } from '../../../core/api/courses.api.service';
 import { CourseListItem, CourseStatus } from '../../../core/api/course.types';
 import { apiError } from '../../../core/api/api-error';
@@ -25,7 +25,7 @@ interface SelectOption {
  */
 @Component({
   selector: 'app-courses',
-  imports: [SelectAutoFilterDirective, FormsModule, Select, RouterLink],
+  imports: [SelectAutoFilterDirective, FormsModule, Select],
   templateUrl: './courses.component.html',
   styleUrl: './courses.component.scss',
 })
@@ -58,10 +58,9 @@ export class CoursesComponent implements OnInit {
     { label: 'All categories', value: '' },
     ...this.categoryOptions(),
   ]);
-  readonly categoryFormOptions = computed<SelectOption[]>(() => [
-    { label: 'No category', value: '' },
-    ...this.categoryOptions(),
-  ]);
+  readonly categoryFormOptions = computed<SelectOption[]>(() =>
+    this.categoryOptions(),
+  );
 
   // ---- create modal ----
   readonly modalOpen = signal(false);
@@ -74,6 +73,7 @@ export class CoursesComponent implements OnInit {
     () =>
       this.fTitle().trim().length > 0 &&
       this.fShortDesc().trim().length > 0 &&
+      this.fCategoryId() !== null &&
       !this.saving(),
   );
 

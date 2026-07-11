@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { AuthLayoutComponent } from './layout/auth-layout/auth-layout.component';
 import { AdminLayoutComponent } from './layout/admin-layout/admin-layout.component';
 import { adminRoleGuard, adminOnlyGuard } from './core/auth/role.guard';
+import { pendingChangesGuard } from './core/guards/pending-changes.guard';
 
 export const routes: Routes = [
   // Protected admin surfaces — wrapped in AdminLayout, guarded by role.
@@ -123,6 +124,7 @@ export const routes: Routes = [
         path: 'courses/:id',
         title: 'Course builder · Elevity Hub Admin',
         canActivate: [adminOnlyGuard],
+        canDeactivate: [pendingChangesGuard],
         loadComponent: () =>
           import('./features/courses/builder/course-builder.component').then(
             (m) => m.CourseBuilderComponent,

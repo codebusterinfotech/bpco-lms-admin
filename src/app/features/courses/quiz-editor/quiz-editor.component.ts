@@ -50,8 +50,16 @@ export class QuizEditorComponent implements OnChanges {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly savedAt = signal<number | null>(null);
+  /** Count of in-flight autosave requests — drives the Google-Docs-style status. */
+  private readonly inflight = signal(0);
+  readonly autosaveStatus = computed<'idle' | 'saving' | 'saved'>(() =>
+    this.inflight() > 0 ? 'saving' : this.savedAt() ? 'saved' : 'idle',
+  );
   readonly quiz = signal<QuizContent | null>(null);
   readonly questions = signal<DraftQuestion[]>([]);
+  /** Questions and Quiz configuration cards start collapsed; toggled by clicking their headers. */
+  readonly questionsOpen = signal(false);
+  readonly configOpen = signal(false);
   readonly expandedId = signal<string | null>(null);
   readonly savingId = signal<string | null>(null);
   readonly dragId = signal<string | null>(null);
@@ -218,11 +226,12 @@ export class QuizEditorComponent implements OnChanges {
       options: q.options.map((o) => ({ option_text: o.option_text, is_correct: o.is_correct })),
     };
     try {
-      const updated = q.id.startsWith('tmp_')
-        ? await this.api.addQuestion(quiz.id, payload)
-        : await this.api.updateQuestion(quiz.id, q.id, payload);
+      const updated = await this.autosave(() =>
+        q.id.startsWith('tmp_')
+          ? this.api.addQuestion(quiz.id, payload)
+          : this.api.updateQuestion(quiz.id, q.id, payload),
+      );
       this.applyQuiz(updated);
-      this.savedAt.set(Date.now());
       // keep the most-recently-added question expanded
       if (q.id.startsWith('tmp_')) {
         const last = updated.questions[updated.questions.length - 1];
@@ -244,9 +253,8 @@ export class QuizEditorComponent implements OnChanges {
     }
     if (!quiz) return;
     try {
-      const updated = await this.api.deleteQuestion(quiz.id, q.id);
+      const updated = await this.autosave(() => this.api.deleteQuestion(quiz.id, q.id));
       this.applyQuiz(updated);
-      this.savedAt.set(Date.now());
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not delete the question.');
     }
@@ -274,9 +282,8 @@ export class QuizEditorComponent implements OnChanges {
     const savedIds = arr.filter((x) => !x.id.startsWith('tmp_')).map((x) => x.id);
     if (quiz && savedIds.length) {
       try {
-        const updated = await this.api.reorderQuestions(quiz.id, savedIds);
+        const updated = await this.autosave(() => this.api.reorderQuestions(quiz.id, savedIds));
         this.applyQuiz(updated);
-        this.savedAt.set(Date.now());
       } catch (err) {
         this.error.set(apiError(err).message ?? 'Could not reorder the questions.');
       }
@@ -289,11 +296,26 @@ export class QuizEditorComponent implements OnChanges {
     if (!quiz) return;
     this.quiz.set({ ...quiz, ...(patch as Partial<QuizContent>) });
     try {
-      const updated = await this.api.updateConfig(quiz.id, patch);
+      const updated = await this.autosave(() => this.api.updateConfig(quiz.id, patch));
       this.quiz.set({ ...updated });
-      this.savedAt.set(Date.now());
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not save quiz settings.');
+    }
+  }
+
+  /**
+   * Runs an autosave request with a Google-Docs-style status: the header shows
+   * "Saving…" (with a spinner) while any request is in flight, flipping to
+   * "Saved" only once the API resolves. Errors propagate to the caller.
+   */
+  private async autosave<T>(op: () => Promise<T>): Promise<T> {
+    this.inflight.update((n) => n + 1);
+    try {
+      const result = await op();
+      this.savedAt.set(Date.now());
+      return result;
+    } finally {
+      this.inflight.update((n) => n - 1);
     }
   }
 }

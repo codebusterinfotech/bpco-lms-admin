@@ -3,13 +3,15 @@
 } @else if (quiz(); as qz) {
   <!-- Questions card -->
   <div class="lc-card">
-    <div class="lc-card__head">
+    <div class="lc-card__head lc-card__head--toggle" [class.lc-card__head--flush]="!questionsOpen()" (click)="questionsOpen.set(!questionsOpen())">
       <div>
         <div class="lc-card__title">Questions</div>
         <div class="lc-card__sub">Click a question to expand and edit. Drag to reorder.</div>
       </div>
+      <span class="q-chevron" [class.q-chevron--open]="questionsOpen()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></span>
     </div>
 
+    @if (questionsOpen()) {
     <div class="quiz-summary">
       <span class="quiz-summary__item"><strong>{{ questions().length }}</strong> question{{ questions().length === 1 ? '' : 's' }}</span>
       <span class="quiz-summary__sep"></span>
@@ -111,6 +113,7 @@
     </div>
 
     <div class="add-q-types">
+      <span class="add-q-label">Click to Add New Question:</span>
       <button class="add-q-btn" type="button" (click)="addQuestion('single_choice')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         Single choice
@@ -124,17 +127,20 @@
         True / false
       </button>
     </div>
+    }
   </div>
 
   <!-- Quiz configuration card -->
   <div class="lc-card">
-    <div class="lc-card__head">
+    <div class="lc-card__head lc-card__head--toggle" [class.lc-card__head--flush]="!configOpen()" (click)="configOpen.set(!configOpen())">
       <div>
         <div class="lc-card__title">Quiz configuration</div>
         <div class="lc-card__sub">How the quiz behaves at runtime — pass mark, attempts, time limit, and what's shown to the learner.</div>
       </div>
+      <span class="q-chevron" [class.q-chevron--open]="configOpen()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></span>
     </div>
 
+    @if (configOpen()) {
     <div class="cfg-grid">
       <div class="cfg-field">
         <label class="cfg-field__label">Pass mark</label>
@@ -184,6 +190,7 @@
         <span class="toggle"><input type="checkbox" [ngModel]="qz.show_explanations" (ngModelChange)="patchConfig({ show_explanations: $event })" /><span class="toggle__slider"></span></span>
       </label>
     </div>
+    }
   </div>
 
   <!-- Completion rule card -->
@@ -196,7 +203,11 @@
     </div>
   </div>
 
-  @if (savedAt()) { <span class="editor__saved">Saved</span> }
+  @if (autosaveStatus() === 'saving') {
+    <span class="editor__saved editor__saved--saving"><svg class="editor__spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Saving…</span>
+  } @else if (autosaveStatus() === 'saved') {
+    <span class="editor__saved">Saved</span>
+  }
 }
 
 @if (error()) { <div class="editor__error">{{ error() }}</div> }

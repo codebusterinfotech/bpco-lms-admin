@@ -84,7 +84,10 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
       },
       {
         label: 'Content',
-        items: [{ label: 'Courses', key: 'courses', route: '/courses' }],
+        items: [
+          { label: 'Courses', key: 'courses', route: '/courses' },
+          { label: 'Categories', key: 'categories', route: '/course-categories' },
+        ],
       },
       {
         label: 'Reports',

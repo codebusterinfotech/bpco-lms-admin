@@ -27,6 +27,7 @@ export interface CourseListItem {
   title: string;
   slug: string;
   cover_image_url: string | null;
+  thumbnail_url: string | null;
   short_description: string;
   status: CourseStatus;
   category: CategoryRef | null;
@@ -172,6 +173,7 @@ export interface AudioContent {
   file_format: string;
   duration_seconds: number | null;
   min_listen_percent: number;
+  thumbnail_url: string | null;
 }
 
 export interface PdfContent {
@@ -181,6 +183,8 @@ export interface PdfContent {
   file_size_bytes: number;
   page_count: number | null;
   auto_complete_on_last_page: boolean;
+  /** Minimum number of pages a learner must read to complete; null = no minimum. */
+  min_pages_read: number | null;
 }
 
 export interface GalleryImage {
@@ -198,6 +202,8 @@ export interface GalleryContent {
   lesson_id: string;
   image_count: number;
   max_images: number;
+  /** Minimum number of images a learner must view to complete; null = no minimum. */
+  min_images_viewed: number | null;
   images: GalleryImage[];
 }
 
@@ -328,6 +334,7 @@ export type UpdateCoursePayload = Partial<{
   short_description: string;
   full_description: string;
   cover_image_url: string | null;
+  thumbnail_url: string | null;
   category_id: string | null;
   slug: string;
   estimated_duration_minutes: number | null;

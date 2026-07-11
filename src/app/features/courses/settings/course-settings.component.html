@@ -14,9 +14,11 @@
     <button class="rail-item" [class.rail-item--active]="activeSection() === 'certificate'" (click)="jumpTo('certificate')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg> Certificate
     </button>
+    <!-- Hidden until learning-objective storage lands in the schema.
     <button class="rail-item" [class.rail-item--active]="activeSection() === 'objectives'" (click)="jumpTo('objectives')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="14" y2="18"/></svg> Learning objectives
     </button>
+    -->
     <button class="rail-item" [class.rail-item--active]="activeSection() === 'danger'" (click)="jumpTo('danger')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> Danger zone
     </button>
@@ -199,7 +201,7 @@
       }
     </section>
 
-    <!-- Learning objectives (deferred persistence) -->
+    <!-- Learning objectives — hidden until storage lands in the schema (deferred).
     <section class="setting-card" id="set-objectives">
       <div class="section-head">
         <div>
@@ -210,6 +212,7 @@
       </div>
       <div class="deferred-note">Learning-objective storage isn't in the schema yet; this arrives in a later pass.</div>
     </section>
+    -->
 
     <!-- Danger zone -->
     <section class="setting-card setting-card--danger" id="set-danger">

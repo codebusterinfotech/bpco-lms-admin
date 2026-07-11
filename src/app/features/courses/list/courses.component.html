@@ -12,7 +12,6 @@
     <div class="page-subtitle">{{ total() }} course{{ total() === 1 ? '' : 's' }} · {{ publishedCount() }} published</div>
   </div>
   <div class="header-actions">
-    <a class="btn btn-secondary" routerLink="/course-categories">Manage categories</a>
     <button class="btn btn-primary" type="button" (click)="openCreate()"><span class="icon-plus"></span> New course</button>
   </div>
 </div>
@@ -184,9 +183,12 @@
         </div>
 
         <div class="field">
-          <label class="field__label">Category <span class="field__hint">optional — set or change anytime</span></label>
+          <label class="field__label">Category <span class="req">*</span>
+            <span class="field__hint">you can change it anytime</span>
+          </label>
           <p-select styleClass="eh-select-full" [options]="categoryFormOptions()" [ngModel]="fCategoryId() ?? ''"
-            (onChange)="fCategoryId.set($event.value || null)" optionLabel="label" optionValue="value" appendTo="body" />
+            (onChange)="fCategoryId.set($event.value || null)" optionLabel="label" optionValue="value"
+            placeholder="Select a category" appendTo="body" />
         </div>
 
         @if (modalError()) { <div class="modal-error">{{ modalError() }}</div> }

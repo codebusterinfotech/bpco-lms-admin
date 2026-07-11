@@ -3,10 +3,15 @@
 .editor__loading { padding: 2rem; text-align: center; color: var(--color-text-muted); font-size: 0.875rem; }
 .editor__error { padding: 0.625rem 0.875rem; background: rgba(220, 38, 38, 0.08); border: 1px solid rgba(220, 38, 38, 0.25); border-radius: 8px; color: var(--color-danger); font-size: 0.8125rem; }
 .editor__saved { align-self: flex-start; font-size: 0.75rem; color: #16a34a; font-weight: 600; }
+.editor__saved--saving { display: inline-flex; align-items: center; gap: 0.375rem; color: var(--color-text-light); }
+.editor__spin { width: 13px; height: 13px; animation: editor-spin 0.7s linear infinite; }
+@keyframes editor-spin { to { transform: rotate(360deg); } }
 
 /* shared card shell (mirrors lesson-editor lc-card) */
 .lc-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; padding: 1.375rem 1.5rem; }
 .lc-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.lc-card__head--toggle { cursor: pointer; user-select: none; &:hover .lc-card__title { color: var(--color-primary); } }
+.lc-card__head--flush { margin-bottom: 0; }
 .lc-card__title { font-size: 0.875rem; font-weight: 700; color: var(--color-text); }
 .lc-card__sub { font-size: 0.75rem; color: var(--color-text-muted); margin-top: 0.125rem; }
 
@@ -66,7 +71,8 @@
 .q-partial { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.75rem; font-size: 0.75rem; color: var(--color-text-muted); cursor: pointer; }
 
 /* add-question buttons */
-.add-q-types { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.add-q-types { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.add-q-label { font-size: 0.8125rem; font-weight: 600; color: var(--color-text-muted); margin-right: 0.25rem; }
 .add-q-btn { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.625rem 0.875rem; background: var(--color-surface); border: 1.5px dashed #bbf7d0; color: #16a34a; border-radius: 9px; font-size: 0.8125rem; font-weight: 600; cursor: pointer; svg { width: 14px; height: 14px; } &:hover { background: rgba(22, 163, 74, 0.06); border-style: solid; } }
 
 /* configuration */

@@ -1,5 +1,5 @@
 // src/app/features/courses/builder/course-builder.component.ts
-import { Component, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -17,6 +17,7 @@ import {
   PublishReadiness,
 } from '../../../core/api/course.types';
 import { apiError } from '../../../core/api/api-error';
+import { HasPendingChanges } from '../../../core/guards/pending-changes.guard';
 import { LessonEditorComponent } from '../lesson-editor/lesson-editor.component';
 import { CourseSettingsComponent } from '../settings/course-settings.component';
 import { CourseCollaboratorsComponent } from '../collaborators/course-collaborators.component';
@@ -83,7 +84,7 @@ const TYPE_ICON_CLASS: Record<LessonContentType, string> = {
   templateUrl: './course-builder.component.html',
   styleUrls: ['./course-builder.component.scss'],
 })
-export class CourseBuilderComponent implements OnInit {
+export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private toast = inject(MessageService);
@@ -132,8 +133,19 @@ export class CourseBuilderComponent implements OnInit {
   readonly bShortDesc = signal('');
   readonly bFullDesc = signal('');
   readonly savedAt = signal<number | null>(null);
+  /** Count of in-flight autosave requests — drives the Google-Docs-style status pill. */
+  private readonly inflight = signal(0);
+  /** True while the embedded lesson editor is saving/uploading media. */
+  readonly editorBusy = signal(false);
+  readonly autosaveStatus = computed<'idle' | 'saving' | 'saved'>(() =>
+    this.inflight() > 0 || this.editorBusy() ? 'saving' : this.savedAt() ? 'saved' : 'idle',
+  );
+  /** Any in-flight autosave or media upload — blocks leaving the page until it settles. */
+  readonly busySaving = computed(() => this.inflight() > 0 || this.editorBusy());
   readonly coverInfo = signal<string | null>(null);
   readonly coverPreview = signal<string | null>(null);
+  readonly thumbInfo = signal<string | null>(null);
+  readonly thumbPreview = signal<string | null>(null);
 
   // module title inline edit
   readonly mTitle = signal('');
@@ -183,6 +195,23 @@ export class CourseBuilderComponent implements OnInit {
     const id = this.route.snapshot.paramMap.get('id')!;
     this.courseId.set(id);
     await this.load();
+  }
+
+  /** Native "Leave site?" prompt on tab close / refresh / hard navigation while a save or upload is running. */
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(e: BeforeUnloadEvent): void {
+    if (this.busySaving()) {
+      e.preventDefault();
+      e.returnValue = ''; // required for the browser to show the dialog
+    }
+  }
+
+  /** In-app route guard: confirm before navigating away mid-upload/save. */
+  canDeactivate(): boolean {
+    if (!this.busySaving()) return true;
+    return window.confirm(
+      'An upload or save is still in progress. If you leave now, those changes may be lost.\n\nLeave anyway?',
+    );
   }
 
   private async load(): Promise<void> {
@@ -303,11 +332,27 @@ export class CourseBuilderComponent implements OnInit {
     }
   }
 
+  /**
+   * Runs an autosave request with a Google-Docs-style status: the header shows
+   * "Saving…" (with a spinner) while any request is in flight, flipping to
+   * "Saved" only once the API resolves. Errors propagate to the caller.
+   */
+  private async autosave<T>(op: () => Promise<T>): Promise<T> {
+    this.inflight.update((n) => n + 1);
+    try {
+      const result = await op();
+      this.savedAt.set(Date.now());
+      return result;
+    } finally {
+      this.inflight.update((n) => n - 1);
+    }
+  }
+
   private async saveLessonPatch(patch: Record<string, unknown>): Promise<void> {
     const id = this.selLessonId();
     if (!id) return;
     try {
-      const updated = await this.lessonsApi.update(id, patch);
+      const updated = await this.autosave(() => this.lessonsApi.update(id, patch));
       // reflect title in the tree + selected display
       this.modules.update((ms) =>
         ms.map((m) =>
@@ -386,8 +431,7 @@ export class CourseBuilderComponent implements OnInit {
       patch['full_description'] = this.bFullDesc();
     }
     try {
-      this.course.set(await this.api.update(this.courseId(), patch));
-      this.savedAt.set(Date.now());
+      this.course.set(await this.autosave(() => this.api.update(this.courseId(), patch)));
       void this.refreshReadiness();
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not save changes.');
@@ -412,12 +456,40 @@ export class CourseBuilderComponent implements OnInit {
     reader.onload = async () => {
       try {
         const dataUrl = reader.result as string;
-        this.course.set(await this.api.update(this.courseId(), { cover_image_url: dataUrl }));
-        this.savedAt.set(Date.now());
+        this.course.set(await this.autosave(() => this.api.update(this.courseId(), { cover_image_url: dataUrl })));
         this.coverInfo.set('Cover saved. (Stored inline for now; the media pipeline will move it to CDN storage.)');
         void this.refreshReadiness();
       } catch (err) {
         this.coverInfo.set(apiError(err).message ?? 'Could not save the cover image.');
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  /** Square (1:1) thumbnail upload — complements the 16:9 cover. Mirrors onCoverSelected. */
+  onThumbSelected(ev: Event): void {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = ''; // allow re-selecting the same file
+    if (!file) return;
+    if (!/^image\/(png|jpe?g|webp)$/.test(file.type)) {
+      this.thumbInfo.set('Please choose a PNG, JPG, or WebP image.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      this.thumbInfo.set('Image is larger than 5 MB. Please choose a smaller file.');
+      return;
+    }
+    this.thumbPreview.set(URL.createObjectURL(file));
+    this.thumbInfo.set('Uploading…');
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const dataUrl = reader.result as string;
+        this.course.set(await this.autosave(() => this.api.update(this.courseId(), { thumbnail_url: dataUrl })));
+        this.thumbInfo.set('Thumbnail saved. (Stored inline for now; the media pipeline will move it to CDN storage.)');
+      } catch (err) {
+        this.thumbInfo.set(apiError(err).message ?? 'Could not save the thumbnail.');
       }
     };
     reader.readAsDataURL(file);
@@ -429,7 +501,7 @@ export class CourseBuilderComponent implements OnInit {
     const title = this.mTitle().trim();
     if (!m || !title || title === m.title) return;
     try {
-      await this.modulesApi.update(m.id, { title });
+      await this.autosave(() => this.modulesApi.update(m.id, { title }));
       this.modules.update((ms) => ms.map((x) => (x.id === m.id ? { ...x, title } : x)));
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not rename module.');
@@ -599,6 +671,25 @@ export class CourseBuilderComponent implements OnInit {
     this.applyCourse(await this.api.get(this.courseId()));
     this.savedAt.set(Date.now());
     void this.refreshReadiness();
+  }
+
+  /** Auto-fill estimated time from an uploaded video/audio — only if the admin hasn't set one. */
+  onMediaDuration(minutes: number): void {
+    const cur = this.lEstTime();
+    if (cur !== null && (cur as unknown as string) !== '') return;
+    this.lEstTime.set(minutes);
+    this.saveEstTime();
+  }
+
+  /** Lesson content saved/uploaded — refresh the course (storage pill) and mark "Saved". */
+  async onLessonChanged(): Promise<void> {
+    this.savedAt.set(Date.now());
+    void this.refreshReadiness();
+    try {
+      this.applyCourse(await this.api.get(this.courseId()));
+    } catch {
+      /* non-fatal — status/pill just stays as-is */
+    }
   }
 
   // ---- display helpers ----
