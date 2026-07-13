@@ -89,8 +89,12 @@ export class LessonEditorComponent implements OnChanges {
    */
   readonly safeEmbed = computed<SafeResourceUrl>(() => {
     let url = this.videoUrl() ?? '';
-    const k = this.videoReloadKey();
-    if (url && k) url += (url.includes('?') ? '&' : '?') + 'r=' + k;
+    if (url) {
+      const params = ['autoplay=false']; // never auto-play; learner presses play
+      const k = this.videoReloadKey();
+      if (k) params.push('r=' + k);
+      url += (url.includes('?') ? '&' : '?') + params.join('&');
+    }
     return this.sanitizer.bypassSecurityTrustResourceUrl(url);
   });
 

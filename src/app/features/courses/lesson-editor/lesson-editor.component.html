@@ -203,7 +203,7 @@
           @if (videoUrl()) {
             @if (videoIsEmbed()) {
               <div class="editor__embed">
-                <iframe [src]="safeEmbed()" loading="lazy" referrerpolicy="no-referrer" allow="accelerometer;gyroscope;autoplay;encrypted-media;picture-in-picture" allowfullscreen></iframe>
+                <iframe [src]="safeEmbed()" loading="lazy" referrerpolicy="no-referrer" allow="accelerometer;gyroscope;encrypted-media;picture-in-picture" allowfullscreen></iframe>
                 @if (videoEncoding()) {
                   <div class="encode-overlay">
                     <div class="encode-overlay__spin"></div>
