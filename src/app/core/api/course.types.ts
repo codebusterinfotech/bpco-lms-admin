@@ -30,6 +30,7 @@ export interface CourseListItem {
   thumbnail_url: string | null;
   short_description: string;
   status: CourseStatus;
+  sort_order: number;
   category: CategoryRef | null;
   owner: AuthorRef | null;
   collaborator_count: number;
@@ -79,7 +80,7 @@ export interface CourseListQuery {
   status?: CourseStatus | 'all';
   category_id?: string;
   owner_id?: string;
-  sort?: 'created_at_desc' | 'updated_at_desc' | 'title_asc';
+  sort?: 'created_at_desc' | 'updated_at_desc' | 'title_asc' | 'sort_order_asc';
   limit?: number;
   cursor?: string;
 }

@@ -85,20 +85,27 @@
 
           @for (m of modules(); track m.id) {
             <div class="module-block">
-              <div class="module-row" [class.module-row--selected]="selKind() === 'module' && selModuleId() === m.id" (click)="selectModule(m)">
+              <div class="module-row" [class.module-row--selected]="selKind() === 'module' && selModuleId() === m.id"
+                [class.tree-dragging]="dragModuleId() === m.id"
+                [class.tree-drop-target]="dragOverModuleId() === m.id && dragModuleId() !== m.id"
+                draggable="true"
+                (dragstart)="onModuleDragStart(m, $event)" (dragover)="onModuleDragOver($event, m)" (drop)="onModuleDrop(m)" (dragend)="clearDrag()"
+                (click)="selectModule(m)">
                 <span class="chevron" [class.chevron--collapsed]="!isExpanded(m.id)" (click)="toggleExpand(m.id, $event)">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
                 </span>
                 <span class="module-name">{{ moduleIndex(m.id) }}. {{ m.title }}</span>
                 <span class="module-meta">{{ m.lessons.length }}</span>
-                <button class="module-menu" type="button" (click)="confirmDeleteModule(m, $event)" aria-label="Delete module">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
-                </button>
               </div>
               @if (isExpanded(m.id)) {
                 <div class="lesson-list">
                   @for (l of m.lessons; track l.id) {
-                    <div class="lesson-row" [class.lesson-row--selected]="selLessonId() === l.id" (click)="selectLesson(l, m.id)">
+                    <div class="lesson-row" [class.lesson-row--selected]="selLessonId() === l.id"
+                      [class.tree-dragging]="dragLesson()?.id === l.id"
+                      [class.tree-drop-target]="dragOverLessonId() === l.id && dragLesson()?.id !== l.id"
+                      draggable="true"
+                      (dragstart)="onLessonDragStart(l, m.id, $event)" (dragover)="onLessonDragOver($event, l, m.id)" (drop)="onLessonDrop(l, m.id)" (dragend)="clearDrag()"
+                      (click)="selectLesson(l, m.id)">
                       <span class="lesson-type-icon {{ typeIconClass(l.content_type) }}">
                         <ng-container [ngTemplateOutlet]="typeIcon" [ngTemplateOutletContext]="{ $implicit: l.content_type }"></ng-container>
                       </span>
@@ -237,7 +244,7 @@
                         }
                       </div>
                     </div>
-                    <span class="lesson-card__req">{{ l.is_required ? 'Required' : 'Optional' }}</span>
+                    <span class="lesson-card__req" [class.lesson-card__req--required]="l.is_required">{{ l.is_required ? 'Required' : 'Optional' }}</span>
                     <button class="lesson-card__del" type="button" (click)="confirmDeleteLesson(mod.id, l, $event)" aria-label="Delete lesson">✕</button>
                   </div>
                 } @empty {
@@ -258,6 +265,16 @@
                         <span class="type-option__label">{{ t.label }}</span>
                       </div>
                     }
+                  </div>
+                </div>
+
+                <div class="danger-card">
+                  <div class="danger-row">
+                    <div>
+                      <div class="danger-row__label">Delete this module</div>
+                      <div class="danger-row__sub">Removes the module and all its lessons. Learner progress on those lessons is wiped.</div>
+                    </div>
+                    <button class="btn btn-danger" type="button" (click)="confirmDeleteModule(mod, $event)">Delete module</button>
                   </div>
                 </div>
               </div>

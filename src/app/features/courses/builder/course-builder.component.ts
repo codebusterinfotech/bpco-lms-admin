@@ -114,6 +114,12 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   readonly selTitle = signal<string>('');
   readonly expanded = signal<Set<string>>(new Set());
 
+  // ---- drag reorder (tree) ----
+  readonly dragModuleId = signal<string | null>(null);
+  readonly dragLesson = signal<{ id: string; moduleId: string } | null>(null);
+  readonly dragOverModuleId = signal<string | null>(null);
+  readonly dragOverLessonId = signal<string | null>(null);
+
   // selected lesson's editable fields (lesson-level, autosaved)
   readonly lTitle = signal('');
   readonly lDesc = signal('');
@@ -238,9 +244,8 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
               })),
           })),
       );
-      // expand the first module by default
-      const first = this.modules()[0];
-      if (first) this.expanded.set(new Set([first.id]));
+      // expand all modules by default on load
+      this.expanded.set(new Set(this.modules().map((m) => m.id)));
       this.error.set(null);
       void this.refreshReadiness();
       void this.refreshCollaboratorCount();
@@ -407,6 +412,83 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   }
   moduleIndex(id: string): number {
     return this.modules().findIndex((m) => m.id === id) + 1;
+  }
+
+  // ---- drag reorder ----
+  clearDrag(): void {
+    this.dragModuleId.set(null);
+    this.dragLesson.set(null);
+    this.dragOverModuleId.set(null);
+    this.dragOverLessonId.set(null);
+  }
+  onModuleDragStart(m: TreeModule, ev: DragEvent): void {
+    ev.stopPropagation();
+    this.dragModuleId.set(m.id);
+    if (ev.dataTransfer) {
+      ev.dataTransfer.effectAllowed = 'move';
+      ev.dataTransfer.setData('text/plain', m.id);
+    }
+  }
+  onModuleDragOver(ev: DragEvent, m: TreeModule): void {
+    if (!this.dragModuleId()) return; // only while dragging a module
+    ev.preventDefault();
+    if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'move';
+    if (this.dragOverModuleId() !== m.id) this.dragOverModuleId.set(m.id);
+  }
+  async onModuleDrop(target: TreeModule): Promise<void> {
+    const fromId = this.dragModuleId();
+    this.clearDrag();
+    if (!fromId || fromId === target.id) return;
+    const arr = [...this.modules()];
+    const fromIdx = arr.findIndex((x) => x.id === fromId);
+    const toIdx = arr.findIndex((x) => x.id === target.id);
+    if (fromIdx < 0 || toIdx < 0) return;
+    const [moved] = arr.splice(fromIdx, 1);
+    arr.splice(toIdx, 0, moved);
+    this.modules.set(arr); // optimistic
+    try {
+      await this.modulesApi.reorder(this.courseId(), arr.map((x) => x.id));
+    } catch (err) {
+      this.error.set(apiError(err).message ?? 'Could not reorder modules.');
+      await this.load();
+    }
+  }
+  onLessonDragStart(l: TreeLesson, moduleId: string, ev: DragEvent): void {
+    ev.stopPropagation();
+    this.dragLesson.set({ id: l.id, moduleId });
+    if (ev.dataTransfer) {
+      ev.dataTransfer.effectAllowed = 'move';
+      ev.dataTransfer.setData('text/plain', l.id);
+    }
+  }
+  onLessonDragOver(ev: DragEvent, l: TreeLesson, moduleId: string): void {
+    const d = this.dragLesson();
+    if (!d || d.moduleId !== moduleId) return; // reorder only within the same module
+    ev.preventDefault();
+    if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'move';
+    if (this.dragOverLessonId() !== l.id) this.dragOverLessonId.set(l.id);
+  }
+  async onLessonDrop(target: TreeLesson, moduleId: string): Promise<void> {
+    const d = this.dragLesson();
+    this.clearDrag();
+    if (!d || d.moduleId !== moduleId || d.id === target.id) return;
+    const mods = [...this.modules()];
+    const mi = mods.findIndex((m) => m.id === moduleId);
+    if (mi < 0) return;
+    const lessons = [...mods[mi].lessons];
+    const fromIdx = lessons.findIndex((x) => x.id === d.id);
+    const toIdx = lessons.findIndex((x) => x.id === target.id);
+    if (fromIdx < 0 || toIdx < 0) return;
+    const [moved] = lessons.splice(fromIdx, 1);
+    lessons.splice(toIdx, 0, moved);
+    mods[mi] = { ...mods[mi], lessons };
+    this.modules.set(mods); // optimistic
+    try {
+      await this.lessonsApi.reorder(moduleId, lessons.map((x) => x.id));
+    } catch (err) {
+      this.error.set(apiError(err).message ?? 'Could not reorder lessons.');
+      await this.load();
+    }
   }
   typeIconClass(t: LessonContentType): string {
     return TYPE_ICON_CLASS[t];

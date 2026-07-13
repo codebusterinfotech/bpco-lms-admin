@@ -9,7 +9,7 @@ import { CourseListItem, CourseStatus } from '../../../core/api/course.types';
 import { apiError } from '../../../core/api/api-error';
 
 type StatusFilter = 'all' | CourseStatus;
-type SortValue = 'created_at_desc' | 'updated_at_desc' | 'title_asc';
+type SortValue = 'created_at_desc' | 'updated_at_desc' | 'title_asc' | 'sort_order_asc';
 
 interface SelectOption {
   label: string;
@@ -52,7 +52,12 @@ export class CoursesComponent implements OnInit {
     { label: 'Newest first', value: 'created_at_desc' },
     { label: 'Recently updated', value: 'updated_at_desc' },
     { label: 'Title A–Z', value: 'title_asc' },
+    { label: 'Custom order', value: 'sort_order_asc' },
   ];
+  /** Drag-to-reorder is only meaningful in "Custom order" mode. */
+  readonly canReorder = computed(() => this.sort() === 'sort_order_asc');
+  readonly dragId = signal<string | null>(null);
+  readonly dragOverId = signal<string | null>(null);
   readonly categoryOptions = signal<SelectOption[]>([]);
   readonly categoryFilterOptions = computed<SelectOption[]>(() => [
     { label: 'All categories', value: '' },
@@ -142,12 +147,58 @@ export class CoursesComponent implements OnInit {
     await this.reload();
   }
 
-  open(id: string): void {
+  private goto(id: string): void {
     this.router.navigate(['/courses', id]);
+  }
+  open(id: string): void {
+    // In "Custom order" mode the row is a drag target, so a click shouldn't
+    // navigate — open a course from the ⋮ menu (Edit) instead.
+    if (this.canReorder()) return;
+    this.goto(id);
   }
   toggleMenu(id: string, ev: Event): void {
     ev.stopPropagation();
     this.openMenuId.update((c) => (c === id ? null : id));
+  }
+
+  // ---- drag reorder (Custom order mode only) ----
+  onDragStart(course: CourseListItem, ev: DragEvent): void {
+    if (!this.canReorder()) return;
+    this.dragId.set(course.id);
+    if (ev.dataTransfer) {
+      ev.dataTransfer.effectAllowed = 'move';
+      // Required for Firefox to actually initiate the drag.
+      ev.dataTransfer.setData('text/plain', course.id);
+    }
+  }
+  onDragOver(ev: DragEvent, course: CourseListItem): void {
+    if (!this.canReorder()) return;
+    ev.preventDefault();
+    if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'move';
+    if (this.dragOverId() !== course.id) this.dragOverId.set(course.id);
+  }
+  onDragEnd(): void {
+    this.dragId.set(null);
+    this.dragOverId.set(null);
+  }
+  async onDrop(target: CourseListItem): Promise<void> {
+    const fromId = this.dragId();
+    this.dragId.set(null);
+    this.dragOverId.set(null);
+    if (!this.canReorder() || !fromId || fromId === target.id) return;
+    const arr = [...this.all()];
+    const fromIdx = arr.findIndex((c) => c.id === fromId);
+    const toIdx = arr.findIndex((c) => c.id === target.id);
+    if (fromIdx < 0 || toIdx < 0) return;
+    const [moved] = arr.splice(fromIdx, 1);
+    arr.splice(toIdx, 0, moved);
+    this.all.set(arr); // optimistic
+    try {
+      await this.api.reorder(arr.map((c) => c.id));
+    } catch {
+      this.error.set('Could not save the new order.');
+      await this.reload();
+    }
   }
 
   // ---- create ----
@@ -184,7 +235,7 @@ export class CoursesComponent implements OnInit {
   edit(c: CourseListItem, ev: Event): void {
     ev.stopPropagation();
     this.openMenuId.set(null);
-    this.open(c.id);
+    this.goto(c.id);
   }
   async archive(c: CourseListItem, ev: Event): Promise<void> {
     ev.stopPropagation();

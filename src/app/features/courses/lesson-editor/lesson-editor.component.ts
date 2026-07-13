@@ -80,14 +80,19 @@ export class LessonEditorComponent implements OnChanges {
     this.toast.add({ severity: 'error', summary: 'Wrong file type', detail, life: 4000 });
   }
 
+  /** Bumped when transcoding finishes to force the iframe to reload past Bunny's "Processing" placeholder. */
+  readonly videoReloadKey = signal(0);
   /**
    * Memoized so the iframe src keeps a stable object identity across change
    * detection — recomputing it per CD pass reloads (blinks) the Bunny player
-   * on every unrelated edit. Only re-derives when the video URL changes.
+   * on every unrelated edit. Only re-derives when the video URL (or reload key) changes.
    */
-  readonly safeEmbed = computed<SafeResourceUrl>(() =>
-    this.sanitizer.bypassSecurityTrustResourceUrl(this.videoUrl() ?? ''),
-  );
+  readonly safeEmbed = computed<SafeResourceUrl>(() => {
+    let url = this.videoUrl() ?? '';
+    const k = this.videoReloadKey();
+    if (url && k) url += (url.includes('?') ? '&' : '?') + 'r=' + k;
+    return this.sanitizer.bypassSecurityTrustResourceUrl(url);
+  });
 
   /** Reads a media file's duration client-side and returns whole minutes (rounded up, min 1). */
   private readDurationMinutes(file: File, kind: 'video' | 'audio'): Promise<number | null> {
@@ -117,7 +122,7 @@ export class LessonEditorComponent implements OnChanges {
   @ViewChild('rteCanvas') rteCanvas?: ElementRef<HTMLDivElement>;
   readonly html = signal('');
   readonly autoComplete = signal(true);
-  readonly TEXT_MAX_BYTES = 51200; // 50 KB (matches backend)
+  readonly TEXT_MAX_BYTES = 5 * 1024 * 1024; // 5 MB (matches backend)
   readonly quillModules = {
     toolbar: [
       [{ header: [1, 2, 3, 4, 5, 6, false] }],
@@ -132,6 +137,11 @@ export class LessonEditorComponent implements OnChanges {
     ],
   };
   readonly textBytes = computed(() => new TextEncoder().encode(this.html()).length);
+  /** Human-readable current size: KB under 1 MB, else MB. */
+  readonly textSizeLabel = computed(() => {
+    const b = this.textBytes();
+    return b < 1024 * 1024 ? `${(b / 1024).toFixed(1)} KB` : `${(b / (1024 * 1024)).toFixed(2)} MB`;
+  });
   readonly textWords = computed(() => {
     const plain = this.html().replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/gi, ' ').trim();
     return plain ? plain.split(/\s+/).length : 0;
@@ -485,6 +495,7 @@ export class LessonEditorComponent implements OnChanges {
     this.videoEncodeError.set(false);
     this.videoEncodePct.set(0);
     const lessonAtStart = this.lessonId;
+    let sawEncoding = false;
     const tick = async (): Promise<void> => {
       if (lessonAtStart !== this.lessonId) return; // switched lessons — abort
       try {
@@ -497,8 +508,12 @@ export class LessonEditorComponent implements OnChanges {
         }
         if (!s.encoding) {
           this.videoEncoding.set(false);
+          // The iframe loaded Bunny's "Processing video" placeholder during transcode
+          // and won't refresh itself — reload it now that the video is ready to play.
+          if (sawEncoding) this.videoReloadKey.update((k) => k + 1);
           return;
         }
+        sawEncoding = true;
         this.videoPollTimer = setTimeout(() => void tick(), 3000);
       } catch {
         this.videoPollTimer = setTimeout(() => void tick(), 5000);
@@ -802,11 +817,15 @@ export class LessonEditorComponent implements OnChanges {
       this.pdfUrl.set(c.pdf_url);
       this.pdfName.set(c.file_name);
       this.pdfSize.set(c.file_size_bytes);
+      this.pdfPages.set(c.page_count);
       this.pdfAutoComplete.set(c.auto_complete_on_last_page);
       this.pdfRequireRead.set((c.min_pages_read ?? 0) > 0);
       this.pdfMinPages.set(c.min_pages_read && c.min_pages_read > 0 ? c.min_pages_read : (c.page_count ?? 1));
       this.savedAt.set(Date.now());
       this.changed.emit();
+      // Auto-fill the lesson's estimated time from the page-count read estimate (≈1.2 min/page),
+      // same as video/audio duration. onMediaDuration only fills when the field is still empty.
+      if (c.page_count) this.durationDetected.emit(Math.max(1, Math.round(c.page_count * 1.2)));
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not upload the PDF.');
     } finally {
@@ -876,7 +895,7 @@ export class LessonEditorComponent implements OnChanges {
   syncHtml(): void {
     if (this.rteCanvas) this.html.set(this.rteCanvas.nativeElement.innerHTML);
   }
-  /** Stop pasted images becoming base64 (which blows the 50 KB limit). */
+  /** Stop pasted images becoming base64 (which blows the 5 MB limit). */
   onPaste(ev: ClipboardEvent): void {
     const items = ev.clipboardData?.items ? Array.from(ev.clipboardData.items) : [];
     if (items.some((it) => it.kind === 'file' && it.type.startsWith('image/'))) {
@@ -899,11 +918,11 @@ export class LessonEditorComponent implements OnChanges {
 
   async save(): Promise<void> {
     // Guard the text size client-side so we surface a clear message instead of a
-    // failed request (the backend rejects content over 50 KB). Pasted images embed
+    // failed request (the backend rejects content over 5 MB). Pasted images embed
     // as base64 and are the usual cause — use the Image button with a URL instead.
     if (this.contentType === 'text' && this.textBytes() > this.TEXT_MAX_BYTES) {
       this.error.set(
-        `Content is ${(this.textBytes() / 1024).toFixed(1)} KB — over the 50 KB limit. ` +
+        `Content is ${this.textSizeLabel()} — over the 5 MB limit. ` +
           `Remove large content or pasted images (use the Image button with a URL instead), then save.`,
       );
       return;

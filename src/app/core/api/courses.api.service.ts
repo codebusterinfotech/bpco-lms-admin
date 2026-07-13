@@ -57,6 +57,11 @@ export class CoursesApiService {
     return firstValueFrom(this.http.patch<CourseDetail>(`${this.base}/${id}`, payload));
   }
 
+  /** Persist a manual course order (drag-to-reorder). */
+  reorder(order: string[]): Promise<{ ok: boolean }> {
+    return firstValueFrom(this.http.patch<{ ok: boolean }>(`${this.base}/reorder`, { order }));
+  }
+
   archive(id: string, reason?: string): Promise<CourseDetail> {
     return firstValueFrom(
       this.http.post<CourseDetail>(`${this.base}/${id}/archive`, reason ? { reason } : {}),

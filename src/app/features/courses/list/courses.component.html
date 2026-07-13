@@ -31,6 +31,9 @@
     (onChange)="setSort($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
 
   <div class="filter-spacer"></div>
+  @if (canReorder()) {
+    <span class="reorder-hint">Drag rows to reorder · open a course from the ⋮ menu</span>
+  }
   <span class="result-count">{{ total() }} course{{ total() === 1 ? '' : 's' }}</span>
 </div>
 
@@ -54,9 +57,17 @@
         <tr><td colspan="7" class="empty-state">Loading courses…</td></tr>
       } @else {
         @for (course of rows(); track course.id) {
-          <tr [class.archived-row]="course.status === 'archived'" (click)="open(course.id)">
+          <tr [class.archived-row]="course.status === 'archived'"
+              [class.row-draggable]="canReorder()" [class.dragging]="dragId() === course.id"
+              [class.drop-target]="dragOverId() === course.id && dragId() !== course.id"
+              [attr.draggable]="canReorder() ? true : null"
+              (dragstart)="onDragStart(course, $event)" (dragover)="onDragOver($event, course)" (drop)="onDrop(course)" (dragend)="onDragEnd()"
+              (click)="open(course.id)">
             <td>
               <div class="course-cell">
+                @if (canReorder()) {
+                  <span class="course-drag" title="Drag to reorder" (click)="$event.stopPropagation()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="18" r="1"/></svg></span>
+                }
                 @if (course.cover_image_url) {
                   <img class="course-thumb" [src]="course.cover_image_url" alt="" />
                 } @else {
