@@ -438,13 +438,13 @@
           <input type="text" class="input" maxlength="255" placeholder="e.g., Welcome" [ngModel]="fLessonTitle()" (ngModelChange)="fLessonTitle.set($event)" />
         </div>
         <div class="field">
-          <label class="field__label">Content type</label>
-          <p-select styleClass="eh-select-full" [options]="lessonTypeOptions" [ngModel]="fLessonType()" (onChange)="fLessonType.set($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
+          <label class="field__label">Content type <span class="req">*</span></label>
+          <p-select styleClass="eh-select-full" [options]="lessonTypeOptions" [ngModel]="fLessonType()" (onChange)="fLessonType.set($event.value)" optionLabel="label" optionValue="value" placeholder="Select a content type" appendTo="body" />
         </div>
       </div>
       <div class="modal__footer">
         <button class="btn btn-secondary" type="button" (click)="lessonModalOpen.set(false)">Cancel</button>
-        <button class="btn btn-primary" type="button" [disabled]="!fLessonTitle().trim() || saving()" (click)="saveLesson()">{{ saving() ? 'Adding…' : 'Add lesson' }}</button>
+        <button class="btn btn-primary" type="button" [disabled]="!fLessonTitle().trim() || !fLessonType() || saving()" (click)="saveLesson()">{{ saving() ? 'Adding…' : 'Add lesson' }}</button>
       </div>
     </div>
   </div>

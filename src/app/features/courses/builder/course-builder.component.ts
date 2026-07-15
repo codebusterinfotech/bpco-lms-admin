@@ -47,10 +47,11 @@ export const LESSON_TYPE_OPTIONS: { label: string; value: LessonContentType }[] 
   { label: 'PDF', value: 'pdf' },
   { label: 'Audio', value: 'audio' },
   { label: 'Text', value: 'text' },
-  { label: 'Quiz', value: 'quiz' },
   { label: 'Gallery', value: 'image_gallery' },
   { label: 'YouTube', value: 'youtube' },
   { label: 'Link', value: 'external_link' },
+  // Quiz stays last — it's an assessment, not a content type you reach for by default.
+  { label: 'Quiz', value: 'quiz' },
 ];
 
 const TYPE_ICON_CLASS: Record<LessonContentType, string> = {
@@ -184,7 +185,9 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   readonly lessonModalOpen = signal(false);
   readonly lessonModuleId = signal<string | null>(null);
   readonly fLessonTitle = signal('');
-  readonly fLessonType = signal<LessonContentType>('text');
+  // null until the admin picks one — the content type is a deliberate choice, not
+  // a default to fall into.
+  readonly fLessonType = signal<LessonContentType | null>(null);
   readonly saving = signal(false);
 
   // destructive-warn modal
@@ -617,16 +620,19 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   openAddLesson(moduleId: string, type?: LessonContentType): void {
     this.lessonModuleId.set(moduleId);
     this.fLessonTitle.set('');
-    this.fLessonType.set(type ?? 'text');
+    // The type-grid entry point passes an explicit type; the plain "Add lesson"
+    // row leaves it unset.
+    this.fLessonType.set(type ?? null);
     this.lessonModalOpen.set(true);
   }
   async saveLesson(): Promise<void> {
     const title = this.fLessonTitle().trim();
     const moduleId = this.lessonModuleId();
-    if (!title || !moduleId) return;
+    const contentType = this.fLessonType();
+    if (!title || !moduleId || !contentType) return;
     this.saving.set(true);
     try {
-      const l = await this.lessonsApi.create(moduleId, { title, content_type: this.fLessonType() });
+      const l = await this.lessonsApi.create(moduleId, { title, content_type: contentType });
       const node: TreeLesson = {
         id: l.id,
         title: l.title,

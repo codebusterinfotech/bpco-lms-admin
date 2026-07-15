@@ -23,6 +23,15 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'activity',
+        title: 'Activity · Elevity Hub Admin',
+        canActivate: [adminOnlyGuard],
+        loadComponent: () =>
+          import('./features/dashboard/activity.component').then(
+            (m) => m.ActivityComponent,
+          ),
+      },
+      {
         path: 'users',
         title: 'Users · Elevity Hub Admin',
         canActivate: [adminOnlyGuard],

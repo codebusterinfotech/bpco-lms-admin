@@ -1,0 +1,46 @@
+<div class="dash">
+  <header class="dash-header">
+    <h1 class="dash-title">Activity</h1>
+    <a class="widget-foot" routerLink="/" style="margin:0;">‹ Back to dashboard</a>
+  </header>
+
+  @if (error()) {
+    <div class="dash-error-page">
+      <p class="dash-error-title">Couldn't load activity</p>
+      <button type="button" class="dash-btn" (click)="setFilter('all')">Try again</button>
+    </div>
+  } @else {
+    <!-- Type-filter chips -->
+    <div class="chips">
+      @for (c of chips; track c.key) {
+        <button type="button" class="chip" [class.on]="filter() === c.key" (click)="setFilter(c.key)">
+          {{ c.label }} <span class="chip-n">{{ count(c.key) }}</span>
+        </button>
+      }
+    </div>
+
+    <div class="widget" style="margin-top:16px;">
+      @if (loading()) {
+        <div class="widget-empty">Loading activity…</div>
+      } @else if (visible().length === 0) {
+        <div class="widget-empty">No events for this filter.</div>
+      } @else {
+        <ul class="feed">
+          @for (e of visible(); track e.id) {
+            <li class="feed-row" [class.linkable]="activityRoute(e)" [routerLink]="activityRoute(e)">
+              <span class="feed-ico" [class]="'ico--' + e.type" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12" /></svg>
+              </span>
+              <span class="feed-body">
+                <span class="feed-text">{{ activityText(e) }}
+                  @if (e.type === 'certificate_issued' && e.reference_id) { <span class="feed-cert">{{ e.reference_id }}</span> }
+                </span>
+                <span class="feed-time">{{ relativeTime(e.occurred_at) }}</span>
+              </span>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  }
+</div>

@@ -1,4 +1,200 @@
-<app-coming-soon
-  title="Dashboard"
-  subtitle="Tenant overview and key stats land in a later module."
-/>
+@let s = summary();
+
+<div class="dash">
+  <!-- ============ Header (design-tokens §10) ============ -->
+  <header class="dash-header">
+    <h1 class="dash-title">Dashboard</h1>
+    <div class="dash-header-right">
+      @if (s && !loading()) {
+        <span class="dash-refreshed">Refreshed {{ relativeTime(s.generated_at) }}</span>
+      }
+      <button
+        type="button"
+        class="dash-refresh"
+        [disabled]="refreshing() || rateLimited() || loading()"
+        [title]="rateLimited() ? 'Please wait a few seconds before refreshing again' : 'Refresh dashboard'"
+        (click)="onRefresh()"
+      >
+        <svg class="dash-refresh-ico" [class.spin]="refreshing()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" /><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" /></svg>
+        {{ refreshing() ? 'Refreshing' : 'Refresh' }}
+      </button>
+    </div>
+  </header>
+
+  @if (error() && !s) {
+    <!-- Whole-page error (backend api-spec §1 500 / admin-ui flows §7) -->
+    <div class="dash-error-page">
+      <p class="dash-error-title">The dashboard is temporarily unavailable</p>
+      <p class="dash-error-sub">Please try again in a few minutes.</p>
+      <button type="button" class="dash-btn" (click)="retry()">Try again</button>
+    </div>
+  } @else if (loading() && !s) {
+    <!-- Loading skeletons (design-tokens §9) -->
+    <div class="grid">
+      @for (i of [0,1,2,3]; track i) { <div class="col-3 sk sk--kpi"></div> }
+      <div class="col-8 sk sk--chart"></div>
+      <div class="col-4 sk sk--panel"></div>
+      <div class="col-8 sk sk--panel"></div>
+      <div class="col-4 sk sk--panel"></div>
+    </div>
+  } @else if (s) {
+    <div class="grid">
+      <!-- ===== Row 1: KPI cards (design-tokens §3) ===== -->
+      @if (s.kpis) {
+        @for (c of kpiCards(); track c.key) {
+          <div class="col-3 kpi">
+            <span class="kpi-label">{{ c.label }}</span>
+            <div class="kpi-value-row">
+              <span class="kpi-value">{{ c.kpi.value }}</span>
+              <span class="kpi-delta" [class]="deltaClass(c.kpi)">
+                <span class="kpi-arrow">{{ deltaArrow(c.kpi) }}</span>
+                @if (c.kpi.direction !== 'flat') { {{ c.kpi.delta_percent }}% }
+              </span>
+            </div>
+            <span class="kpi-vs">vs last month</span>
+          </div>
+        }
+      } @else {
+        <div class="col-12 widget widget--error">KPIs are temporarily unavailable.</div>
+      }
+
+      <!-- ===== Row 2a: Trend chart (design-tokens §4) ===== -->
+      <div class="col-8 widget">
+        <div class="widget-head">
+          <div><h2 class="widget-title">Enrolments over time</h2><span class="widget-sub">Last 6 weeks</span></div>
+        </div>
+        @if (widgetFailed('trend_chart') || !s.trend_chart) {
+          <div class="widget-empty">Trend data is temporarily unavailable.</div>
+        } @else if (!trendHasData()) {
+          <div class="widget-empty">No enrolments in the last 6 weeks yet.</div>
+        } @else {
+          <div class="trend">
+            <svg class="trend-svg" [attr.viewBox]="'0 0 ' + VW + ' ' + VH" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="var(--color-tenant-brand, #1D4ED8)" stop-opacity="0.16" />
+                  <stop offset="100%" stop-color="var(--color-tenant-brand, #1D4ED8)" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <path [attr.d]="trendArea()" fill="url(#trendFill)" />
+              <path [attr.d]="trendLine()" fill="none" stroke="var(--color-tenant-brand, #1D4ED8)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+              @for (d of trendDots(); track $index) {
+                <circle [attr.cx]="d.x" [attr.cy]="d.y" r="3" fill="var(--color-tenant-brand, #1D4ED8)"
+                        [attr.opacity]="$index === trendDots().length - 1 ? 0.5 : 1">
+                  <title>Week of {{ d.p.week_start }}: {{ d.p.value }} enrolments{{ $index === trendDots().length - 1 ? ' (partial week)' : '' }}</title>
+                </circle>
+              }
+            </svg>
+            <div class="trend-axis">
+              @for (p of s.trend_chart.points; track p.week_start) { <span>{{ weekLabel(p) }}</span> }
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- ===== Row 2b: Top courses (design-tokens §5) ===== -->
+      <div class="col-4 widget">
+        <div class="widget-head">
+          <div><h2 class="widget-title">Top courses</h2><span class="widget-sub">By enrolment this month</span></div>
+        </div>
+        @if (widgetFailed('top_courses') || !s.top_courses) {
+          <div class="widget-empty">Top courses are temporarily unavailable.</div>
+        } @else if (s.top_courses.length === 0) {
+          <div class="widget-empty">No enrolments this month yet.</div>
+        } @else {
+          <table class="top-table">
+            <thead><tr><th>#</th><th>Course</th><th class="num">Enrol.</th><th class="num">Compl.</th></tr></thead>
+            <tbody>
+              @for (c of s.top_courses; track c.course_id; let i = $index) {
+                <tr [routerLink]="['/courses', c.course_id]">
+                  <td class="rank">{{ i + 1 }}</td>
+                  <td class="tt" [title]="c.title">{{ c.title }}</td>
+                  <td class="num strong">{{ c.enrolment_count_this_month }}</td>
+                  <td class="num muted">{{ completionPct(c.completion_rate_this_month) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <a class="widget-foot" routerLink="/courses">See all courses ›</a>
+        }
+      </div>
+
+      <!-- ===== Row 3a: Activity feed (design-tokens §6) ===== -->
+      <div class="col-8 widget">
+        <div class="widget-head">
+          <div><h2 class="widget-title">Recent activity</h2><span class="widget-sub">Latest 15 events</span></div>
+        </div>
+        @if (widgetFailed('activity_feed') || !s.activity_feed) {
+          <div class="widget-empty">Activity is temporarily unavailable.</div>
+        } @else if (s.activity_feed.length === 0) {
+          <div class="widget-empty">No recent activity to show.</div>
+        } @else {
+          <ul class="feed">
+            @for (e of s.activity_feed; track e.id) {
+              <li class="feed-row" [class.linkable]="activityRoute(e)" [routerLink]="activityRoute(e)">
+                <span class="feed-ico" [class]="'ico--' + e.type" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12" /></svg>
+                </span>
+                <span class="feed-body">
+                  <span class="feed-text">{{ activityText(e) }}
+                    @if (e.type === 'certificate_issued' && e.reference_id) {
+                      <span class="feed-cert">{{ e.reference_id }}</span>
+                    }
+                  </span>
+                  <span class="feed-time">{{ relativeTime(e.occurred_at) }}</span>
+                </span>
+              </li>
+            }
+          </ul>
+          <a class="widget-foot" routerLink="/activity">See all activity ›</a>
+        }
+      </div>
+
+      <!-- ===== Row 3b: right column — alerts panel + quick actions stacked ===== -->
+      <div class="col-4 right-col">
+        <!-- Alerts panel (design-tokens §7 — always visible) -->
+        <div class="widget">
+          <div class="widget-head">
+            <div class="alerts-head">
+              <h2 class="widget-title">Needs attention</h2>
+              @if (s.alerts && s.alerts.length > 0) { <span class="alerts-count">{{ s.alerts.length }}</span> }
+              @else { <span class="alerts-clear">All clear</span> }
+            </div>
+          </div>
+          @if (widgetFailed('alerts') || !s.alerts) {
+            <div class="widget-empty">Alerts are temporarily unavailable.</div>
+          } @else if (s.alerts.length === 0) {
+            <div class="widget-empty">Nothing needs attention right now.</div>
+          } @else {
+            <div class="alerts">
+              @for (a of s.alerts; track a.type) {
+                <div class="alert" [class]="'sev--' + a.severity">
+                  <div class="alert-body">
+                    <span class="alert-title">{{ a.title }}</span>
+                    <span class="alert-detail">{{ a.detail }}</span>
+                    <button type="button" class="alert-action" (click)="openAlert(a.action_route)">{{ a.action_label }} ›</button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Quick actions (design-tokens §8) — stacked beside the feed to fill the column -->
+        <div class="quick-stack">
+          @for (q of quickActions; track q.route) {
+            <a class="quick" [routerLink]="q.route">
+              <span class="quick-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9" /><line x1="12" y1="8" x2="12" y2="16" /><line x1="8" y1="12" x2="16" y2="12" /></svg>
+              </span>
+              <span class="quick-body">
+                <span class="quick-title">{{ q.title }}</span>
+                <span class="quick-sub">{{ q.subtitle }}</span>
+              </span>
+            </a>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>
