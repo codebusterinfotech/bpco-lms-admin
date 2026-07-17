@@ -6,9 +6,11 @@ import { environment } from '../../../environments/environment';
 
 export interface TenantSettings {
   allow_lesson_delete_with_progress: boolean;
+  /** Cookie-authenticated URL of the branding logo; null when none is set. */
+  logo_url: string | null;
 }
 
-/** Tenant master settings (Settings page). */
+/** Tenant master settings + branding (Settings page). */
 @Injectable({ providedIn: 'root' })
 export class TenantSettingsApiService {
   private http = inject(HttpClient);
@@ -20,5 +22,15 @@ export class TenantSettingsApiService {
 
   patch(body: Partial<TenantSettings>): Promise<TenantSettings> {
     return firstValueFrom(this.http.patch<TenantSettings>(this.base, body));
+  }
+
+  uploadLogo(file: File): Promise<{ logo_url: string; uploaded_at: string }> {
+    const form = new FormData();
+    form.append('file', file);
+    return firstValueFrom(this.http.post<{ logo_url: string; uploaded_at: string }>(`${this.base}/logo`, form));
+  }
+
+  removeLogo(): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.base}/logo`));
   }
 }

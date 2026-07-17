@@ -20,6 +20,14 @@ export class SettingsComponent implements OnInit {
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly settings = signal<TenantSettings | null>(null);
+  readonly logoBusy = signal(false);
+  /** Cache-buster so the <img> refetches after upload/remove. */
+  readonly logoTs = signal(Date.now());
+
+  logoSrc(): string | null {
+    const url = this.settings()?.logo_url;
+    return url ? `${url}?_v=${this.logoTs()}` : null;
+  }
 
   async ngOnInit(): Promise<void> {
     try {
@@ -28,6 +36,48 @@ export class SettingsComponent implements OnInit {
       this.settings.set(null);
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  async onLogoInput(e: Event): Promise<void> {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = ''; // allow re-selecting the same file
+    if (!file || this.logoBusy()) return;
+    if (!['image/png', 'image/svg+xml'].includes(file.type)) {
+      this.toast.add({ severity: 'error', summary: 'Invalid logo', detail: 'The logo must be a PNG or SVG file.', life: 4000 });
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      this.toast.add({ severity: 'error', summary: 'Invalid logo', detail: 'The logo must be under 2 MB.', life: 4000 });
+      return;
+    }
+    this.logoBusy.set(true);
+    try {
+      const r = await this.api.uploadLogo(file);
+      this.settings.update((s) => (s ? { ...s, logo_url: r.logo_url } : s));
+      this.logoTs.set(Date.now());
+      this.toast.add({ severity: 'success', summary: 'Logo updated', detail: 'New certificates will render it top-left. Re-issue older ones to refresh them.', life: 4500 });
+    } catch (err) {
+      const msg = (err as { error?: { message?: string } })?.error?.message ?? 'Could not upload the logo.';
+      this.toast.add({ severity: 'error', summary: 'Upload failed', detail: msg, life: 4000 });
+    } finally {
+      this.logoBusy.set(false);
+    }
+  }
+
+  async removeLogo(): Promise<void> {
+    if (this.logoBusy() || !this.settings()?.logo_url) return;
+    this.logoBusy.set(true);
+    try {
+      await this.api.removeLogo();
+      this.settings.update((s) => (s ? { ...s, logo_url: null } : s));
+      this.toast.add({ severity: 'success', summary: 'Logo removed', life: 3000 });
+    } catch (err) {
+      const msg = (err as { error?: { message?: string } })?.error?.message ?? 'Could not remove the logo.';
+      this.toast.add({ severity: 'error', summary: 'Remove failed', detail: msg, life: 4000 });
+    } finally {
+      this.logoBusy.set(false);
     }
   }
 

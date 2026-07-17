@@ -11,6 +11,37 @@
 } @else {
   <div class="card">
     <div class="card-body">
+      <h2>Branding</h2>
+      <div class="card-sub">Workspace identity used across Elevity Hub.</div>
+
+      <div class="setting-row setting-row--static">
+        <div class="setting-text">
+          <div class="setting-title">Tenant logo</div>
+          <div class="setting-desc">
+            PNG or SVG, up to 2 MB. Rendered top-left on certificates — already-issued
+            certificates keep their look until re-issued.
+          </div>
+          <div class="logo-actions">
+            <label class="btn btn--secondary" [class.btn--busy]="logoBusy()">
+              {{ settings()!.logo_url ? 'Replace logo' : 'Upload logo' }}
+              <input type="file" accept="image/png,image/svg+xml" (change)="onLogoInput($event)" hidden />
+            </label>
+            @if (settings()!.logo_url) {
+              <button type="button" class="btn btn--ghost-danger" [disabled]="logoBusy()" (click)="removeLogo()">Remove</button>
+            }
+          </div>
+        </div>
+        <div class="logo-box" [class.logo-box--empty]="!settings()!.logo_url">
+          @if (logoSrc(); as src) {
+            <img [src]="src" alt="Tenant logo" />
+          } @else {
+            <span>No logo set</span>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="card-body">
       <h2>Course content</h2>
       <div class="card-sub">Policies that apply to every course in this workspace.</div>
 

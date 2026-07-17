@@ -51,8 +51,10 @@
           <div class="field">
             <label>Tenant logo</label>
             <div class="logo-preview">
-              <div class="logo-mini">{{ (template()?.logo_url) ? '' : 'A' }}</div>
-              <div class="logo-meta"><div class="name">{{ template()?.logo_url ? 'Custom logo' : 'No logo set' }}</div><div class="size">Rendered top-left on the certificate</div></div>
+              <div class="logo-mini">
+                @if (template()?.logo_url; as u) { <img [src]="u" alt="Tenant logo" /> } @else { A }
+              </div>
+              <div class="logo-meta"><div class="name">{{ template()?.logo_url ? 'Custom logo' : 'No logo set' }}</div><div class="size">Set in Settings → Branding · rendered top-left on the certificate</div></div>
             </div>
           </div>
         </div>
