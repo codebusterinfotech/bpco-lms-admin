@@ -43,8 +43,15 @@ export class LessonsApiService {
   update(lessonId: string, payload: UpdateLessonPayload): Promise<LessonDto> {
     return firstValueFrom(this.http.patch<LessonDto>(`${this.base}/lessons/${lessonId}`, payload));
   }
-  remove(lessonId: string): Promise<void> {
-    return firstValueFrom(this.http.delete<void>(`${this.base}/lessons/${lessonId}`));
+  /**
+   * force=true asks the API to delete even when learners have progress on the
+   * lesson (erasing it). Honoured only when the tenant master setting
+   * allow_lesson_delete_with_progress is on — otherwise the API still 409s.
+   */
+  remove(lessonId: string, force = false): Promise<void> {
+    return firstValueFrom(
+      this.http.delete<void>(`${this.base}/lessons/${lessonId}`, { params: force ? { force: 'true' } : {} }),
+    );
   }
   reorder(moduleId: string, lessonIds: string[]): Promise<LessonDto[]> {
     return firstValueFrom(

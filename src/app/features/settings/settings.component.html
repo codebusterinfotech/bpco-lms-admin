@@ -1,4 +1,39 @@
-<app-coming-soon
-  title="Settings"
-  subtitle="Branding, signatory, and tenant configuration."
-/>
+<div class="page-head">
+  <nav class="crumbs"><span>Tenant Settings</span><span class="sep">/</span><span class="current">General</span></nav>
+  <h1>Settings</h1>
+  <p>Master switches for this workspace. Branding and tenant configuration will appear here as they become available.</p>
+</div>
+
+@if (loading()) {
+  <div class="state">Loading…</div>
+} @else if (!settings()) {
+  <div class="state state--err">Could not load settings. Refresh to try again.</div>
+} @else {
+  <div class="card">
+    <div class="card-body">
+      <h2>Course content</h2>
+      <div class="card-sub">Policies that apply to every course in this workspace.</div>
+
+      <label class="setting-row">
+        <div class="setting-text">
+          <div class="setting-title">Allow deleting lessons that have learner progress</div>
+          <div class="setting-desc">
+            Off: a lesson someone has started or completed can never be deleted (progress is preserved).
+            On: admins may delete such lessons after an explicit confirmation —
+            <strong>the learners' progress on that lesson is permanently erased</strong> and course
+            percentages are recalculated. Issued certificates are never affected.
+          </div>
+        </div>
+        <span class="switch" [class.switch--busy]="saving()">
+          <input
+            type="checkbox"
+            [checked]="settings()!.allow_lesson_delete_with_progress"
+            [disabled]="saving()"
+            (change)="toggleLessonDelete($event)"
+          />
+          <span class="slider"></span>
+        </span>
+      </label>
+    </div>
+  </div>
+}

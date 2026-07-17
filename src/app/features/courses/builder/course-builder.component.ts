@@ -40,6 +40,9 @@ interface TreeModule {
 }
 
 type Tab = 'content' | 'settings' | 'collaborators' | 'enrolments' | 'analytics';
+/** Valid ?tab= values — anything else falls back to the default tab. */
+const TABS: Tab[] = ['content', 'settings', 'collaborators', 'enrolments', 'analytics'];
+const DEFAULT_TAB: Tab = 'content';
 type SelKind = 'basics' | 'module' | 'lesson';
 
 export const LESSON_TYPE_OPTIONS: { label: string; value: LessonContentType }[] = [
@@ -105,7 +108,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
 
-  readonly tab = signal<Tab>('content');
+  readonly tab = signal<Tab>(DEFAULT_TAB);
 
   // selection: which canvas to show
   readonly selKind = signal<SelKind>('basics');
@@ -203,6 +206,9 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   async ngOnInit(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id')!;
     this.courseId.set(id);
+    // Restore the tab from ?tab= so a refresh doesn't drop you back on Content.
+    const t = this.route.snapshot.queryParamMap.get('tab');
+    if (t && TABS.includes(t as Tab)) this.tab.set(t as Tab);
     await this.load();
   }
 
@@ -287,6 +293,14 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   }
   setTab(t: Tab): void {
     this.tab.set(t);
+    // Mirror the tab into the URL so refresh/share lands on the same tab.
+    // replaceUrl keeps tab switches out of the back-history, as before.
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab: t === DEFAULT_TAB ? null : t },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   /** Open the assign-learners wizard (delegates to the enrolments tab component). */
@@ -704,7 +718,11 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
         this.modules.update((ms) => ms.filter((m) => m.id !== p.id));
         if (this.selModuleId() === p.id) this.selectBasics();
       } else {
-        await this.lessonsApi.remove(p.id);
+        // The impact modal above IS the informed consent ("progress is cleared for
+        // all learners", with counts) — so ask the API to force-delete. The server
+        // only honours it when the tenant's master setting allows deleting lessons
+        // with learner progress; otherwise this still 409s with the preserve message.
+        await this.lessonsApi.remove(p.id, true);
         this.modules.update((ms) =>
           ms.map((m) => (m.id === p.moduleId ? { ...m, lessons: m.lessons.filter((l) => l.id !== p.id) } : m)),
         );
