@@ -81,7 +81,10 @@ td { padding: 0.75rem 0.875rem; font-size: 0.8125rem; color: #0F172A; vertical-a
 .panel__sub { font-size: 0.6875rem; color: #94A3B8; margin-top: 1px; }
 
 /* Session timeline: dot | device | country | time | duration */
-.session-row { display: grid; grid-template-columns: 16px 1.4fr 1fr 1.4fr auto; align-items: center; gap: 0.75rem; padding: 0.6875rem 1.125rem; border-bottom: 1px solid #F8FAFC; position: relative; }
+/* Each row is its own grid, so every column must have a row-independent width —
+   an `auto` duration column made the fr tracks resolve differently per row and
+   the date/time column drifted. Fixed last track keeps all rows on one line. */
+.session-row { display: grid; grid-template-columns: 16px 1.4fr 1fr 1.4fr 92px; align-items: center; gap: 0.75rem; padding: 0.6875rem 1.125rem; border-bottom: 1px solid #F8FAFC; position: relative; }
 .session-row:last-child { border-bottom: none; }
 .session-timeline-dot { width: 9px; height: 9px; border-radius: 50%; background: #CBD5E1; flex-shrink: 0; margin: 0 auto; }
 .session-row--current .session-timeline-dot { background: #10B981; box-shadow: 0 0 0 3px rgba(16,185,129,0.2); }
@@ -90,8 +93,8 @@ td { padding: 0.75rem 0.875rem; font-size: 0.8125rem; color: #0F172A; vertical-a
 .session-badge-current { font-size: 0.5625rem; font-weight: 700; background: #D1FAE5; color: #047857; padding: 0.0625rem 0.375rem; border-radius: 4px; text-transform: uppercase; }
 .session-country { font-size: 0.75rem; color: #64748B; display: flex; align-items: center; gap: 0.3125rem; }
 .session-flag { font-size: 0.9375rem; }
-.session-time { font-size: 0.75rem; color: #64748B; }
-.session-duration { font-size: 0.6875rem; color: #475569; font-weight: 600; font-variant-numeric: tabular-nums; background: #F1F5F9; padding: 0.1875rem 0.5rem; border-radius: 999px; white-space: nowrap; }
+.session-time { font-size: 0.75rem; color: #64748B; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.session-duration { font-size: 0.6875rem; color: #475569; font-weight: 600; font-variant-numeric: tabular-nums; background: #F1F5F9; padding: 0.1875rem 0.5rem; border-radius: 999px; white-space: nowrap; justify-self: end; }
 
 /* Recent lesson access */
 .lesson-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.6875rem 1.125rem; border-bottom: 1px solid #F8FAFC; }
