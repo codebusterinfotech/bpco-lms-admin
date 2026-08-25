@@ -17,6 +17,46 @@ export interface LoginResponse {
   redirectTo: string;
 }
 
+/**
+ * POST /auth/login when the account has TOTP on: no cookies were set, and the
+ * challenge token must be redeemed at /auth/2fa/verify within expiresInSec.
+ */
+export interface TwoFactorChallenge {
+  twoFactorRequired: true;
+  challengeToken: string;
+  expiresInSec: number;
+}
+
+/** Login either completes or hands back a second-factor challenge. */
+export type LoginResult = LoginResponse | TwoFactorChallenge;
+
+export function isTwoFactorChallenge(res: LoginResult): res is TwoFactorChallenge {
+  return (res as TwoFactorChallenge).twoFactorRequired === true;
+}
+
+/** GET /auth/2fa/status */
+export interface TwoFactorStatus {
+  enabled: boolean;
+  enabledAt: string | null;
+  pendingSetup: boolean;
+  recoveryCodesRemaining: number;
+}
+
+/** POST /auth/2fa/setup — shown once, during enrolment. */
+export interface TwoFactorSetup {
+  secret: string;
+  uri: string;
+  qrDataUrl: string;
+}
+
+/** POST /me/password-change/request */
+export interface PasswordChangeRequestResult {
+  method: 'link' | 'otp';
+  /** Masked address the link or code went to. */
+  sentTo: string;
+  expiresInMin: number;
+}
+
 /** POST /auth/refresh response. */
 export interface RefreshResponse {
   user: AdminCurrentUser;

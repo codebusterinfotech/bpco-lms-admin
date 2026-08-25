@@ -12,6 +12,7 @@
   </div>
 }
 
+@if (step() === 'password') {
 <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
   <div class="form-group">
     <label class="form-label" for="email">Email address</label>
@@ -58,6 +59,38 @@
     {{ loading() ? 'Signing in…' : 'Sign in' }}
   </button>
 </form>
+} @else {
+<form [formGroup]="codeForm" (ngSubmit)="submitCode()" novalidate>
+  <p class="step-hint">
+    Enter the 6-digit code from your authenticator app. Lost your phone? Use one
+    of your recovery codes instead.
+  </p>
+
+  <div class="form-group">
+    <label class="form-label" for="code">Authentication code</label>
+    <input
+      class="form-input code-input"
+      type="text"
+      id="code"
+      formControlName="code"
+      placeholder="123456"
+      inputmode="text"
+      autocomplete="one-time-code"
+      autofocus
+    />
+  </div>
+
+  <button type="submit" class="btn-primary" [disabled]="loading()">
+    {{ loading() ? 'Verifying…' : 'Verify and sign in' }}
+  </button>
+
+  <div class="form-meta">
+    <button type="button" class="link link-button" (click)="backToPassword()">
+      Back to sign in
+    </button>
+  </div>
+</form>
+}
 
 <div class="footer-link-wrapper">
   Not an admin?

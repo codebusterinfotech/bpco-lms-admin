@@ -536,6 +536,12 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
       this.error.set(apiError(err).message ?? 'Could not save changes.');
     }
   }
+  /**
+   * Inline (data-URL) image cap. Base64 inflates bytes ~4/3, so 5 MB is the
+   * largest file that still fits the API's 12 MB JSON body limit.
+   */
+  readonly IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+
   onCoverSelected(ev: Event): void {
     const input = ev.target as HTMLInputElement;
     const file = input.files?.[0];
@@ -545,8 +551,10 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
       this.coverInfo.set('Please choose a PNG, JPG, or WebP image.');
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      this.coverInfo.set('Image is larger than 5 MB. Please choose a smaller file.');
+    if (file.size > this.IMAGE_MAX_BYTES) {
+      this.coverInfo.set(
+        `Cover image is ${this.formatStorage(file.size)} — over the ${this.formatStorage(this.IMAGE_MAX_BYTES)} limit. Please choose a smaller file.`,
+      );
       return;
     }
     this.coverPreview.set(URL.createObjectURL(file));
@@ -575,8 +583,10 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
       this.thumbInfo.set('Please choose a PNG, JPG, or WebP image.');
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      this.thumbInfo.set('Image is larger than 5 MB. Please choose a smaller file.');
+    if (file.size > this.IMAGE_MAX_BYTES) {
+      this.thumbInfo.set(
+        `Thumbnail is ${this.formatStorage(file.size)} — over the ${this.formatStorage(this.IMAGE_MAX_BYTES)} limit. Please choose a smaller file.`,
+      );
       return;
     }
     this.thumbPreview.set(URL.createObjectURL(file));

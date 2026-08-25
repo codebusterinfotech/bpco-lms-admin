@@ -12,6 +12,7 @@ import { DepartmentsApiService } from '../../core/api/departments.api.service';
 import { CoursesApiService } from '../../core/api/courses.api.service';
 import { AssignableRole, UserDto, BulkAction } from '../../core/api/org.types';
 import { BulkUserModalComponent } from './bulk-user-modal.component';
+import { apiError } from '../../core/api/api-error';
 
 type SortKey = 'name' | 'status' | 'lastLogin';
 type SortDir = 'asc' | 'desc';
@@ -314,6 +315,40 @@ export class UsersComponent {
   async resendInvite(u: UserDto): Promise<void> {
     this.openMenuId.set(null);
     try { await this.api.resendInvite(u.id); } catch { /* */ }
+  }
+
+  /**
+   * Email this user a reset link — they choose the new password themselves, so
+   * the admin never handles it. Confirmed first because it lands in their inbox.
+   */
+  resetPassword(u: UserDto): void {
+    this.openMenuId.set(null);
+    this.confirm.confirm({
+      header: 'Reset password?',
+      message:
+        `${u.name} will be emailed a link to set a new password. ` +
+        'Their current password keeps working until they use it.',
+      acceptLabel: 'Send reset link',
+      rejectLabel: 'Cancel',
+      accept: async () => {
+        try {
+          const res = await this.api.resetPassword(u.id);
+          this.toast.add({
+            severity: 'success',
+            summary: 'Reset link sent',
+            detail: `Sent to ${res.sentTo} — valid for ${res.expiresInMin} minutes.`,
+            life: 5000,
+          });
+        } catch (err) {
+          this.toast.add({
+            severity: 'error',
+            summary: 'Could not send the reset link',
+            detail: apiError(err).message,
+            life: 5000,
+          });
+        }
+      },
+    });
   }
 
   private reload(): void {

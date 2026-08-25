@@ -234,6 +234,14 @@ export const routes: Routes = [
           import('./features/certificates/certificates-settings.component').then((m) => m.CertificatesSettingsComponent),
       },
       {
+        path: 'settings/security',
+        title: 'Security · Elevity Hub Admin',
+        loadComponent: () =>
+          import('./features/settings/security/security.component').then(
+            (m) => m.SecurityComponent,
+          ),
+      },
+      {
         path: 'settings',
         title: 'Workspace settings · Elevity Hub Admin',
         canActivate: [adminOnlyGuard],

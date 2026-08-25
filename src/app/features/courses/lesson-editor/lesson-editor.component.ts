@@ -80,6 +80,25 @@ export class LessonEditorComponent implements OnChanges {
     this.toast.add({ severity: 'error', summary: 'Wrong file type', detail, life: 4000 });
   }
 
+  /** Reject an over-sized file: inline message + error toaster. */
+  private rejectSize(detail: string): void {
+    this.error.set(detail);
+    this.toast.add({ severity: 'error', summary: 'File too large', detail, life: 5000 });
+  }
+
+  /**
+   * Guard one file against a byte cap before any upload starts. Mirrors the
+   * multer limits the API enforces (lesson-content.controller.ts), so an
+   * over-sized pick fails instantly instead of after a long doomed upload.
+   */
+  private withinSize(file: File, max: number, label: string): boolean {
+    if (file.size <= max) return true;
+    this.rejectSize(
+      `${label} is ${this.fmtSize(file.size)} — over the ${this.fmtSize(max)} limit. Please choose a smaller file.`,
+    );
+    return false;
+  }
+
   /** Bumped when transcoding finishes to force the iframe to reload past Bunny's "Processing" placeholder. */
   readonly videoReloadKey = signal(0);
   /**
@@ -127,6 +146,12 @@ export class LessonEditorComponent implements OnChanges {
   readonly html = signal('');
   readonly autoComplete = signal(true);
   readonly TEXT_MAX_BYTES = 5 * 1024 * 1024; // 5 MB (matches backend)
+  // Upload caps — kept in step with the API's multer limits.
+  readonly VIDEO_MAX_BYTES = 500 * 1024 * 1024; // 500 MB
+  readonly AUDIO_MAX_BYTES = 100 * 1024 * 1024; // 100 MB
+  readonly PDF_MAX_BYTES = 50 * 1024 * 1024; // 50 MB
+  readonly IMAGE_MAX_BYTES = 10 * 1024 * 1024; // 10 MB per gallery image
+  readonly THUMB_MAX_BYTES = 5 * 1024 * 1024; // 5 MB (inline data-URL thumbnail)
   readonly quillModules = {
     toolbar: [
       [{ header: [1, 2, 3, 4, 5, 6, false] }],
@@ -430,6 +455,7 @@ export class LessonEditorComponent implements OnChanges {
       this.rejectType('Only video files can be uploaded to a video lesson.');
       return;
     }
+    if (!this.withinSize(file, this.VIDEO_MAX_BYTES, 'This video')) return;
     this.videoUploading.set(true);
     this.videoUploadPct.set(null);
     this.error.set(null);
@@ -586,6 +612,7 @@ export class LessonEditorComponent implements OnChanges {
       this.rejectType('Only audio files (MP3 or M4A) can be uploaded to an audio lesson.');
       return;
     }
+    if (!this.withinSize(file, this.AUDIO_MAX_BYTES, 'This audio file')) return;
     this.audioUploading.set(true);
     this.audioUploadPct.set(null);
     this.error.set(null);
@@ -635,8 +662,10 @@ export class LessonEditorComponent implements OnChanges {
       this.audioThumbInfo.set('Please choose a PNG, JPG, or WebP image.');
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      this.audioThumbInfo.set('Image is larger than 5 MB. Please choose a smaller file.');
+    if (file.size > this.THUMB_MAX_BYTES) {
+      this.audioThumbInfo.set(
+        `Image is ${this.fmtSize(file.size)} — over the ${this.fmtSize(this.THUMB_MAX_BYTES)} limit. Please choose a smaller file.`,
+      );
       return;
     }
     this.audioThumbPreview.set(URL.createObjectURL(file));
@@ -697,6 +726,34 @@ export class LessonEditorComponent implements OnChanges {
         life: 4000,
       });
     }
+
+    // Per-image size cap (the API rejects the whole batch if one file is over).
+    const oversized = imgs.filter((f) => f.size > this.IMAGE_MAX_BYTES);
+    const sized = imgs.filter((f) => f.size <= this.IMAGE_MAX_BYTES);
+    if (oversized.length) {
+      const names = oversized.map((f) => `${f.name} (${this.fmtSize(f.size)})`).join(', ');
+      this.rejectSize(
+        `${oversized.length} image(s) are over the ${this.fmtSize(this.IMAGE_MAX_BYTES)} limit and were skipped: ${names}`,
+      );
+    }
+    if (!sized.length) return;
+
+    // Gallery capacity — the API caps the total, so stop before uploading past it.
+    const room = Math.max(0, this.galMax() - this.galImages().length);
+    if (room <= 0) {
+      this.rejectSize(`This gallery already holds the maximum of ${this.galMax()} images.`);
+      return;
+    }
+    const queued = sized.slice(0, room);
+    if (queued.length < sized.length) {
+      this.toast.add({
+        severity: 'warn',
+        summary: 'Gallery full',
+        detail: `Only ${room} more image(s) fit (max ${this.galMax()}). ${sized.length - room} were skipped.`,
+        life: 5000,
+      });
+    }
+
     this.galUploading.set(true);
     this.galUploadPct.set(0);
     this.error.set(null);
@@ -704,11 +761,11 @@ export class LessonEditorComponent implements OnChanges {
       // The backend accepts a bounded number of files per request, so upload in
       // sequential batches and report combined progress across all of them.
       const BATCH = 20;
-      const total = imgs.length;
+      const total = queued.length;
       let done = 0;
       let latest = null as Awaited<ReturnType<typeof this.contentApi.uploadGallery>> | null;
       for (let i = 0; i < total; i += BATCH) {
-        const batch = imgs.slice(i, i + BATCH);
+        const batch = queued.slice(i, i + BATCH);
         latest = await this.contentApi.uploadGallery(this.lessonId, batch, (p) =>
           this.galUploadPct.set(Math.round(((done + (p / 100) * batch.length) / total) * 100)),
         );
@@ -813,6 +870,7 @@ export class LessonEditorComponent implements OnChanges {
       this.rejectType('Only PDF files can be uploaded to a PDF lesson.');
       return;
     }
+    if (!this.withinSize(file, this.PDF_MAX_BYTES, 'This PDF')) return;
     this.pdfUploading.set(true);
     this.pdfUploadPct.set(null);
     this.error.set(null);

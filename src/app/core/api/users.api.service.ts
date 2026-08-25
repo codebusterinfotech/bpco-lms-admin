@@ -52,6 +52,19 @@ export class UsersApiService {
     );
   }
 
+  /**
+   * Admin-triggered password reset: emails this user a reset link so they set
+   * the new password themselves. The admin never sees or chooses it.
+   */
+  resetPassword(id: string): Promise<{ sentTo: string; expiresInMin: number }> {
+    return firstValueFrom(
+      this.http.post<{ sentTo: string; expiresInMin: number }>(
+        `${this.base}/${id}/reset-password`,
+        {},
+      ),
+    );
+  }
+
   deactivate(id: string): Promise<UserDto> {
     return firstValueFrom(this.http.post<UserDto>(`${this.base}/${id}/deactivate`, {}));
   }

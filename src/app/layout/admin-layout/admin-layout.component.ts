@@ -67,7 +67,8 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
   readonly isAdmin = computed(() => this.auth.isAdminRole);
 
   /** Keys a manager-only account is allowed to see in the sidebar. */
-  private readonly MANAGER_KEYS = new Set(['myteam', 'reports']);
+  // 'security' is personal (own 2FA + password), so every app role keeps it.
+  private readonly MANAGER_KEYS = new Set(['myteam', 'reports', 'security']);
 
   // Mirrors admin-ui-packet/mockups/departments-list-desktop.html sidebar.
   readonly navGroups = computed<NavGroup[]>(() => {
@@ -98,6 +99,7 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
         items: [
           { label: 'Workspace settings', key: 'settings', route: '/settings' },
           { label: 'Certificates', key: 'certificates', route: '/settings/certificates' },
+          { label: 'Security', key: 'security', route: '/settings/security' },
         ],
       },
     ];

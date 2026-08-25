@@ -1,0 +1,188 @@
+<div class="page-head">
+  <nav class="crumbs">
+    <span>Settings</span><span class="sep">/</span><span class="current">Security</span>
+  </nav>
+  <h1>Security</h1>
+  <p>Protect your own admin account. These settings apply to you, not the workspace.</p>
+</div>
+
+@if (loading()) {
+  <div class="state">Loading…</div>
+} @else {
+  <!-- ---- Two-factor authentication ------------------------------------- -->
+  <div class="card">
+    <div class="card-body">
+      <div class="sec-head">
+        <div>
+          <h2>Two-factor authentication</h2>
+          <div class="card-sub">
+            An authenticator app (Google Authenticator, 1Password, Authy…) generates a
+            6-digit code that is asked for after your password.
+          </div>
+        </div>
+        @if (status(); as st) {
+          <span class="pill" [class.pill--on]="st.enabled">{{ st.enabled ? 'On' : 'Off' }}</span>
+        }
+      </div>
+
+      @if (recoveryCodes(); as codes) {
+        <div class="codes-panel">
+          <div class="codes-panel__head">
+            <strong>Save your recovery codes</strong>
+            <span>
+              Each one signs you in once if you lose your phone. This is the only time
+              they are shown.
+            </span>
+          </div>
+          <ul class="codes-grid">
+            @for (c of codes; track c) { <li>{{ c }}</li> }
+          </ul>
+          <div class="row-actions">
+            <button type="button" class="btn btn--secondary" (click)="copyRecoveryCodes()">Copy all</button>
+            <button type="button" class="btn btn--ghost" (click)="dismissRecoveryCodes()">I've saved them</button>
+          </div>
+        </div>
+      }
+
+      @if (setup(); as s) {
+        <!-- Enrolment in progress -->
+        <div class="enrol">
+          <div class="enrol__qr">
+            <img [src]="s.qrDataUrl" alt="QR code for your authenticator app" />
+          </div>
+          <div class="enrol__body">
+            <ol class="enrol__steps">
+              <li>Scan this QR code with your authenticator app.</li>
+              <li>
+                Can't scan? Enter this key manually:
+                <code class="seed">{{ s.secret }}</code>
+              </li>
+              <li>Type the 6-digit code it shows to finish.</li>
+            </ol>
+
+            <form [formGroup]="confirmForm" (ngSubmit)="confirmSetup()" novalidate class="inline-form">
+              <input
+                class="form-input code-input"
+                type="text"
+                formControlName="code"
+                placeholder="123456"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                aria-label="6-digit code from your authenticator app"
+              />
+              <button type="submit" class="btn btn--primary" [disabled]="busy()">
+                {{ busy() ? 'Verifying…' : 'Turn on' }}
+              </button>
+              <button type="button" class="btn btn--ghost" [disabled]="busy()" (click)="cancelSetup()">
+                Cancel
+              </button>
+            </form>
+          </div>
+        </div>
+      } @else if (status()?.enabled) {
+        <div class="setting-row setting-row--static">
+          <div class="setting-text">
+            <div class="setting-title">
+              Enabled {{ status()!.enabledAt | date: 'mediumDate' }}
+            </div>
+            <div class="setting-desc">
+              {{ status()!.recoveryCodesRemaining }} recovery code(s) left. Generating a new
+              set invalidates the old ones.
+            </div>
+          </div>
+        </div>
+
+        <form [formGroup]="passwordForm" novalidate class="inline-form">
+          <input
+            class="form-input"
+            type="password"
+            formControlName="password"
+            placeholder="Your current password"
+            autocomplete="current-password"
+            aria-label="Current password"
+          />
+          <button type="button" class="btn btn--secondary" [disabled]="busy()" (click)="regenerate()">
+            New recovery codes
+          </button>
+          <button type="button" class="btn btn--ghost-danger" [disabled]="busy()" (click)="disable()">
+            Turn off
+          </button>
+        </form>
+      } @else {
+        <div class="setting-row setting-row--static">
+          <div class="setting-text">
+            <div class="setting-title">Not enabled</div>
+            <div class="setting-desc">
+              Your account is protected by a password alone. Turning this on takes about a
+              minute.
+            </div>
+          </div>
+          <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="startSetup()">
+            Set up
+          </button>
+        </div>
+      }
+    </div>
+
+    <!-- ---- Password ----------------------------------------------------- -->
+    <div class="card-body">
+      <h2>Your password</h2>
+      <div class="card-sub">
+        Change it without knowing the current one — we send a link or a 6-digit code to
+        the address on your account.
+      </div>
+
+      <div class="setting-row setting-row--static">
+        <div class="setting-text">
+          <div class="setting-title">Send me a reset link</div>
+          <div class="setting-desc">Opens a page where you choose the new password. Valid for 60 minutes.</div>
+        </div>
+        <button type="button" class="btn btn--secondary" [disabled]="busy()" (click)="sendChange('link')">
+          Email link
+        </button>
+      </div>
+
+      <div class="setting-row setting-row--static">
+        <div class="setting-text">
+          <div class="setting-title">Send me a code instead</div>
+          <div class="setting-desc">
+            A 6-digit code you enter right here. Valid for 10 minutes. Changing your
+            password signs out every session, including this one.
+          </div>
+        </div>
+        <button type="button" class="btn btn--secondary" [disabled]="busy()" (click)="sendChange('otp')">
+          Email code
+        </button>
+      </div>
+
+      @if (otpSentTo(); as sentTo) {
+        <form [formGroup]="otpForm" (ngSubmit)="confirmOtp()" novalidate class="otp-form">
+          <div class="otp-form__hint">Code sent to {{ sentTo }}.</div>
+          <div class="inline-form">
+            <input
+              class="form-input code-input"
+              type="text"
+              formControlName="otp"
+              placeholder="123456"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              aria-label="6-digit code from the email"
+            />
+            <input
+              class="form-input"
+              type="password"
+              formControlName="newPassword"
+              placeholder="New password"
+              autocomplete="new-password"
+              aria-label="New password"
+            />
+            <button type="submit" class="btn btn--primary" [disabled]="busy()">
+              {{ busy() ? 'Saving…' : 'Change password' }}
+            </button>
+          </div>
+          <div class="otp-form__hint">At least 8 characters, with a letter and a number.</div>
+        </form>
+      }
+    </div>
+  </div>
+}

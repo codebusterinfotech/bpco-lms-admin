@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TitleCasePipe } from '@angular/common';
 import { AuthService } from '../../../core/auth/auth.service';
+import { isTwoFactorChallenge } from '../../../core/auth/auth.models';
 import { TenantContextService } from '../../../core/tenant/tenant-context.service';
 import { apiError } from '../../../core/api/api-error';
 
@@ -15,6 +16,11 @@ const LOGIN_ERROR_MESSAGES: Record<string, string> = {
   AUTH_GOOGLE_REQUIRED: 'This account requires Google Sign-In.',
   RATE_LIMITED: 'Too many login attempts. Try again later.',
   TENANT_SUSPENDED: 'This workspace has been suspended. Contact support.',
+  AUTH_CAPTCHA_FAILED: 'The security check failed. Please try again.',
+  AUTH_2FA_CODE_INVALID:
+    'That code is not valid. Check your authenticator app and try again.',
+  AUTH_2FA_CHALLENGE_INVALID:
+    'This sign-in attempt expired. Please enter your password again.',
 };
 
 /**
@@ -41,9 +47,21 @@ export class LoginComponent {
   readonly showPassword = signal(false);
   readonly errorMessage = signal<string | null>(null);
 
+  /**
+   * 'password' → 'code' once the API answers with a 2FA challenge. The token is
+   * held only in memory and dies with the component.
+   */
+  readonly step = signal<'password' | 'code'>('password');
+  private challengeToken: string | null = null;
+
   readonly form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required]],
+  });
+
+  /** Second step: a 6-digit authenticator code, or a recovery code. */
+  readonly codeForm = this.fb.nonNullable.group({
+    code: ['', [Validators.required, Validators.minLength(6)]],
   });
 
   readonly emailInvalid = computed(() => {
@@ -65,12 +83,44 @@ export class LoginComponent {
     try {
       const { email, password } = this.form.getRawValue();
       const res = await this.auth.login(email, password);
+      if (isTwoFactorChallenge(res)) {
+        this.challengeToken = res.challengeToken;
+        this.step.set('code');
+        return;
+      }
       await this.router.navigateByUrl(res.redirectTo || '/');
     } catch (err) {
       this.errorMessage.set(this.messageFor(err));
     } finally {
       this.loading.set(false);
     }
+  }
+
+  /** Second step — redeem the challenge with the authenticator/recovery code. */
+  async submitCode(): Promise<void> {
+    this.errorMessage.set(null);
+    if (this.codeForm.invalid || !this.challengeToken) {
+      this.codeForm.markAllAsTouched();
+      return;
+    }
+    this.loading.set(true);
+    try {
+      const { code } = this.codeForm.getRawValue();
+      const res = await this.auth.verifyTwoFactor(this.challengeToken, code);
+      await this.router.navigateByUrl(res.redirectTo || '/');
+    } catch (err) {
+      this.errorMessage.set(this.messageFor(err));
+      // An expired or burnt challenge can't be retried — start over.
+      if (apiError(err).code === 'AUTH_2FA_CHALLENGE_INVALID') this.backToPassword();
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  backToPassword(): void {
+    this.challengeToken = null;
+    this.codeForm.reset();
+    this.step.set('password');
   }
 
   private messageFor(err: unknown): string {

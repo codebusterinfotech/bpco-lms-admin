@@ -1,0 +1,108 @@
+// Visual language mirrors certificates-settings.component.scss (the tenant-settings
+// reference page) — same host padding, page-head, and card tokens.
+:host { display: block; padding: 1.75rem 2rem 3rem; }
+
+.page-head { margin-bottom: 1.5rem; }
+.crumbs { font-size: 0.75rem; color: #64748B; margin-bottom: 0.5rem; }
+.crumbs .sep { margin: 0 0.375rem; color: #CBD5E1; }
+.crumbs .current { color: #0F172A; font-weight: 600; }
+.page-head h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; color: #0F172A; margin-bottom: 0.375rem; }
+.page-head p { font-size: 0.875rem; color: #64748B; max-width: 640px; }
+
+.state { padding: 2.5rem; text-align: center; color: #64748B; font-size: 0.875rem; }
+.state--err { color: #DC2626; }
+
+.card { background: #FFF; border: 1px solid #E2E8F0; border-radius: 12px; max-width: 760px; }
+.card-body { padding: 1.5rem 1.75rem; }
+.card-body + .card-body { border-top: 1px solid #E2E8F0; }
+.card-body h2 { font-size: 0.9375rem; font-weight: 600; color: #0F172A; margin-bottom: 0.25rem; }
+.card-sub { font-size: 0.8125rem; color: #64748B; margin-bottom: 1.25rem; }
+
+.setting-row {
+  display: flex; align-items: flex-start; gap: 1.5rem; cursor: pointer;
+  padding: 1rem 0 0.25rem; border-top: 1px solid #F1F5F9;
+}
+.setting-text { flex: 1; }
+.setting-title { font-size: 0.875rem; font-weight: 600; color: #0F172A; }
+.setting-desc { font-size: 0.8125rem; color: #64748B; margin-top: 0.3rem; line-height: 1.55; max-width: 58ch; }
+
+.setting-row--static { cursor: default; }
+.logo-actions { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+.btn {
+  display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.8125rem; font-weight: 600;
+  padding: 0.4375rem 0.875rem; border-radius: 8px; cursor: pointer; border: 1px solid transparent;
+  font-family: inherit; line-height: 1.25;
+}
+.btn--secondary { background: #FFF; border-color: #CBD5E1; color: #334155; }
+.btn--secondary:hover { border-color: #94A3B8; }
+.btn--ghost-danger { background: none; border-color: transparent; color: #DC2626; }
+.btn--ghost-danger:hover { background: #FEF2F2; }
+.btn--busy { opacity: 0.6; pointer-events: none; }
+
+/* ---- Security page --------------------------------------------------- */
+.btn--primary { background: #4F46E5; border-color: #4F46E5; color: #FFF; }
+.btn--primary:hover { background: #4338CA; }
+.btn--ghost { background: none; border-color: transparent; color: #64748B; }
+.btn--ghost:hover { background: #F1F5F9; }
+.btn:disabled { opacity: 0.6; pointer-events: none; }
+
+.sec-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.pill {
+  flex-shrink: 0; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.04em;
+  text-transform: uppercase; padding: 0.25rem 0.5rem; border-radius: 999px;
+  background: #F1F5F9; color: #64748B;
+}
+.pill--on { background: #DCFCE7; color: #15803D; }
+
+.form-input {
+  font-family: inherit; font-size: 0.875rem; padding: 0.5rem 0.75rem;
+  border: 1px solid #CBD5E1; border-radius: 8px; color: #0F172A; background: #FFF;
+  &:focus { outline: none; border-color: #4F46E5; box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18); }
+}
+/* Codes are short and typed under pressure — give them room and tracking. */
+.code-input {
+  width: 8.5rem; text-align: center; letter-spacing: 0.18em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.inline-form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 1rem; }
+.row-actions { display: flex; gap: 0.5rem; margin-top: 0.875rem; }
+
+/* Enrolment: QR beside the numbered steps. */
+.enrol { display: flex; gap: 1.5rem; align-items: flex-start; padding-top: 1rem; border-top: 1px solid #F1F5F9; }
+.enrol__qr {
+  flex-shrink: 0; padding: 0.5rem; border: 1px solid #E2E8F0; border-radius: 10px; background: #FFF;
+  img { display: block; width: 168px; height: 168px; }
+}
+.enrol__body { flex: 1; min-width: 0; }
+.enrol__steps {
+  margin: 0; padding-left: 1.125rem; font-size: 0.8125rem; color: #334155; line-height: 1.7;
+  li + li { margin-top: 0.25rem; }
+}
+.seed {
+  display: inline-block; margin-top: 0.25rem; padding: 0.2rem 0.45rem; border-radius: 6px;
+  background: #F1F5F9; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8125rem; letter-spacing: 0.06em; word-break: break-all; color: #0F172A;
+}
+
+/* Recovery codes: a one-time panel that should be hard to scroll past. */
+.codes-panel {
+  margin-top: 1rem; padding: 1rem 1.125rem; border: 1px solid #FDE68A;
+  border-radius: 10px; background: #FFFBEB;
+}
+.codes-panel__head { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.8125rem; color: #92400E; }
+.codes-panel__head strong { font-size: 0.875rem; color: #78350F; }
+.codes-grid {
+  list-style: none; margin: 0.875rem 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.375rem;
+  li {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8125rem;
+    letter-spacing: 0.04em; padding: 0.3rem 0.5rem; border-radius: 6px;
+    background: #FFF; border: 1px solid #FDE68A; color: #0F172A; text-align: center;
+  }
+}
+
+.otp-form { padding-top: 1rem; border-top: 1px solid #F1F5F9; margin-top: 1rem; }
+.otp-form__hint { font-size: 0.8125rem; color: #64748B; }
+.otp-form__hint + .inline-form { margin-top: 0.625rem; }
+.inline-form + .otp-form__hint { margin-top: 0.5rem; }

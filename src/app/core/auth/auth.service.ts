@@ -6,9 +6,16 @@ import { environment } from '../../../environments/environment';
 import type {
   AdminCurrentUser,
   LoginResponse,
+  LoginResult,
   MeResponse,
+  PasswordChangeRequestResult,
   RefreshResponse,
+  TwoFactorSetup,
+  TwoFactorStatus,
 } from './auth.models';
+import { isTwoFactorChallenge } from './auth.models';
+import { RecaptchaService } from './recaptcha.service';
+import { apiError } from '../api/api-error';
 
 /** Thrown by login() when the authenticated user is not an admin (§10). */
 export interface AuthError {
@@ -23,6 +30,7 @@ const APP_ROLES = ['tenant_admin', 'super_admin', 'manager', 'instructor'];
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private http = inject(HttpClient);
+  private recaptcha = inject(RecaptchaService);
   private readonly base = environment.apiBaseUrl; // '/api/v1' (same-origin via proxy)
 
   private _currentUser = signal<AdminCurrentUser | null>(null);
@@ -41,15 +49,51 @@ export class AuthService {
    * a learner who logs in here is logged back out and an AuthError is thrown.
    * Returns the redirect target ('/admin').
    */
-  async login(email: string, password: string): Promise<LoginResponse> {
+  async login(email: string, password: string): Promise<LoginResult> {
+    let res: LoginResult;
+    try {
+      res = await this.postLogin(email, password);
+    } catch (err) {
+      // After repeated failures the API demands a captcha and hands back the
+      // site key. Solve it transparently and retry once — the user only ever
+      // sees the reCAPTCHA badge, never a puzzle.
+      const e = apiError(err);
+      const siteKey = (e.details as { siteKey?: string } | undefined)?.siteKey;
+      if (e.code !== 'AUTH_CAPTCHA_REQUIRED' || !siteKey) throw err;
+      const captchaToken = await this.recaptcha.execute(siteKey, 'login');
+      res = await this.postLogin(email, password, captchaToken);
+    }
+
+    // Password accepted but 2FA is on — the caller collects the code and calls
+    // verifyTwoFactor(). No session exists yet, so no role check here.
+    if (isTwoFactorChallenge(res)) return res;
+    return this.completeLogin(res);
+  }
+
+  /** Second login step: redeem the challenge with a TOTP or recovery code. */
+  async verifyTwoFactor(challengeToken: string, code: string): Promise<LoginResponse> {
     const res = await firstValueFrom(
       this.http.post<LoginResponse>(
-        `${this.base}/auth/login`,
-        { email, password },
+        `${this.base}/auth/2fa/verify`,
+        { challengeToken, code },
         { headers: new HttpHeaders({ 'X-Client-Platform': 'web' }) },
       ),
     );
+    return this.completeLogin(res);
+  }
 
+  private postLogin(email: string, password: string, captchaToken?: string): Promise<LoginResult> {
+    return firstValueFrom(
+      this.http.post<LoginResult>(
+        `${this.base}/auth/login`,
+        captchaToken ? { email, password, captchaToken } : { email, password },
+        { headers: new HttpHeaders({ 'X-Client-Platform': 'web' }) },
+      ),
+    );
+  }
+
+  /** Shared tail of both login paths: enforce admin access, store the session. */
+  private async completeLogin(res: LoginResponse): Promise<LoginResponse> {
     const canAccess = res.user.roles.some((r) => APP_ROLES.includes(r));
     if (!canAccess) {
       await this.logout();
@@ -65,6 +109,53 @@ export class AuthService {
     // Load the fuller profile (permissions, tenant brand) — best-effort.
     void this.refreshUser();
     return res;
+  }
+
+  // ---- Two-factor (TOTP) management ----------------------------------------
+  twoFactorStatus(): Promise<TwoFactorStatus> {
+    return firstValueFrom(this.http.get<TwoFactorStatus>(`${this.base}/auth/2fa/status`));
+  }
+
+  /** Start enrolment — returns the QR code and the seed for manual entry. */
+  startTwoFactorSetup(): Promise<TwoFactorSetup> {
+    return firstValueFrom(this.http.post<TwoFactorSetup>(`${this.base}/auth/2fa/setup`, {}));
+  }
+
+  /** Confirm enrolment with a live code; the recovery codes are shown once. */
+  enableTwoFactor(code: string): Promise<{ recoveryCodes: string[] }> {
+    return firstValueFrom(
+      this.http.post<{ recoveryCodes: string[] }>(`${this.base}/auth/2fa/enable`, { code }),
+    );
+  }
+
+  async disableTwoFactor(password: string): Promise<void> {
+    await firstValueFrom(this.http.post(`${this.base}/auth/2fa/disable`, { password }));
+  }
+
+  regenerateRecoveryCodes(password: string): Promise<{ recoveryCodes: string[] }> {
+    return firstValueFrom(
+      this.http.post<{ recoveryCodes: string[] }>(`${this.base}/auth/2fa/recovery-codes`, {
+        password,
+      }),
+    );
+  }
+
+  // ---- Own password change by email (no current password needed) -----------
+  /** POST /me/password-change/request — emails a reset link or a 6-digit code. */
+  requestOwnPasswordChange(method: 'link' | 'otp'): Promise<PasswordChangeRequestResult> {
+    return firstValueFrom(
+      this.http.post<PasswordChangeRequestResult>(`${this.base}/me/password-change/request`, {
+        method,
+      }),
+    );
+  }
+
+  /** POST /me/password-change/confirm-otp — revokes every session, including this one. */
+  async confirmOwnPasswordOtp(otp: string, newPassword: string): Promise<void> {
+    await firstValueFrom(
+      this.http.post(`${this.base}/me/password-change/confirm-otp`, { otp, newPassword }),
+    );
+    this.clearSession();
   }
 
   // ---- Logout --------------------------------------------------------------
