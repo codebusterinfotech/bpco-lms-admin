@@ -334,8 +334,9 @@ export class UsersComponent {
           severity: 'warn',
           summary: 'Invite re-issued, but not emailed',
           detail:
-            'A fresh link was created but the mail server rejected it. ' +
-            'Check the MAIL_* settings and the API log.',
+            'The new link is valid, but the email could not be sent. ' +
+            'The API log names the reason — a blocked SMTP port and an ' +
+            'unconfigured mail transport both land here.',
           life: 8000,
         });
       }
