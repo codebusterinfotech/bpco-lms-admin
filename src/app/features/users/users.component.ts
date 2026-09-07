@@ -312,9 +312,42 @@ export class UsersComponent {
     this.openMenuId.set(null);
     try { await this.api.reactivate(u.id); this.reload(); } catch { /* */ }
   }
+  /**
+   * Re-issue the invite token and email it. The API answers 200 whether or not
+   * SMTP accepted the message, so report `emailSent` separately — silently
+   * succeeding here is what makes "the invite never arrived" impossible to
+   * diagnose from the UI.
+   */
   async resendInvite(u: UserDto): Promise<void> {
     this.openMenuId.set(null);
-    try { await this.api.resendInvite(u.id); } catch { /* */ }
+    try {
+      const res = await this.api.resendInvite(u.id);
+      if (res.emailSent) {
+        this.toast.add({
+          severity: 'success',
+          summary: 'Invite resent',
+          detail: `A new invite link is on its way to ${u.name}.`,
+          life: 4000,
+        });
+      } else {
+        this.toast.add({
+          severity: 'warn',
+          summary: 'Invite re-issued, but not emailed',
+          detail:
+            'A fresh link was created but the mail server rejected it. ' +
+            'Check the MAIL_* settings and the API log.',
+          life: 8000,
+        });
+      }
+      this.reload();
+    } catch (err) {
+      this.toast.add({
+        severity: 'error',
+        summary: 'Could not resend the invite',
+        detail: apiError(err).message,
+        life: 5000,
+      });
+    }
   }
 
   /**

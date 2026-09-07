@@ -46,9 +46,13 @@ export class UsersApiService {
     return firstValueFrom(this.http.patch<UserDto>(`${this.base}/${id}`, payload));
   }
 
-  resendInvite(id: string): Promise<{ invitedAt: string; expiresAt: string }> {
+  /** `emailSent` is false when the API re-issued the token but SMTP refused it. */
+  resendInvite(id: string): Promise<{ invitedAt: string; expiresAt: string; emailSent: boolean }> {
     return firstValueFrom(
-      this.http.post<{ invitedAt: string; expiresAt: string }>(`${this.base}/${id}/resend-invite`, {}),
+      this.http.post<{ invitedAt: string; expiresAt: string; emailSent: boolean }>(
+        `${this.base}/${id}/resend-invite`,
+        {},
+      ),
     );
   }
 
