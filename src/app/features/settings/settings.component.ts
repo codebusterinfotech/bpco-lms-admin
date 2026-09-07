@@ -2,6 +2,12 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { TenantSettingsApiService, TenantSettings } from '../../core/api/tenant-settings.api.service';
+import {
+  UPLOAD_LIMITS,
+  formatBytes,
+  tooLargeMessage,
+  withinLimit,
+} from '../../core/upload/upload-limits';
 
 /**
  * Tenant Settings — master switches. Starts with course-content policies;
@@ -39,6 +45,9 @@ export class SettingsComponent implements OnInit {
     }
   }
 
+  /** Cap shown in the help text — bound so the copy tracks the constant. */
+  readonly logoMaxLabel = formatBytes(UPLOAD_LIMITS.tenantLogo);
+
   async onLogoInput(e: Event): Promise<void> {
     const input = e.target as HTMLInputElement;
     const file = input.files?.[0];
@@ -48,8 +57,13 @@ export class SettingsComponent implements OnInit {
       this.toast.add({ severity: 'error', summary: 'Invalid logo', detail: 'The logo must be a PNG or SVG file.', life: 4000 });
       return;
     }
-    if (file.size > 2 * 1024 * 1024) {
-      this.toast.add({ severity: 'error', summary: 'Invalid logo', detail: 'The logo must be under 2 MB.', life: 4000 });
+    if (!withinLimit(file, UPLOAD_LIMITS.tenantLogo)) {
+      this.toast.add({
+        severity: 'error',
+        summary: 'Logo too large',
+        detail: tooLargeMessage(file, UPLOAD_LIMITS.tenantLogo, 'The logo'),
+        life: 5000,
+      });
       return;
     }
     this.logoBusy.set(true);

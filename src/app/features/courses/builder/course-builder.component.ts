@@ -17,6 +17,7 @@ import {
   PublishReadiness,
 } from '../../../core/api/course.types';
 import { apiError } from '../../../core/api/api-error';
+import { UPLOAD_LIMITS, tooLargeMessage, withinLimit } from '../../../core/upload/upload-limits';
 import { HasPendingChanges } from '../../../core/guards/pending-changes.guard';
 import { LessonEditorComponent } from '../lesson-editor/lesson-editor.component';
 import { CourseSettingsComponent } from '../settings/course-settings.component';
@@ -540,7 +541,8 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
    * Inline (data-URL) image cap. Base64 inflates bytes ~4/3, so 5 MB is the
    * largest file that still fits the API's 12 MB JSON body limit.
    */
-  readonly IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+  // Mirrors the API cap on inline data-URL course art (common/upload-limits.ts).
+  readonly IMAGE_MAX_BYTES = UPLOAD_LIMITS.courseImage;
 
   onCoverSelected(ev: Event): void {
     const input = ev.target as HTMLInputElement;
@@ -551,10 +553,8 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
       this.coverInfo.set('Please choose a PNG, JPG, or WebP image.');
       return;
     }
-    if (file.size > this.IMAGE_MAX_BYTES) {
-      this.coverInfo.set(
-        `Cover image is ${this.formatStorage(file.size)} — over the ${this.formatStorage(this.IMAGE_MAX_BYTES)} limit. Please choose a smaller file.`,
-      );
+    if (!withinLimit(file, this.IMAGE_MAX_BYTES)) {
+      this.coverInfo.set(tooLargeMessage(file, this.IMAGE_MAX_BYTES, 'The cover image'));
       return;
     }
     this.coverPreview.set(URL.createObjectURL(file));
@@ -583,10 +583,8 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
       this.thumbInfo.set('Please choose a PNG, JPG, or WebP image.');
       return;
     }
-    if (file.size > this.IMAGE_MAX_BYTES) {
-      this.thumbInfo.set(
-        `Thumbnail is ${this.formatStorage(file.size)} — over the ${this.formatStorage(this.IMAGE_MAX_BYTES)} limit. Please choose a smaller file.`,
-      );
+    if (!withinLimit(file, this.IMAGE_MAX_BYTES)) {
+      this.thumbInfo.set(tooLargeMessage(file, this.IMAGE_MAX_BYTES, 'The thumbnail'));
       return;
     }
     this.thumbPreview.set(URL.createObjectURL(file));

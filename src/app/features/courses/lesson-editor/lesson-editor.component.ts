@@ -20,6 +20,13 @@ import * as tus from 'tus-js-client';
 import { LessonContentApiService } from '../../../core/api/lesson-content.api.service';
 import { GalleryImage, LessonContentType } from '../../../core/api/course.types';
 import { apiError } from '../../../core/api/api-error';
+import {
+  MAX_GALLERY_UPLOAD,
+  UPLOAD_LIMITS,
+  formatBytes,
+  tooLargeMessage,
+  withinLimit,
+} from '../../../core/upload/upload-limits';
 import { QuizEditorComponent } from '../quiz-editor/quiz-editor.component';
 import Quill from 'quill';
 
@@ -92,10 +99,8 @@ export class LessonEditorComponent implements OnChanges {
    * over-sized pick fails instantly instead of after a long doomed upload.
    */
   private withinSize(file: File, max: number, label: string): boolean {
-    if (file.size <= max) return true;
-    this.rejectSize(
-      `${label} is ${this.fmtSize(file.size)} — over the ${this.fmtSize(max)} limit. Please choose a smaller file.`,
-    );
+    if (withinLimit(file, max)) return true;
+    this.rejectSize(tooLargeMessage(file, max, label));
     return false;
   }
 
@@ -145,13 +150,15 @@ export class LessonEditorComponent implements OnChanges {
   @ViewChild('rteCanvas') rteCanvas?: ElementRef<HTMLDivElement>;
   readonly html = signal('');
   readonly autoComplete = signal(true);
-  readonly TEXT_MAX_BYTES = 5 * 1024 * 1024; // 5 MB (matches backend)
+  readonly TEXT_MAX_BYTES = UPLOAD_LIMITS.lessonTextHtml;
   // Upload caps — kept in step with the API's multer limits.
-  readonly VIDEO_MAX_BYTES = 500 * 1024 * 1024; // 500 MB
-  readonly AUDIO_MAX_BYTES = 100 * 1024 * 1024; // 100 MB
-  readonly PDF_MAX_BYTES = 50 * 1024 * 1024; // 50 MB
-  readonly IMAGE_MAX_BYTES = 10 * 1024 * 1024; // 10 MB per gallery image
-  readonly THUMB_MAX_BYTES = 5 * 1024 * 1024; // 5 MB (inline data-URL thumbnail)
+  // Caps come from core/upload/upload-limits.ts, which mirrors the API's
+  // common/upload-limits.ts — don't hardcode them here.
+  readonly VIDEO_MAX_BYTES = UPLOAD_LIMITS.video;
+  readonly AUDIO_MAX_BYTES = UPLOAD_LIMITS.audio;
+  readonly PDF_MAX_BYTES = UPLOAD_LIMITS.pdf;
+  readonly IMAGE_MAX_BYTES = UPLOAD_LIMITS.galleryImage;
+  readonly THUMB_MAX_BYTES = UPLOAD_LIMITS.lessonThumbnail;
   readonly quillModules = {
     toolbar: [
       [{ header: [1, 2, 3, 4, 5, 6, false] }],
@@ -166,6 +173,8 @@ export class LessonEditorComponent implements OnChanges {
     ],
   };
   readonly textBytes = computed(() => new TextEncoder().encode(this.html()).length);
+  /** Label for the editor footer's "/ 5 MB" ceiling — bound, never hardcoded. */
+  readonly textMaxLabel = formatBytes(this.TEXT_MAX_BYTES);
   /** Human-readable current size: KB under 1 MB, else MB. */
   readonly textSizeLabel = computed(() => {
     const b = this.textBytes();
@@ -662,10 +671,8 @@ export class LessonEditorComponent implements OnChanges {
       this.audioThumbInfo.set('Please choose a PNG, JPG, or WebP image.');
       return;
     }
-    if (file.size > this.THUMB_MAX_BYTES) {
-      this.audioThumbInfo.set(
-        `Image is ${this.fmtSize(file.size)} — over the ${this.fmtSize(this.THUMB_MAX_BYTES)} limit. Please choose a smaller file.`,
-      );
+    if (!withinLimit(file, this.THUMB_MAX_BYTES)) {
+      this.audioThumbInfo.set(tooLargeMessage(file, this.THUMB_MAX_BYTES, 'The thumbnail'));
       return;
     }
     this.audioThumbPreview.set(URL.createObjectURL(file));
@@ -760,7 +767,7 @@ export class LessonEditorComponent implements OnChanges {
     try {
       // The backend accepts a bounded number of files per request, so upload in
       // sequential batches and report combined progress across all of them.
-      const BATCH = 20;
+      const BATCH = MAX_GALLERY_UPLOAD;
       const total = queued.length;
       let done = 0;
       let latest = null as Awaited<ReturnType<typeof this.contentApi.uploadGallery>> | null;
@@ -915,8 +922,7 @@ export class LessonEditorComponent implements OnChanges {
     }
   }
   fmtSize(bytes: number): string {
-    const mb = bytes / (1024 * 1024);
-    return mb < 1 ? `${(bytes / 1024).toFixed(0)} KB` : `${mb.toFixed(mb < 10 ? 1 : 0)} MB`;
+    return formatBytes(bytes);
   }
   pdfHeading(): string {
     return this.pdfName().replace(/\.[^.]+$/, '') || 'Document';
@@ -984,7 +990,7 @@ export class LessonEditorComponent implements OnChanges {
     // as base64 and are the usual cause — use the Image button with a URL instead.
     if (this.contentType === 'text' && this.textBytes() > this.TEXT_MAX_BYTES) {
       this.error.set(
-        `Content is ${this.textSizeLabel()} — over the 5 MB limit. ` +
+        `Content is ${this.textSizeLabel()} — over the ${this.textMaxLabel} limit. ` +
           `Remove large content or pasted images (use the Image button with a URL instead), then save.`,
       );
       return;

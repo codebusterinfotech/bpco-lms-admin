@@ -24,7 +24,7 @@
               Autosaves on blur · sanitized on save
             </span>
             <span class="rte-footer__size" [class.rte-footer__size--over]="textBytes() > TEXT_MAX_BYTES">
-              File Size : <strong>{{ textSizeLabel() }}</strong> / 5 MB
+              File Size : <strong>{{ textSizeLabel() }}</strong> / {{ textMaxLabel }}
             </span>
           </div>
         </div>

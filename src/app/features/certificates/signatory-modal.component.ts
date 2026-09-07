@@ -3,6 +3,7 @@ import { Component, EventEmitter, Input, Output, inject, signal } from '@angular
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { CertificatesApiService, Signatory } from '../../core/api/certificates.api.service';
+import { UPLOAD_LIMITS, tooLargeMessage, withinLimit } from '../../core/upload/upload-limits';
 
 /** M6 mockup 02 — add / edit signatory modal (name, designation, default, signature PNG). */
 @Component({
@@ -47,12 +48,15 @@ export class SignatoryModalComponent {
   onDragOver(ev: DragEvent): void { ev.preventDefault(); this.dragOver.set(true); }
   onDragLeave(): void { this.dragOver.set(false); }
 
-  /** Client-side validation: PNG, ≤500 KB, ≤800×400 px (matches backend + mockup 02). */
+  /** Client-side validation: PNG, size-capped, ≤800×400 px (matches backend + mockup 02). */
   private acceptFile(f: File | undefined): void {
     this.uploadError.set(null);
     if (!f) return;
     if (f.type !== 'image/png') { this.fail('The signature must be a PNG file.'); return; }
-    if (f.size > 500 * 1024) { this.fail('The signature file must be under 500 KB.'); return; }
+    if (!withinLimit(f, UPLOAD_LIMITS.signature)) {
+      this.fail(tooLargeMessage(f, UPLOAD_LIMITS.signature, 'The signature image'));
+      return;
+    }
     const url = URL.createObjectURL(f);
     const img = new Image();
     img.onload = () => {
