@@ -8,6 +8,11 @@ export interface TenantSettings {
   allow_lesson_delete_with_progress: boolean;
   /** Cookie-authenticated URL of the branding logo; null when none is set. */
   logo_url: string | null;
+  /**
+   * Days a deleted lesson's video is kept in Bunny before it is permanently
+   * removed. Restoring the lesson within this window cancels the deletion.
+   */
+  bunny_video_delete_after_days: number;
 }
 
 /** Tenant master settings + branding (Settings page). */
