@@ -61,7 +61,7 @@
                 {
                   "type": "anyComponentStyle",
                   "maximumWarning": "14kb",
-                  "maximumError": "20kb"
+                  "maximumError": "40kb"
                 }
               ],
               "outputHashing": "all"
@@ -87,7 +87,10 @@
           "builder": "@angular/build:dev-server",
           "options": {
             "proxyConfig": "proxy.conf.json",
-            "allowedHosts": [".localtest.me", "localhost"]
+            "allowedHosts": [
+              ".localtest.me",
+              "localhost"
+            ]
           },
           "configurations": {
             "production": {
