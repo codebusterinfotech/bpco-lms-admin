@@ -37,6 +37,8 @@ export class ResetPasswordComponent {
   readonly showConfirm = signal(false);
   readonly submitting = signal(false);
   readonly done = signal(false);
+  /** Auto-redirect delay. Bound to the progress bar so the two can't drift. */
+  readonly redirectMs = 2000;
   readonly errorMessage = signal<string | null>(null);
 
   readonly form = this.fb.nonNullable.group({
@@ -94,7 +96,7 @@ export class ResetPasswordComponent {
       await this.auth.resetPassword(this.token, this.newPassword());
       this.done.set(true);
       // No auto-login by design — send the user to log in fresh.
-      setTimeout(() => this.router.navigate(['/login']), 2000);
+      setTimeout(() => this.router.navigate(['/login']), this.redirectMs);
     } catch (err) {
       const e = apiError(err);
       if (e.code === 'AUTH_RESET_TOKEN_INVALID') {
