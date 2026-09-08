@@ -25,8 +25,6 @@ export class SettingsComponent implements OnInit {
 
   readonly loading = signal(true);
   readonly saving = signal(false);
-  /** Inline message for the retention field; cleared on a successful save. */
-  readonly retentionError = signal<string | null>(null);
   readonly settings = signal<TenantSettings | null>(null);
   readonly logoBusy = signal(false);
   /** Cache-buster so the <img> refetches after upload/remove. */
@@ -94,49 +92,6 @@ export class SettingsComponent implements OnInit {
       this.toast.add({ severity: 'error', summary: 'Remove failed', detail: msg, life: 4000 });
     } finally {
       this.logoBusy.set(false);
-    }
-  }
-
-  /**
-   * Persist the Bunny retention window. Validated here as well as server-side so
-   * an out-of-range value is explained next to the field instead of surfacing as
-   * a 400, and the previous value is restored if the save fails.
-   */
-  async saveRetentionDays(e: Event): Promise<void> {
-    const input = e.target as HTMLInputElement;
-    const prev = this.settings();
-    if (!prev || this.saving()) return;
-
-    const days = Math.floor(Number(input.value));
-    if (!Number.isFinite(days) || days < 1 || days > 3650) {
-      this.retentionError.set('Enter a whole number of days between 1 and 3650.');
-      input.value = String(prev.bunny_video_delete_after_days);
-      return;
-    }
-    if (days === prev.bunny_video_delete_after_days) {
-      this.retentionError.set(null);
-      return;
-    }
-
-    this.retentionError.set(null);
-    this.saving.set(true);
-    try {
-      this.settings.set(await this.api.patch({ bunny_video_delete_after_days: days }));
-      this.toast.add({
-        severity: 'success',
-        summary: 'Retention updated',
-        detail: `Videos of deleted lessons are now removed from Bunny after ${days} day${days === 1 ? '' : 's'}.`,
-        life: 4000,
-      });
-    } catch (err) {
-      this.settings.set(prev);
-      input.value = String(prev.bunny_video_delete_after_days);
-      this.retentionError.set(
-        (err as { error?: { error?: { message?: string } } })?.error?.error?.message ??
-          'Could not save the retention period.',
-      );
-    } finally {
-      this.saving.set(false);
     }
   }
 

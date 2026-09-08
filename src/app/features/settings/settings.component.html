@@ -66,31 +66,6 @@
         </span>
       </label>
 
-      <div class="setting-row">
-        <div class="setting-text">
-          <div class="setting-title">Bunny video delete after (days)</div>
-          <div class="setting-desc">
-            A deleted lesson keeps its video in Bunny for this long, so the deletion can be undone.
-            Restore the lesson within the window and the video is kept. Once the window passes the
-            video is <strong>permanently deleted from Bunny</strong> and the lesson can no longer be
-            restored. Between 1 and 3650 days.
-          </div>
-          @if (retentionError()) {
-            <div class="setting-error" role="alert">{{ retentionError() }}</div>
-          }
-        </div>
-        <input
-          class="setting-number"
-          type="number"
-          min="1"
-          max="3650"
-          step="1"
-          [value]="settings()!.bunny_video_delete_after_days"
-          [disabled]="saving()"
-          (change)="saveRetentionDays($event)"
-          aria-label="Bunny video delete after, in days"
-        />
-      </div>
     </div>
   </div>
 }
