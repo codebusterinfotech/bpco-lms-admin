@@ -1,4 +1,6 @@
 // src/app/features/users/user-import.component.ts
+import { userLimitMessage } from '../../core/auth/workspace-limits';
+import { AuthService } from '../../core/auth/auth.service';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -46,6 +48,15 @@ export class UserImportComponent {
   private api = inject(UsersApiService);
   private router = inject(Router);
   private toast = inject(MessageService);
+  private auth = inject(AuthService);
+
+  /** User limit reached (BP-1.8): said upfront; the preview also marks rows over the limit. */
+  protected readonly limitMessage = computed(() => userLimitMessage(this.auth.workspace()));
+  protected readonly billingUrl = computed(() => this.auth.workspace()?.billingUrl ?? null);
+
+  constructor() {
+    void this.auth.loadWorkspaceStatus();
+  }
 
   protected readonly MAX = IMPORT_MAX_ROWS;
   protected readonly step = signal<Step>('choose');
@@ -138,6 +149,7 @@ export class UserImportComponent {
       const report = await this.api.importUsers(sheet.rows, this.mustChange(), false);
       this.report.set(report);
       this.step.set('done');
+      void this.auth.loadWorkspaceStatus(); // usage changed (banner, BP-1.8)
       const added = report.counts.added_with_password + report.counts.invite_sent + report.counts.existing_login_invited;
       this.toast.add({ severity: 'success', summary: `${added} ${added === 1 ? 'person' : 'people'} added`, life: 4000 });
     } catch (err) {

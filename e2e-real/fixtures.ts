@@ -84,3 +84,17 @@ export async function setWorkspaceStatus(id: string, body: { status: string; rea
   if (!res.ok()) throw new Error(`status change failed: ${res.status()} ${await res.text()}`);
   await api.dispose();
 }
+
+/** Set a workspace's limits / flags through the super admin endpoint (BP-1.8). null = no limit. */
+export async function setWorkspaceLimits(
+  id: string,
+  body: { maxUsers?: number | null; storageGb?: number | null; features?: Record<string, boolean> },
+): Promise<void> {
+  const api = await request.newContext({ baseURL: `http://localhost:${PORT}` });
+  const res = await api.post(`/api/v1/superadmin/tenants/${id}/limits`, {
+    data: body,
+    headers: { 'X-Superadmin-Token': SUPERADMIN_TOKEN },
+  });
+  if (!res.ok()) throw new Error(`limits change failed: ${res.status()} ${await res.text()}`);
+  await api.dispose();
+}

@@ -180,6 +180,14 @@
       }
     }
 
+    <!-- Close to a plan limit (BP-1.8, DEC-16). -->
+    @if (auth.isAdminRole && nearLimit().length) {
+      <div class="ws-banner ws-banner--due" data-testid="limit-banner">
+        You are close to your plan limit: {{ nearLimit().join(' · ') }}.
+        <a [href]="auth.workspace()?.billingUrl">Upgrade your plan</a>
+      </div>
+    }
+
     <main class="content">
       <router-outlet />
     </main>

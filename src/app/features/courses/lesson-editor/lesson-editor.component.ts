@@ -1,4 +1,6 @@
 // src/app/features/courses/lesson-editor.component.ts
+import { storageFullMessage } from '../../../core/auth/workspace-limits';
+import { AuthService } from '../../../core/auth/auth.service';
 import {
   Component,
   ElementRef,
@@ -62,6 +64,7 @@ export class LessonEditorComponent implements OnChanges {
   @Output() durationDetected = new EventEmitter<number>();
 
   private contentApi = inject(LessonContentApiService);
+  private auth = inject(AuthService);
   private sanitizer = inject(DomSanitizer);
   private toast = inject(MessageService);
 
@@ -98,6 +101,14 @@ export class LessonEditorComponent implements OnChanges {
    * multer limits the API enforces (lesson-content.controller.ts), so an
    * over-sized pick fails instantly instead of after a long doomed upload.
    */
+  /** Storage left on the plan (BP-1.8)? Says so before uploading anything. */
+  private async roomFor(bytes: number): Promise<boolean> {
+    const msg = storageFullMessage(await this.auth.loadWorkspaceStatus(), bytes);
+    if (!msg) return true;
+    this.error.set(msg);
+    return false;
+  }
+
   private withinSize(file: File, max: number, label: string): boolean {
     if (withinLimit(file, max)) return true;
     this.rejectSize(tooLargeMessage(file, max, label));
@@ -465,6 +476,7 @@ export class LessonEditorComponent implements OnChanges {
       return;
     }
     if (!this.withinSize(file, this.VIDEO_MAX_BYTES, 'This video')) return;
+    if (!(await this.roomFor(file.size))) return;
     this.videoUploading.set(true);
     this.videoUploadPct.set(null);
     this.error.set(null);
@@ -473,9 +485,11 @@ export class LessonEditorComponent implements OnChanges {
       // multipart upload through the API when Stream isn't configured.
       let ticket = null;
       try {
-        ticket = await this.contentApi.getVideoTusTicket(this.lessonId);
-      } catch {
-        ticket = null; // stream_not_configured (or unavailable) → fallback
+        ticket = await this.contentApi.getVideoTusTicket(this.lessonId, file.size);
+      } catch (err) {
+        // Storage full (BP-1.8) is final; anything else (stream_not_configured…) → fallback.
+        if (apiError(err).code === 'STORAGE_FULL') throw err;
+        ticket = null;
       }
 
       if (ticket) {
@@ -622,6 +636,7 @@ export class LessonEditorComponent implements OnChanges {
       return;
     }
     if (!this.withinSize(file, this.AUDIO_MAX_BYTES, 'This audio file')) return;
+    if (!(await this.roomFor(file.size))) return;
     this.audioUploading.set(true);
     this.audioUploadPct.set(null);
     this.error.set(null);
@@ -752,6 +767,7 @@ export class LessonEditorComponent implements OnChanges {
       return;
     }
     const queued = sized.slice(0, room);
+    if (!(await this.roomFor(queued.reduce((sum, f) => sum + f.size, 0)))) return;
     if (queued.length < sized.length) {
       this.toast.add({
         severity: 'warn',
@@ -878,6 +894,7 @@ export class LessonEditorComponent implements OnChanges {
       return;
     }
     if (!this.withinSize(file, this.PDF_MAX_BYTES, 'This PDF')) return;
+    if (!(await this.roomFor(file.size))) return;
     this.pdfUploading.set(true);
     this.pdfUploadPct.set(null);
     this.error.set(null);

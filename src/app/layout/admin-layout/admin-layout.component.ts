@@ -1,4 +1,5 @@
 // src/app/layout/admin-layout/admin-layout.component.ts
+import { nearLimitLines } from '../../core/auth/workspace-limits';
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, OnDestroy, computed, inject, signal } from '@angular/core';
 import {
@@ -35,6 +36,8 @@ interface NavGroup {
 export class AdminLayoutComponent implements OnInit, OnDestroy {
   private tenantCtx = inject(TenantContextService);
   protected auth = inject(AuthService);
+  /** 90%+ of a plan limit (BP-1.8). */
+  protected readonly nearLimit = computed(() => nearLimitLines(this.auth.workspace()));
   private router = inject(Router);
   private notifApi = inject(NotificationsApiService);
 

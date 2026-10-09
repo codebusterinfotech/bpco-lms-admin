@@ -1,4 +1,6 @@
 // src/app/features/users/user-invite.component.ts
+import { userLimitMessage } from '../../core/auth/workspace-limits';
+import { AuthService } from '../../core/auth/auth.service';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -35,6 +37,11 @@ export class UserInviteComponent implements OnInit {
   private api = inject(UsersApiService);
   private deptApi = inject(DepartmentsApiService);
   private toast = inject(MessageService);
+  private auth = inject(AuthService);
+
+  /** User limit reached (BP-1.8): shown before the admin fills anything in. */
+  readonly limitMessage = computed(() => userLimitMessage(this.auth.workspace()));
+  readonly billingUrl = computed(() => this.auth.workspace()?.billingUrl ?? null);
 
   readonly deptOptions = signal<SelectOption[]>([]);
 
@@ -70,6 +77,7 @@ export class UserInviteComponent implements OnInit {
   readonly emailValid = computed(() => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email().trim()));
   readonly canSubmit = computed(
     () =>
+      !this.limitMessage() &&
       this.fullName().trim().length > 0 &&
       this.emailValid() &&
       (this.signInMode() === 'invite' || this.passwordValid()) &&
@@ -77,6 +85,7 @@ export class UserInviteComponent implements OnInit {
   );
 
   async ngOnInit(): Promise<void> {
+    void this.auth.loadWorkspaceStatus(); // fresh usage for the limit message (BP-1.8)
     try {
       const res = await this.deptApi.list();
       this.deptOptions.set(res.items.map((d) => ({ label: d.name, value: d.id })));
@@ -159,6 +168,7 @@ export class UserInviteComponent implements OnInit {
       } else {
         this.toast.add({ severity: 'success', summary: 'Invite sent', life: 4000 });
       }
+      void this.auth.loadWorkspaceStatus(); // usage changed (banner, BP-1.8)
       void this.router.navigate(['/users']);
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not send the invite.');

@@ -112,4 +112,11 @@ export interface WorkspaceStatusInfo {
   pauseReason: 'trial_ended' | 'payment_due' | 'cancelled' | 'refunded' | null;
   deletesAt: string | null;
   billingUrl: string;
+  /** BP-1.8: users and storage against the plan limits (max null = no limit). */
+  usage?: {
+    users: { used: number; max: number | null };
+    storage: { usedBytes: number; maxBytes: number | null };
+  };
+  /** BP-1.8: feature flags; a missing flag = on. */
+  features?: Record<string, boolean>;
 }
