@@ -1,8 +1,13 @@
 // src/app/core/tenant/tenant-context.service.ts
 import { Injectable } from '@angular/core';
+import { environment } from '../../../environments/environment';
+import { linkDomain, resolveHost } from './resolve-host';
 
 /**
- * Resolves the tenant subdomain from window.location.hostname.
+ * Which workspace the admin app is on (DEC-32, see resolve-host.ts). The admin
+ * app only makes sense on <name>.<appDomain>/admin; on the bare domain or a
+ * central address (app., www.) it sends the person to the common sign-in at
+ * app.<appDomain>/login.
  * Mirrors the learner repo's service by intent (duplicated, not shared).
  */
 @Injectable({ providedIn: 'root' })
@@ -11,13 +16,13 @@ export class TenantContextService {
 
   constructor() {
     const host = window.location.hostname;
-    const parts = host.split('.');
-
-    if (parts.length >= 3) {
-      const candidate = parts[0].toLowerCase();
-      if (!['www', 'api'].includes(candidate)) {
-        this._subdomain = candidate;
-      }
+    const where = resolveHost(host, environment.appDomain);
+    if (where.kind === 'tenant') {
+      this._subdomain = where.subdomain;
+    } else if (host !== 'localhost') {
+      const domain = linkDomain(host, environment.appDomain);
+      const port = window.location.port ? `:${window.location.port}` : '';
+      window.location.replace(`${window.location.protocol}//app.${domain}${port}/login`);
     }
   }
 
