@@ -1,4 +1,5 @@
 // src/app/layout/admin-layout/admin-layout.component.ts
+import { DatePipe } from '@angular/common';
 import { Component, OnInit, OnDestroy, computed, inject, signal } from '@angular/core';
 import {
   Router,
@@ -27,13 +28,13 @@ interface NavGroup {
  */
 @Component({
   selector: 'app-admin-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ExportToastStackComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ExportToastStackComponent, DatePipe],
   templateUrl: './admin-layout.component.html',
   styleUrl: './admin-layout.component.scss',
 })
 export class AdminLayoutComponent implements OnInit, OnDestroy {
   private tenantCtx = inject(TenantContextService);
-  private auth = inject(AuthService);
+  protected auth = inject(AuthService);
   private router = inject(Router);
   private notifApi = inject(NotificationsApiService);
 

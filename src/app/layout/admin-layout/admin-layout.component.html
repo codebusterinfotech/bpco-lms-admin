@@ -165,6 +165,21 @@
     @if (menuOpen()) { <div class="menu-backdrop" (click)="menuOpen.set(false)"></div> }
     @if (notifOpen()) { <div class="menu-backdrop" (click)="notifOpen.set(false)"></div> }
 
+    <!-- Trial / payment-due banner for admins (BP-1.7, DEC-3, DEC-16). -->
+    @if (auth.isAdminRole && auth.workspace(); as ws) {
+      @if (ws.status === 'trial' && ws.trialEndsAt) {
+        <div class="ws-banner" data-testid="workspace-banner">
+          Your trial ends on <strong>{{ ws.trialEndsAt | date: 'd MMM y' }}</strong>.
+          <a [href]="ws.billingUrl">Choose a plan</a>
+        </div>
+      } @else if (ws.status === 'grace' && ws.graceEndsAt) {
+        <div class="ws-banner ws-banner--due" data-testid="workspace-banner">
+          Payment due. Renew by <strong>{{ ws.graceEndsAt | date: 'd MMM y' }}</strong> to avoid a pause.
+          <a [href]="ws.billingUrl">Renew now</a>
+        </div>
+      }
+    }
+
     <main class="content">
       <router-outlet />
     </main>

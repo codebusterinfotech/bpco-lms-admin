@@ -13,7 +13,10 @@ import type {
   TwoFactorSetup,
   TwoFactorStatus,
 } from './auth.models';
-import { isTwoFactorChallenge } from './auth.models';
+import {
+  isTwoFactorChallenge,
+  WorkspaceStatusInfo,
+} from './auth.models';
 import { RecaptchaService } from './recaptcha.service';
 import { apiError } from '../api/api-error';
 
@@ -53,6 +56,9 @@ export class AuthService {
   /** Admin set a temporary password: choose your own (learner page) first (BP-1.3). */
   private _passwordChangeRequired = signal(false);
   readonly passwordChangeRequired = this._passwordChangeRequired.asReadonly();
+  /** Workspace status and dates (BP-1.7): paused page + trial / grace banners. */
+  private _workspace = signal<WorkspaceStatusInfo | null>(null);
+  readonly workspace = this._workspace.asReadonly();
 
   // ---- Login ---------------------------------------------------------------
   /**
@@ -123,6 +129,8 @@ export class AuthService {
     this._currentUser.set(res.user);
     this._setupRequired.set(res.twoFactorSetupRequired === true);
     this._passwordChangeRequired.set(res.passwordChangeRequired === true);
+    // Status first, so the guard can send a paused workspace's admin to /paused (BP-1.7).
+    await this.loadWorkspaceStatus();
     // Load the fuller profile (permissions, tenant brand) — best-effort.
     void this.refreshUser();
     return res;
@@ -189,6 +197,7 @@ export class AuthService {
   clearSession(): void {
     this._currentUser.set(null);
     this._me.set(null);
+    this._workspace.set(null);
   }
 
   // ---- Session restore -----------------------------------------------------
@@ -199,7 +208,17 @@ export class AuthService {
    */
   async bootstrapSession(): Promise<void> {
     const ok = await this.refresh();
-    if (ok) await this.refreshUser();
+    if (ok) await Promise.all([this.refreshUser(), this.loadWorkspaceStatus()]);
+  }
+
+  /** GET /workspace-status (BP-1.7). Best-effort: null when it can't be read. */
+  async loadWorkspaceStatus(): Promise<WorkspaceStatusInfo | null> {
+    try {
+      this._workspace.set(await firstValueFrom(this.http.get<WorkspaceStatusInfo>(`${this.base}/workspace-status`)));
+    } catch {
+      this._workspace.set(null);
+    }
+    return this._workspace();
   }
 
   /** GET /me → populate full profile + compact user. Returns null on 401. */

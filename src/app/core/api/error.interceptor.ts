@@ -52,6 +52,18 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
           detail: 'Please sign in again.',
           life: 4000,
         });
+      } else if (err.status === 403 && apiError(err).code === 'TENANT_PAUSED_ADMIN') {
+        // Workspace paused (BP-1.7): the admin's only page.
+        void auth.loadWorkspaceStatus().then(() => router.navigate(['/paused'], { replaceUrl: true }));
+      } else if (
+        err.status === 403 &&
+        !isAuthEndpoint &&
+        (apiError(err).code === 'TENANT_PAUSED' || apiError(err).code === 'TENANT_SUSPENDED')
+      ) {
+        // Paused (staff other than the admin) or suspended (everyone), mid-session (BP-1.7).
+        auth.clearSession();
+        void router.navigate(['/login'], { replaceUrl: true });
+        toast.add({ severity: 'warn', summary: 'Workspace unavailable', detail: apiError(err).message, life: 8000 });
       } else if (err.status === 403 && apiError(err).code === 'AUTH_PASSWORD_CHANGE_REQUIRED') {
         // Admin set a temporary password: choose your own first (BP-1.3).
         goToChoosePassword();

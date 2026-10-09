@@ -3,16 +3,18 @@ import { TestBed } from '@angular/core/testing';
 import { Router, UrlTree, provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { AuthService } from './auth.service';
-import { adminRoleGuard, CHOOSE_PASSWORD_URL, TWO_FACTOR_SETUP_PATH } from './role.guard';
+import { adminRoleGuard, CHOOSE_PASSWORD_URL, PAUSED_PATH, TWO_FACTOR_SETUP_PATH } from './role.guard';
 
 describe('adminRoleGuard', () => {
   const setupRequired = signal(false);
   const passwordChange = signal(false);
+  const workspace = signal<{ status: string } | null>(null);
   const auth = {
     isAuthenticated: true,
     canAccessApp: true,
     twoFactorSetupRequired: setupRequired,
     passwordChangeRequired: passwordChange,
+    workspace,
   };
 
   const run = (url: string) =>
@@ -21,6 +23,7 @@ describe('adminRoleGuard', () => {
   beforeEach(() => {
     setupRequired.set(false);
     passwordChange.set(false);
+    workspace.set(null);
     auth.isAuthenticated = true;
     auth.canAccessApp = true;
     TestBed.configureTestingModule({
@@ -58,6 +61,13 @@ describe('adminRoleGuard', () => {
     expect(run('/users')).toBe(false);
     expect(window.location.href).toBe(CHOOSE_PASSWORD_URL);
     vi.unstubAllGlobals();
+  });
+
+  it('keeps the admin of a paused workspace on the paused page (BP-1.7)', () => {
+    workspace.set({ status: 'paused' });
+    const res = run('/users');
+    expect(res instanceof UrlTree).toBe(true);
+    expect(TestBed.inject(Router).serializeUrl(res as UrlTree)).toBe(PAUSED_PATH);
   });
 
   it('sends a signed-out visitor to login', () => {

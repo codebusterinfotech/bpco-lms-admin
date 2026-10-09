@@ -102,3 +102,14 @@ export interface MeResponse {
   /** Admin set a temporary password: choose your own first (BP-1.3). */
   passwordChangeRequired?: boolean;
 }
+
+/** GET /workspace-status (BP-1.7): status and dates for banners and the paused page. */
+export interface WorkspaceStatusInfo {
+  status: 'trial' | 'active' | 'grace' | 'paused' | 'suspended';
+  trialEndsAt: string | null;
+  graceEndsAt: string | null;
+  pausedAt: string | null;
+  pauseReason: 'trial_ended' | 'payment_due' | 'cancelled' | 'refunded' | null;
+  deletesAt: string | null;
+  billingUrl: string;
+}

@@ -445,3 +445,24 @@
 .notif-item__title { font-size: 0.8125rem; font-weight: 600; color: var(--color-text); }
 .notif-item__text { font-size: 0.75rem; color: var(--color-text-muted); line-height: 1.4; margin-top: 1px; }
 .notif-item__time { font-size: 0.6875rem; color: #94A3B8; margin-top: 0.25rem; }
+
+/* Trial / payment-due banner (BP-1.7). */
+.ws-banner {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 0.6rem 1.5rem;
+  background: var(--color-info-soft);
+  color: var(--color-text);
+  font-size: 0.875rem;
+  border-bottom: 1px solid var(--color-border);
+
+  a {
+    color: var(--color-primary);
+    font-weight: 600;
+  }
+}
+.ws-banner--due {
+  background: var(--color-warning-soft);
+}

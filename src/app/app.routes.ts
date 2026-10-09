@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { AuthLayoutComponent } from './layout/auth-layout/auth-layout.component';
 import { AdminLayoutComponent } from './layout/admin-layout/admin-layout.component';
-import { adminRoleGuard, adminOnlyGuard } from './core/auth/role.guard';
+import { adminRoleGuard, adminOnlyGuard, pausedPageGuard } from './core/auth/role.guard';
 import { pendingChangesGuard } from './core/guards/pending-changes.guard';
 
 export const routes: Routes = [
@@ -299,6 +299,14 @@ export const routes: Routes = [
           import('./features/auth/reset-password/reset-password.component').then(
             (m) => m.ResetPasswordComponent,
           ),
+      },
+      {
+        // Workspace paused: the admin's only page (BP-1.7).
+        path: 'paused',
+        title: 'Workspace paused · Elevity Hub Admin',
+        canActivate: [pausedPageGuard],
+        loadComponent: () =>
+          import('./features/auth/paused/paused.component').then((m) => m.PausedComponent),
       },
       {
         path: 'forbidden',

@@ -16,7 +16,9 @@ const LOGIN_ERROR_MESSAGES: Record<string, string> = {
   AUTH_ACCOUNT_DEACTIVATED: 'Your account has been deactivated.',
   AUTH_GOOGLE_REQUIRED: 'This account requires Google Sign-In.',
   RATE_LIMITED: 'Too many login attempts. Try again later.',
-  TENANT_SUSPENDED: 'This workspace has been suspended. Contact support.',
+  // Workspace status (BP-1.7)
+  TENANT_SUSPENDED: 'This workspace is suspended. Contact ElevityHub support.',
+  TENANT_PAUSED: 'This workspace is paused. Please contact your company admin.',
   AUTH_CAPTCHA_FAILED: 'The security check failed. Please try again.',
   AUTH_2FA_CODE_INVALID:
     'That code is not valid. Check your authenticator app and try again.',
