@@ -9,6 +9,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { UserTabsComponent } from './user-tabs.component';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ConfirmDialog } from 'primeng/confirmdialog';
+import { passwordOk } from './user-invite.component';
 
 const ROLE_LABEL: Record<AssignableRole, string> = { tenant_admin: 'Tenant Admin', instructor: 'Instructor', learner: 'Learner' };
 
@@ -31,6 +32,17 @@ export class UserDetailComponent implements OnInit {
   readonly twoFactor = signal<{ enabled: boolean; adminCanDisable: boolean } | null>(null);
   readonly twoFactorBusy = signal(false);
 
+  /** Admin may set this person's password (one workspace only, BP-1.3); null = not loaded / not admin. */
+  readonly canSetPassword = signal<boolean | null>(null);
+  readonly pwModalOpen = signal(false);
+  readonly pwValue = signal('');
+  readonly pwShow = signal(false);
+  readonly pwMustChange = signal(true);
+  readonly pwSaving = signal(false);
+  readonly pwError = signal<string | null>(null);
+  readonly pwValid = computed(() => passwordOk(this.pwValue()));
+  readonly resetBusy = signal(false);
+
   readonly ROLE_LABEL = ROLE_LABEL;
   userId = '';
   readonly user = signal<UserDetailDto | null>(null);
@@ -46,7 +58,9 @@ export class UserDetailComponent implements OnInit {
     try {
       this.user.set(await this.api.userSummary(this.userId));
       if (this.auth.isAdminRole) {
-        this.twoFactor.set((await this.api.get(this.userId)).twoFactor ?? null);
+        const detail = await this.api.get(this.userId);
+        this.twoFactor.set(detail.twoFactor ?? null);
+        this.canSetPassword.set(detail.canSetPassword ?? false);
       }
     } catch (err) {
       const e = apiError(err);
@@ -78,6 +92,58 @@ export class UserDetailComponent implements OnInit {
       // The error interceptor already shows the API's message.
     } finally {
       this.twoFactorBusy.set(false);
+    }
+  }
+
+  // ---- password (BP-1.3) -------------------------------------------------------
+
+  openSetPassword(): void {
+    this.pwValue.set('');
+    this.pwShow.set(false);
+    this.pwMustChange.set(true);
+    this.pwError.set(null);
+    this.pwModalOpen.set(true);
+  }
+
+  closeSetPassword(): void {
+    this.pwModalOpen.set(false);
+  }
+
+  async saveSetPassword(): Promise<void> {
+    if (!this.pwValid() || this.pwSaving()) return;
+    this.pwSaving.set(true);
+    this.pwError.set(null);
+    try {
+      const res = await this.api.setPassword(this.userId, this.pwValue(), this.pwMustChange());
+      this.pwModalOpen.set(false);
+      if (res.activated) {
+        const u = this.user();
+        if (u) this.user.set({ ...u, status: 'active' });
+      }
+      this.toast.add({
+        severity: 'success',
+        summary: 'Password set',
+        detail: res.activated
+          ? 'They are now active and got an email with the sign-in link. Give them the password yourself.'
+          : 'They were signed out and got an email saying you changed it. Give them the new password yourself.',
+        life: 6000,
+      });
+    } catch (err) {
+      this.pwError.set(apiError(err).message ?? 'Could not set the password.');
+    } finally {
+      this.pwSaving.set(false);
+    }
+  }
+
+  async emailResetLink(): Promise<void> {
+    this.resetBusy.set(true);
+    try {
+      const res = await this.api.resetPassword(this.userId);
+      this.toast.add({ severity: 'success', summary: 'Reset link sent', detail: `Sent to ${res.sentTo}.`, life: 5000 });
+    } catch {
+      // The error interceptor already shows the API's message.
+    } finally {
+      this.resetBusy.set(false);
     }
   }
 

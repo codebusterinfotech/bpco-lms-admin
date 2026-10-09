@@ -50,6 +50,9 @@ export class AuthService {
    */
   private _setupRequired = signal(false);
   readonly twoFactorSetupRequired = this._setupRequired.asReadonly();
+  /** Admin set a temporary password: choose your own (learner page) first (BP-1.3). */
+  private _passwordChangeRequired = signal(false);
+  readonly passwordChangeRequired = this._passwordChangeRequired.asReadonly();
 
   // ---- Login ---------------------------------------------------------------
   /**
@@ -118,6 +121,7 @@ export class AuthService {
 
     this._currentUser.set(res.user);
     this._setupRequired.set(res.twoFactorSetupRequired === true);
+    this._passwordChangeRequired.set(res.passwordChangeRequired === true);
     // Load the fuller profile (permissions, tenant brand) — best-effort.
     void this.refreshUser();
     return res;
@@ -205,6 +209,7 @@ export class AuthService {
       );
       this._me.set(me);
       this._setupRequired.set(me.twoFactorSetupRequired === true);
+      this._passwordChangeRequired.set(me.passwordChangeRequired === true);
       const user = this.fromMe(me);
       this._currentUser.set(user);
       return user;

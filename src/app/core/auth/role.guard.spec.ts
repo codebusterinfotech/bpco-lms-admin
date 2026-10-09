@@ -3,17 +3,24 @@ import { TestBed } from '@angular/core/testing';
 import { Router, UrlTree, provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { AuthService } from './auth.service';
-import { adminRoleGuard, TWO_FACTOR_SETUP_PATH } from './role.guard';
+import { adminRoleGuard, CHOOSE_PASSWORD_URL, TWO_FACTOR_SETUP_PATH } from './role.guard';
 
 describe('adminRoleGuard', () => {
   const setupRequired = signal(false);
-  const auth = { isAuthenticated: true, canAccessApp: true, twoFactorSetupRequired: setupRequired };
+  const passwordChange = signal(false);
+  const auth = {
+    isAuthenticated: true,
+    canAccessApp: true,
+    twoFactorSetupRequired: setupRequired,
+    passwordChangeRequired: passwordChange,
+  };
 
   const run = (url: string) =>
     TestBed.runInInjectionContext(() => adminRoleGuard({} as never, { url } as never));
 
   beforeEach(() => {
     setupRequired.set(false);
+    passwordChange.set(false);
     auth.isAuthenticated = true;
     auth.canAccessApp = true;
     TestBed.configureTestingModule({
@@ -42,6 +49,15 @@ describe('adminRoleGuard', () => {
   it('allows the security page itself while setup is required', () => {
     setupRequired.set(true);
     expect(run(TWO_FACTOR_SETUP_PATH)).toBe(true);
+  });
+
+  it('sends an admin with a temporary password to "choose your own" first (BP-1.3)', () => {
+    vi.stubGlobal('location', { ...window.location, href: '' });
+    passwordChange.set(true);
+    setupRequired.set(true);
+    expect(run('/users')).toBe(false);
+    expect(window.location.href).toBe(CHOOSE_PASSWORD_URL);
+    vi.unstubAllGlobals();
   });
 
   it('sends a signed-out visitor to login', () => {

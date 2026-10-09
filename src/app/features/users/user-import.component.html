@@ -1,0 +1,148 @@
+<!-- Breadcrumb -->
+<div class="breadcrumb-row">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a class="breadcrumb-item" routerLink="/users">Users</a>
+    <span class="breadcrumb-separator">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+    </span>
+    <span class="breadcrumb-item breadcrumb-item--current">Import people</span>
+  </nav>
+</div>
+
+<div class="page-header">
+  <h1 class="page-title">Import people</h1>
+</div>
+
+<div class="form-container">
+  @if (step() === 'choose' || step() === 'checking') {
+    <!-- 1. Template -->
+    <div class="form-section">
+      <div class="form-section__title">1. Fill in the template</div>
+      <p class="import-text">
+        One person per row. <strong>name</strong> and <strong>email</strong> are required. Leave
+        <strong>password</strong> empty to send an invite email instead. <strong>role</strong> can be
+        learner (default), instructor or admin, comma separated. A <strong>department</strong> that
+        doesn't exist yet is created. Up to {{ MAX }} people per file.
+      </p>
+      <div class="import-actions">
+        <button type="button" class="btn btn-secondary" (click)="downloadExcelTemplate()">Download Excel template</button>
+        <button type="button" class="btn btn-secondary" (click)="downloadCsvTemplate()">Download CSV template</button>
+      </div>
+    </div>
+
+    <!-- 2. Upload -->
+    <div class="form-section">
+      <div class="form-section__title">2. Upload the filled sheet</div>
+      <label class="checkbox-row import-check">
+        <input type="checkbox" [checked]="mustChange()" (change)="toggleMustChange()" data-testid="import-must-change" />
+        <span>People with a password must choose their own at first sign-in</span>
+      </label>
+      <label class="import-drop" [class.import-drop--busy]="step() === 'checking'">
+        <input
+          type="file"
+          accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          (change)="onFile($event)"
+          [disabled]="step() === 'checking'"
+          data-testid="import-file"
+        />
+        @if (step() === 'checking') {
+          <span>Checking {{ fileName() }}…</span>
+        } @else {
+          <span><strong>Choose a file</strong> (CSV or Excel .xlsx)</span>
+        }
+      </label>
+      @if (fileError(); as msg) {
+        <p class="form-error" role="alert">{{ msg }}</p>
+      }
+      <p class="form-help">The file is read on this computer; only the rows are sent.</p>
+    </div>
+  } @else {
+    <!-- 3. Preview / result -->
+    @if (report(); as rep) {
+      <div class="form-section">
+        <div class="form-section__title">
+          @if (step() === 'done') { Import finished } @else { Check before importing }
+          <span class="import-file">{{ fileName() }}</span>
+        </div>
+
+        <div class="import-summary" data-testid="import-summary">
+          <span class="import-chip import-chip--ok">{{ rep.counts.added_with_password }} with password</span>
+          <span class="import-chip import-chip--ok">{{ rep.counts.invite_sent }} invites</span>
+          <span class="import-chip import-chip--info">{{ rep.counts.existing_login_invited }} existing logins</span>
+          <span class="import-chip import-chip--muted">{{ rep.counts.skipped }} skipped</span>
+          <span class="import-chip import-chip--error">{{ rep.counts.error }} need fixing</span>
+        </div>
+
+        @if (rep.newDepartments.length) {
+          <p class="import-note" data-testid="import-new-departments">
+            @if (step() === 'done') { New departments created: } @else { These departments will be created: }
+            @for (d of rep.newDepartments; track d.name; let last = $last) {
+              <strong>{{ d.name }}</strong> ({{ d.rows }} {{ d.rows === 1 ? 'row' : 'rows' }}){{ last ? '' : ', ' }}
+            }
+          </p>
+        }
+        @if (hasPasswords()) {
+          <p class="import-note import-note--warn">
+            This sheet has passwords. Delete it from your computer after the import.
+          </p>
+        }
+
+        <div class="import-table-wrap">
+          <table class="import-table" data-testid="import-table">
+            <thead>
+              <tr>
+                <th>Row</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Department</th>
+                <th>Role</th>
+                <th>Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of rep.rows; track r.index) {
+                <tr [attr.data-result]="r.result">
+                  <td>{{ sheetRow(r) }}</td>
+                  <td>{{ r.name || sourceRow(r).name || '' }}</td>
+                  <td>{{ r.email || sourceRow(r).email || '' }}</td>
+                  <td>
+                    {{ r.department ?? 'None' }}
+                    @if (r.newDepartment) { <span class="import-new">New</span> }
+                  </td>
+                  <td>{{ roleText(r) }}</td>
+                  <td>
+                    <span class="import-pill" [class]="'import-pill import-pill--' + resultTone(r)">{{ resultLabel(r) }}</span>
+                    @if (r.message) { <div class="import-msg">{{ r.message }}</div> }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="form-footer">
+        @if (step() === 'done') {
+          @if (errorCount() > 0) {
+            <button type="button" class="btn btn-secondary" (click)="downloadErrorRows()">Download rows to fix</button>
+          }
+          <button type="button" class="btn btn-secondary" (click)="startOver()">Import another sheet</button>
+          <button type="button" class="btn btn-primary" (click)="goToUsers()">Go to users</button>
+        } @else {
+          @if (errorCount() > 0) {
+            <button type="button" class="btn btn-secondary" (click)="downloadErrorRows()">Download rows to fix</button>
+          }
+          <button type="button" class="btn btn-secondary" (click)="startOver()">Choose another file</button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="toAdd() === 0 || step() === 'importing'"
+            (click)="runImport()"
+          >
+            @if (step() === 'importing') { Importing… } @else { Import {{ toAdd() }} {{ toAdd() === 1 ? 'person' : 'people' }} }
+          </button>
+        }
+      </div>
+    }
+  }
+</div>

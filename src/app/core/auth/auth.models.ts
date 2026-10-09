@@ -17,6 +17,8 @@ export interface LoginResponse {
   redirectTo: string;
   /** Workspace requires 2FA for admins and this admin has not enrolled (DEC-24). */
   twoFactorSetupRequired?: boolean;
+  /** Admin set a temporary password: choose your own first (BP-1.3). */
+  passwordChangeRequired?: boolean;
 }
 
 /**
@@ -97,4 +99,6 @@ export interface MeResponse {
   unreadNotificationCount: number;
   /** Workspace requires 2FA for admins and this admin has not enrolled (DEC-24). */
   twoFactorSetupRequired?: boolean;
+  /** Admin set a temporary password: choose your own first (BP-1.3). */
+  passwordChangeRequired?: boolean;
 }

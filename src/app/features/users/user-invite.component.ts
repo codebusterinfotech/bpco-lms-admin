@@ -8,6 +8,12 @@ import { UsersApiService } from '../../core/api/users.api.service';
 import { DepartmentsApiService } from '../../core/api/departments.api.service';
 import { AssignableRole } from '../../core/api/org.types';
 import { apiError } from '../../core/api/api-error';
+import { MessageService } from 'primeng/api';
+
+/** Same rule as the API: 8 to 72 characters, a letter and a number. */
+export function passwordOk(p: string): boolean {
+  return p.length >= 8 && p.length <= 72 && /[A-Za-z]/.test(p) && /\d/.test(p);
+}
 
 interface SelectOption {
   label: string;
@@ -16,7 +22,7 @@ interface SelectOption {
 
 /**
  * Invite user form (Module 2). Matches admin-ui-packet/mockups/user-invite-desktop.html.
- * Submits to POST /users (create + invite).
+ * Submits to POST /users: invite email, or a password set now (BP-1.3).
  */
 @Component({
   selector: 'app-user-invite',
@@ -28,6 +34,7 @@ export class UserInviteComponent implements OnInit {
   private router = inject(Router);
   private api = inject(UsersApiService);
   private deptApi = inject(DepartmentsApiService);
+  private toast = inject(MessageService);
 
   readonly deptOptions = signal<SelectOption[]>([]);
 
@@ -40,6 +47,13 @@ export class UserInviteComponent implements OnInit {
   readonly designation = signal('');
   readonly employeeId = signal('');
   readonly mobile = signal('');
+
+  /** How the person signs in the first time (BP-1.3). */
+  readonly signInMode = signal<'invite' | 'password'>('invite');
+  readonly password = signal('');
+  readonly showPassword = signal(false);
+  readonly mustChange = signal(true);
+  readonly passwordValid = computed(() => passwordOk(this.password()));
 
   readonly submitting = signal(false);
   readonly error = signal<string | null>(null);
@@ -54,7 +68,13 @@ export class UserInviteComponent implements OnInit {
   readonly canCreateDept = computed(() => this.dName().trim().length > 0 && !this.deptSaving());
 
   readonly emailValid = computed(() => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email().trim()));
-  readonly canSubmit = computed(() => this.fullName().trim().length > 0 && this.emailValid() && !this.submitting());
+  readonly canSubmit = computed(
+    () =>
+      this.fullName().trim().length > 0 &&
+      this.emailValid() &&
+      (this.signInMode() === 'invite' || this.passwordValid()) &&
+      !this.submitting(),
+  );
 
   async ngOnInit(): Promise<void> {
     try {
@@ -107,8 +127,10 @@ export class UserInviteComponent implements OnInit {
     const roles: AssignableRole[] = ['learner'];
     if (this.roleInstructor()) roles.push('instructor');
     if (this.roleAdmin()) roles.push('tenant_admin');
+    const withPassword = this.signInMode() === 'password';
     try {
-      await this.api.create({
+      const res = await this.api.create({
+        ...(withPassword ? { password: this.password(), mustChangePassword: this.mustChange() } : {}),
         email: this.email().trim(),
         name: this.fullName().trim(),
         roles,
@@ -118,6 +140,25 @@ export class UserInviteComponent implements OnInit {
         mobile: this.mobile().trim() || undefined,
         setAsDepartmentHead: this.department() ? this.setAsHead() : undefined,
       });
+      if (res.existingAccount) {
+        this.toast.add({
+          severity: 'info',
+          summary: 'Invite sent',
+          detail:
+            'This person already has an ElevityHub login and will use their existing password.' +
+            (withPassword ? ' The password you typed was not used.' : ''),
+          life: 8000,
+        });
+      } else if (res.passwordSet) {
+        this.toast.add({
+          severity: 'success',
+          summary: 'Person added',
+          detail: 'They got an email with the sign-in link. Give them the password yourself.',
+          life: 6000,
+        });
+      } else {
+        this.toast.add({ severity: 'success', summary: 'Invite sent', life: 4000 });
+      }
       void this.router.navigate(['/users']);
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not send the invite.');

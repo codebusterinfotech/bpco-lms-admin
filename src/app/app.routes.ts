@@ -41,6 +41,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'users/import',
+        title: 'Import people · Elevity Hub Admin',
+        canActivate: [adminOnlyGuard],
+        loadComponent: () =>
+          import('./features/users/user-import.component').then((m) => m.UserImportComponent),
+      },
+      {
         path: 'users/invite',
         title: 'Invite user · Elevity Hub Admin',
         canActivate: [adminOnlyGuard],

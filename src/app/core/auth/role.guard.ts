@@ -7,9 +7,20 @@ import { AuthService } from './auth.service';
 export const TWO_FACTOR_SETUP_PATH = '/settings/security';
 
 /**
+ * "Choose your own password" lives in the learner app at the workspace root
+ * (outside this /admin/ build), so it is reached with a full-page navigation (BP-1.3).
+ */
+export const CHOOSE_PASSWORD_URL = '/choose-password';
+
+export function goToChoosePassword(): void {
+  window.location.href = CHOOSE_PASSWORD_URL;
+}
+
+/**
  * Any app role (admin, manager, instructor) may enter the SPA shell. While the
  * workspace requires 2FA for admins and this admin hasn't enrolled (DEC-24),
- * only the security page is reachable.
+ * only the security page is reachable. An admin with a temporary password
+ * chooses their own first (BP-1.3).
  */
 export const adminRoleGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AuthService);
@@ -21,6 +32,10 @@ export const adminRoleGuard: CanActivateFn = (_route, state) => {
   }
   if (!auth.canAccessApp) {
     router.navigate(['/forbidden']);
+    return false;
+  }
+  if (auth.passwordChangeRequired()) {
+    goToChoosePassword();
     return false;
   }
   if (auth.twoFactorSetupRequired() && !state.url.startsWith(TWO_FACTOR_SETUP_PATH)) {

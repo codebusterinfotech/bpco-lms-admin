@@ -43,6 +43,8 @@ export interface UserDetailDto extends UserDto {
   inviteResentCount: number;
   /** From GET /users/:id only: 2FA state and whether this workspace's admin may turn it off (DEC-24). */
   twoFactor?: { enabled: boolean; adminCanDisable: boolean };
+  /** From GET /users/:id only: admin may set this person's password (one workspace only, BP-1.3). */
+  canSetPassword?: boolean;
 }
 
 export interface Paginated<T> {
@@ -74,6 +76,51 @@ export interface CreateUserPayload {
   mobile?: string;
   managerId?: string;
   setAsDepartmentHead?: boolean;
+  /** Set a password now instead of sending an invite (BP-1.3). */
+  password?: string;
+  /** With password: must choose their own at first sign-in (default true). */
+  mustChangePassword?: boolean;
+}
+
+/** POST /users response: the user plus how they were added (BP-1.3). */
+export interface CreateUserResult extends UserDto {
+  /** The email already had an ElevityHub login: invite sent, any password ignored. */
+  existingAccount: boolean;
+  /** The admin's password was set; the person is active, no invite. */
+  passwordSet: boolean;
+}
+
+/** One sheet row sent to POST /users/import (BP-1.3). */
+export interface ImportUserRow {
+  name?: string;
+  email?: string;
+  password?: string;
+  department?: string;
+  role?: string;
+  designation?: string;
+  employeeId?: string;
+  mobile?: string;
+}
+
+export type ImportRowResult = 'added_with_password' | 'invite_sent' | 'existing_login_invited' | 'skipped' | 'error';
+
+export interface ImportRowReport {
+  /** 0-based position in the rows sent. */
+  index: number;
+  email: string;
+  name: string;
+  result: ImportRowResult;
+  message?: string;
+  roles?: AssignableRole[];
+  department?: string | null;
+  newDepartment?: boolean;
+}
+
+export interface ImportReport {
+  dryRun: boolean;
+  rows: ImportRowReport[];
+  counts: Record<ImportRowResult, number>;
+  newDepartments: Array<{ name: string; rows: number }>;
 }
 
 export type UpdateUserPayload = Partial<{

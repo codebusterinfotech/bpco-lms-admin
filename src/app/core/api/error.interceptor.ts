@@ -1,4 +1,5 @@
 // src/app/core/api/error.interceptor.ts
+import { goToChoosePassword } from '../auth/role.guard';
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
@@ -51,6 +52,9 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
           detail: 'Please sign in again.',
           life: 4000,
         });
+      } else if (err.status === 403 && apiError(err).code === 'AUTH_PASSWORD_CHANGE_REQUIRED') {
+        // Admin set a temporary password: choose your own first (BP-1.3).
+        goToChoosePassword();
       } else if (err.status === 403 && apiError(err).code === 'AUTH_2FA_SETUP_REQUIRED') {
         // Workspace requires 2FA for admins and this admin hasn't enrolled (DEC-24).
         void router.navigate(['/settings/security']);

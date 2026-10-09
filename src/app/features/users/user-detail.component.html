@@ -89,6 +89,69 @@
     </div>
   }
 
+  @if (canSetPassword() !== null && user(); as u) {
+    <div class="tfa-card" data-testid="password-card">
+      <div class="tfa-card__text">
+        <div class="tfa-card__title">Password</div>
+        @if (!canSetPassword()) {
+          <div class="tfa-card__note">
+            This person uses the same login in other workspaces, so you can't set their password.
+            You can email them a reset link instead.
+          </div>
+        } @else if (u.status === 'pending_invite') {
+          <div class="tfa-card__note">Invite not accepted yet. You can set a password for them instead.</div>
+        }
+      </div>
+      <div class="pw-actions">
+        @if (u.status === 'active') {
+          <button class="btn btn-secondary" [disabled]="resetBusy()" (click)="emailResetLink()">Email reset link</button>
+        }
+        @if (canSetPassword()) {
+          <button class="btn btn-secondary" (click)="openSetPassword()">Set a new password</button>
+        }
+      </div>
+    </div>
+  }
+
+  @if (pwModalOpen()) {
+    <div class="pw-overlay" (click)="closeSetPassword()">
+      <div class="pw-modal" role="dialog" aria-modal="true" aria-labelledby="pw-title" (click)="$event.stopPropagation()">
+        <h2 id="pw-title" class="pw-modal__title">Set a new password</h2>
+        <p class="pw-modal__text">
+          They will be signed out everywhere. You give them the password yourself; it is never emailed.
+        </p>
+        <label class="pw-label" for="set-password">New password</label>
+        <div class="pw-wrap">
+          <input
+            id="set-password"
+            class="pw-input"
+            [type]="pwShow() ? 'text' : 'password'"
+            autocomplete="new-password"
+            [value]="pwValue()"
+            (input)="pwValue.set($any($event.target).value)"
+          />
+          <button type="button" class="pw-eye" [attr.aria-label]="pwShow() ? 'Hide password' : 'Show password'" (click)="pwShow.set(!pwShow())">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <p class="pw-help" [class.pw-help--bad]="pwValue().length > 0 && !pwValid()">At least 8 characters, with a letter and a number.</p>
+        <label class="pw-check">
+          <input type="checkbox" [checked]="pwMustChange()" (change)="pwMustChange.set(!pwMustChange())" />
+          <span>Must change password at first sign-in</span>
+        </label>
+        @if (pwError(); as msg) {
+          <p class="pw-error" role="alert">{{ msg }}</p>
+        }
+        <div class="pw-modal__footer">
+          <button type="button" class="btn btn-secondary" (click)="closeSetPassword()">Cancel</button>
+          <button type="button" class="btn btn-primary" [disabled]="!pwValid() || pwSaving()" (click)="saveSetPassword()">
+            {{ pwSaving() ? 'Saving…' : 'Set password' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
   <app-user-tabs
     [userId]="userId"
     [profileMode]="isManager() ? 'none' : 'link'"

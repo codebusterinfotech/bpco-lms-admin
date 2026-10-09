@@ -16,6 +16,9 @@ import {
   UserEnrolmentRow,
   UserQuizRow,
   UserActivity,
+  CreateUserResult,
+  ImportUserRow,
+  ImportReport,
 } from './org.types';
 
 /** Module 2 user-management endpoints (admin). */
@@ -43,8 +46,30 @@ export class UsersApiService {
     return firstValueFrom(this.http.post<{ disabled: true }>(`${this.base}/${id}/2fa/disable`, {}));
   }
 
-  create(payload: CreateUserPayload): Promise<UserDto> {
-    return firstValueFrom(this.http.post<UserDto>(this.base, payload));
+  /** Invite, or set a password now (BP-1.3). */
+  create(payload: CreateUserPayload): Promise<CreateUserResult> {
+    return firstValueFrom(this.http.post<CreateUserResult>(this.base, payload));
+  }
+
+  /** Set this person's password (only for someone in this workspace alone, BP-1.3). */
+  setPassword(
+    id: string,
+    password: string,
+    mustChangePassword: boolean,
+  ): Promise<{ passwordSet: true; mustChangePassword: boolean; activated: boolean }> {
+    return firstValueFrom(
+      this.http.post<{ passwordSet: true; mustChangePassword: boolean; activated: boolean }>(
+        `${this.base}/${id}/set-password`,
+        { password, mustChangePassword },
+      ),
+    );
+  }
+
+  /** Import sheet rows; dryRun only reports what would happen (BP-1.3). */
+  importUsers(rows: ImportUserRow[], mustChangePassword: boolean, dryRun: boolean): Promise<ImportReport> {
+    return firstValueFrom(
+      this.http.post<ImportReport>(`${this.base}/import`, { rows, mustChangePassword, dryRun }),
+    );
   }
 
   update(id: string, payload: UpdateUserPayload): Promise<UserDto> {

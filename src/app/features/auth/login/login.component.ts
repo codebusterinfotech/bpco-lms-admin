@@ -1,4 +1,5 @@
 // src/app/features/auth/login/login.component.ts
+import { goToChoosePassword } from '../../../core/auth/role.guard';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -121,9 +122,14 @@ export class LoginComponent {
 
   /**
    * The app is served under /admin/, so the API's redirectTo '/admin' means
-   * this app's root. An admin who must set up required 2FA goes to security.
+   * this app's root. An admin with a temporary password chooses their own
+   * first (BP-1.3); one who must set up required 2FA goes to security.
    */
   private async afterLogin(res: LoginResponse): Promise<void> {
+    if (res.passwordChangeRequired) {
+      goToChoosePassword();
+      return;
+    }
     await this.router.navigateByUrl(res.twoFactorSetupRequired ? '/settings/security' : '/');
   }
 
