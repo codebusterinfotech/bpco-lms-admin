@@ -1,4 +1,5 @@
 // src/app/features/auth/forgot-password/forgot-password.component.ts
+import { apiError } from '../../../core/api/api-error';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -28,6 +29,8 @@ export class ForgotPasswordComponent {
 
   readonly sent = signal(false);
   readonly submitting = signal(false);
+  /** "Too many attempts, try again in X minutes." (BP-1.6) */
+  readonly errorMessage = signal<string | null>(null);
 
   readonly form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
@@ -44,13 +47,22 @@ export class ForgotPasswordComponent {
       return;
     }
     this.submitting.set(true);
+    this.errorMessage.set(null);
     try {
       await this.auth.requestPasswordReset(this.form.getRawValue().email);
-    } finally {
-      // Always show success (anti-enumeration): the result is intentionally
-      // the same whether or not the email exists.
-      this.submitting.set(false);
+      // Same success screen whether or not the email exists (anti-enumeration).
       this.sent.set(true);
+    } catch (err) {
+      const e = apiError(err);
+      if (e.statusCode === 429 || e.code === 'AUTH_RATE_LIMITED') {
+        // Rate limited (BP-1.6): the API says how long to wait.
+        this.errorMessage.set(e.message || 'Too many attempts. Please try again in a few minutes.');
+      } else {
+        // Anything else still shows the same success screen (anti-enumeration).
+        this.sent.set(true);
+      }
+    } finally {
+      this.submitting.set(false);
     }
   }
 
