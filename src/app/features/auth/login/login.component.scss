@@ -237,3 +237,13 @@
   gap: 12px;
   flex-wrap: wrap;
 }
+
+/* "Keep me signed in" (BP-1.4). */
+.keep-signed-in {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text-muted, #64748b);
+  cursor: pointer;
+}

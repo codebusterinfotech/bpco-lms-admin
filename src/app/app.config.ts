@@ -4,6 +4,7 @@ import {
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
+import { refreshInterceptor } from './core/auth/refresh.interceptor';
 import { provideRouter, withInMemoryScrolling } from '@angular/router';
 import {
   provideHttpClient,
@@ -29,7 +30,8 @@ export const appConfig: ApplicationConfig = {
     // Cookie-based auth → every request sends credentials (token.interceptor).
     provideHttpClient(
       withFetch(),
-      withInterceptors([tokenInterceptor, errorInterceptor]),
+      // refreshInterceptor after errorInterceptor so an expired token is renewed before the 401 handling (BP-1.4).
+      withInterceptors([tokenInterceptor, errorInterceptor, refreshInterceptor]),
     ),
     // Global toast bus (PrimeNG) — error.interceptor + components pop messages.
     MessageService,

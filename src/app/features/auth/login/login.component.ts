@@ -59,6 +59,8 @@ export class LoginComponent {
   readonly form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required]],
+    /** "Keep me signed in" (BP-1.4); unticked = ends when the browser closes. */
+    keepSignedIn: [true],
   });
 
   /** Second step: a 6-digit authenticator code, or a recovery code. */
@@ -85,7 +87,7 @@ export class LoginComponent {
     this.loading.set(true);
     try {
       const { email, password } = this.form.getRawValue();
-      const res = await this.auth.login(email, password);
+      const res = await this.auth.login(email, password, this.form.controls.keepSignedIn.value);
       if (isTwoFactorChallenge(res)) {
         this.challengeToken = res.challengeToken;
         this.step.set('code');

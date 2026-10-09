@@ -60,10 +60,11 @@ export class AuthService {
    * a learner who logs in here is logged back out and an AuthError is thrown.
    * Returns the redirect target ('/admin').
    */
-  async login(email: string, password: string): Promise<LoginResult> {
+  /** keepSignedIn: "Keep me signed in" (BP-1.4); false = ends when the browser closes. */
+  async login(email: string, password: string, keepSignedIn = true): Promise<LoginResult> {
     let res: LoginResult;
     try {
-      res = await this.postLogin(email, password);
+      res = await this.postLogin(email, password, keepSignedIn);
     } catch (err) {
       // After repeated failures the API demands a captcha and hands back the
       // site key. Solve it transparently and retry once — the user only ever
@@ -72,7 +73,7 @@ export class AuthService {
       const siteKey = (e.details as { siteKey?: string } | undefined)?.siteKey;
       if (e.code !== 'AUTH_CAPTCHA_REQUIRED' || !siteKey) throw err;
       const captchaToken = await this.recaptcha.execute(siteKey, 'login');
-      res = await this.postLogin(email, password, captchaToken);
+      res = await this.postLogin(email, password, keepSignedIn, captchaToken);
     }
 
     // Password accepted but 2FA is on — the caller collects the code and calls
@@ -96,11 +97,11 @@ export class AuthService {
     return this.completeLogin(res);
   }
 
-  private postLogin(email: string, password: string, captchaToken?: string): Promise<LoginResult> {
+  private postLogin(email: string, password: string, keepSignedIn: boolean, captchaToken?: string): Promise<LoginResult> {
     return firstValueFrom(
       this.http.post<LoginResult>(
         `${this.base}/auth/login`,
-        captchaToken ? { email, password, captchaToken } : { email, password },
+        captchaToken ? { email, password, keepSignedIn, captchaToken } : { email, password, keepSignedIn },
         { headers: new HttpHeaders({ 'X-Client-Platform': 'web' }) },
       ),
     );
@@ -219,6 +220,17 @@ export class AuthService {
   }
 
   /** POST /auth/refresh — rotate tokens. Returns true if a session was restored. */
+  private renewal: Promise<boolean> | null = null;
+
+  /**
+   * Renew the session once for everyone waiting (BP-1.4): requests that fail
+   * together with an expired token share this one POST /auth/refresh.
+   */
+  renewOnce(): Promise<boolean> {
+    this.renewal ??= this.refresh().finally(() => (this.renewal = null));
+    return this.renewal;
+  }
+
   async refresh(): Promise<boolean> {
     try {
       const res = await firstValueFrom(
