@@ -51,6 +51,9 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
           detail: 'Please sign in again.',
           life: 4000,
         });
+      } else if (err.status === 403 && apiError(err).code === 'AUTH_2FA_SETUP_REQUIRED') {
+        // Workspace requires 2FA for admins and this admin hasn't enrolled (DEC-24).
+        void router.navigate(['/settings/security']);
       } else if (!isAuthEndpoint) {
         const body = apiError(err);
         toast.add({

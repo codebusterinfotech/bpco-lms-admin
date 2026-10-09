@@ -21,7 +21,7 @@ import { apiError } from '../../../core/api/api-error';
 })
 export class SecurityComponent implements OnInit {
   private fb = inject(FormBuilder);
-  private auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private toast = inject(MessageService);
   private router = inject(Router);
 
@@ -94,6 +94,8 @@ export class SecurityComponent implements OnInit {
       this.setup.set(null);
       this.confirmForm.reset();
       await this.reload();
+      // Clears "2FA setup required" so the rest of the app opens again (DEC-24).
+      await this.auth.refreshUser();
       this.toast.add({
         severity: 'success',
         summary: 'Two-factor authentication on',

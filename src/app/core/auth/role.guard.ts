@@ -3,8 +3,15 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from './auth.service';
 
-/** Any app role (admin, manager, instructor) may enter the SPA shell. */
-export const adminRoleGuard: CanActivateFn = () => {
+/** Where an admin enrols in 2FA. */
+export const TWO_FACTOR_SETUP_PATH = '/settings/security';
+
+/**
+ * Any app role (admin, manager, instructor) may enter the SPA shell. While the
+ * workspace requires 2FA for admins and this admin hasn't enrolled (DEC-24),
+ * only the security page is reachable.
+ */
+export const adminRoleGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
@@ -15,6 +22,9 @@ export const adminRoleGuard: CanActivateFn = () => {
   if (!auth.canAccessApp) {
     router.navigate(['/forbidden']);
     return false;
+  }
+  if (auth.twoFactorSetupRequired() && !state.url.startsWith(TWO_FACTOR_SETUP_PATH)) {
+    return router.parseUrl(TWO_FACTOR_SETUP_PATH);
   }
   return true;
 };

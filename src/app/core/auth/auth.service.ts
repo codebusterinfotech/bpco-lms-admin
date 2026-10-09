@@ -43,6 +43,14 @@ export class AuthService {
     () => this._me()?.unreadNotificationCount ?? 0,
   );
 
+  /**
+   * The workspace requires 2FA for admins and this admin hasn't enrolled yet
+   * (DEC-24). While true, the guard keeps them on the security page and the
+   * API refuses every other admin endpoint.
+   */
+  private _setupRequired = signal(false);
+  readonly twoFactorSetupRequired = this._setupRequired.asReadonly();
+
   // ---- Login ---------------------------------------------------------------
   /**
    * Authenticate and store the session. Verifies the user is an admin (§10):
@@ -70,12 +78,15 @@ export class AuthService {
     return this.completeLogin(res);
   }
 
-  /** Second login step: redeem the challenge with a TOTP or recovery code. */
-  async verifyTwoFactor(challengeToken: string, code: string): Promise<LoginResponse> {
+  /**
+   * Second login step: redeem the challenge with a TOTP or recovery code.
+   * `trustDevice` skips the code on this browser for this workspace (30 days).
+   */
+  async verifyTwoFactor(challengeToken: string, code: string, trustDevice = false): Promise<LoginResponse> {
     const res = await firstValueFrom(
       this.http.post<LoginResponse>(
         `${this.base}/auth/2fa/verify`,
-        { challengeToken, code },
+        { challengeToken, code: code.trim(), trustDevice },
         { headers: new HttpHeaders({ 'X-Client-Platform': 'web' }) },
       ),
     );
@@ -106,6 +117,7 @@ export class AuthService {
     }
 
     this._currentUser.set(res.user);
+    this._setupRequired.set(res.twoFactorSetupRequired === true);
     // Load the fuller profile (permissions, tenant brand) — best-effort.
     void this.refreshUser();
     return res;
@@ -192,6 +204,7 @@ export class AuthService {
         this.http.get<MeResponse>(`${this.base}/me`),
       );
       this._me.set(me);
+      this._setupRequired.set(me.twoFactorSetupRequired === true);
       const user = this.fromMe(me);
       this._currentUser.set(user);
       return user;

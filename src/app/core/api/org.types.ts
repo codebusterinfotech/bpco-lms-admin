@@ -41,6 +41,8 @@ export interface UserDetailDto extends UserDto {
   joiningDate: string | null;
   inviteExpired: boolean;
   inviteResentCount: number;
+  /** From GET /users/:id only: 2FA state and whether this workspace's admin may turn it off (DEC-24). */
+  twoFactor?: { enabled: boolean; adminCanDisable: boolean };
 }
 
 export interface Paginated<T> {

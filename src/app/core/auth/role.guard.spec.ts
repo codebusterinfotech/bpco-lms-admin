@@ -1,0 +1,51 @@
+// Unit tests for the admin shell guard, incl. "Require 2FA for admins" (DEC-24).
+import { TestBed } from '@angular/core/testing';
+import { Router, UrlTree, provideRouter } from '@angular/router';
+import { signal } from '@angular/core';
+import { AuthService } from './auth.service';
+import { adminRoleGuard, TWO_FACTOR_SETUP_PATH } from './role.guard';
+
+describe('adminRoleGuard', () => {
+  const setupRequired = signal(false);
+  const auth = { isAuthenticated: true, canAccessApp: true, twoFactorSetupRequired: setupRequired };
+
+  const run = (url: string) =>
+    TestBed.runInInjectionContext(() => adminRoleGuard({} as never, { url } as never));
+
+  beforeEach(() => {
+    setupRequired.set(false);
+    auth.isAuthenticated = true;
+    auth.canAccessApp = true;
+    TestBed.configureTestingModule({
+      providers: [
+        // Stub targets the guard may navigate to.
+        provideRouter([
+          { path: 'login', children: [] },
+          { path: 'forbidden', children: [] },
+        ]),
+        { provide: AuthService, useValue: auth },
+      ],
+    });
+  });
+
+  it('lets an admin in normally', () => {
+    expect(run('/users')).toBe(true);
+  });
+
+  it('keeps an admin who must set up 2FA on the security page', () => {
+    setupRequired.set(true);
+    const res = run('/users');
+    expect(res instanceof UrlTree).toBe(true);
+    expect(TestBed.inject(Router).serializeUrl(res as UrlTree)).toBe(TWO_FACTOR_SETUP_PATH);
+  });
+
+  it('allows the security page itself while setup is required', () => {
+    setupRequired.set(true);
+    expect(run(TWO_FACTOR_SETUP_PATH)).toBe(true);
+  });
+
+  it('sends a signed-out visitor to login', () => {
+    auth.isAuthenticated = false;
+    expect(run('/users')).toBe(false);
+  });
+});

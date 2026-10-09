@@ -4,7 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TitleCasePipe } from '@angular/common';
 import { AuthService } from '../../../core/auth/auth.service';
-import { isTwoFactorChallenge } from '../../../core/auth/auth.models';
+import { isTwoFactorChallenge, type LoginResponse } from '../../../core/auth/auth.models';
 import { TenantContextService } from '../../../core/tenant/tenant-context.service';
 import { apiError } from '../../../core/api/api-error';
 
@@ -21,6 +21,7 @@ const LOGIN_ERROR_MESSAGES: Record<string, string> = {
     'That code is not valid. Check your authenticator app and try again.',
   AUTH_2FA_CHALLENGE_INVALID:
     'This sign-in attempt expired. Please enter your password again.',
+  AUTH_ACCOUNT_DISABLED: 'This account has been disabled. Contact support.',
 };
 
 /**
@@ -62,6 +63,7 @@ export class LoginComponent {
   /** Second step: a 6-digit authenticator code, or a recovery code. */
   readonly codeForm = this.fb.nonNullable.group({
     code: ['', [Validators.required, Validators.minLength(6)]],
+    trustDevice: false,
   });
 
   readonly emailInvalid = computed(() => {
@@ -88,7 +90,7 @@ export class LoginComponent {
         this.step.set('code');
         return;
       }
-      await this.router.navigateByUrl(res.redirectTo || '/');
+      await this.afterLogin(res);
     } catch (err) {
       this.errorMessage.set(this.messageFor(err));
     } finally {
@@ -105,9 +107,9 @@ export class LoginComponent {
     }
     this.loading.set(true);
     try {
-      const { code } = this.codeForm.getRawValue();
-      const res = await this.auth.verifyTwoFactor(this.challengeToken, code);
-      await this.router.navigateByUrl(res.redirectTo || '/');
+      const { code, trustDevice } = this.codeForm.getRawValue();
+      const res = await this.auth.verifyTwoFactor(this.challengeToken, code, trustDevice);
+      await this.afterLogin(res);
     } catch (err) {
       this.errorMessage.set(this.messageFor(err));
       // An expired or burnt challenge can't be retried — start over.
@@ -115,6 +117,14 @@ export class LoginComponent {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  /**
+   * The app is served under /admin/, so the API's redirectTo '/admin' means
+   * this app's root. An admin who must set up required 2FA goes to security.
+   */
+  private async afterLogin(res: LoginResponse): Promise<void> {
+    await this.router.navigateByUrl(res.twoFactorSetupRequired ? '/settings/security' : '/');
   }
 
   backToPassword(): void {

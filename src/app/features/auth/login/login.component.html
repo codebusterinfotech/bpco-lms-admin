@@ -80,11 +80,18 @@
     />
   </div>
 
+  <label class="trust-device">
+    <input type="checkbox" formControlName="trustDevice" />
+    <span>Trust this device for 30 days</span>
+  </label>
+
   <button type="submit" class="btn-primary" [disabled]="loading()">
     {{ loading() ? 'Verifying…' : 'Verify and sign in' }}
   </button>
 
-  <div class="form-meta">
+  <div class="form-meta form-meta--split">
+    <!-- Self-serve reset lives in the learner app at the workspace root (DEC-24). -->
+    <a href="/2fa-reset" class="link">Lost your phone and backup codes?</a>
     <button type="button" class="link link-button" (click)="backToPassword()">
       Back to sign in
     </button>

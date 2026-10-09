@@ -42,6 +42,32 @@
     </div>
 
     <div class="card-body">
+      <h2>Security</h2>
+      <div class="card-sub">Sign-in rules for people in this workspace.</div>
+
+      <label class="setting-row">
+        <div class="setting-text">
+          <div class="setting-title">Require two-factor authentication for admins</div>
+          <div class="setting-desc">
+            When on, admins, managers and instructors without two-factor must set it up before
+            they can use the admin app. Learners are never forced.
+          </div>
+        </div>
+        <span class="switch" [class.switch--busy]="saving()">
+          <input
+            type="checkbox"
+            id="require-admin-2fa"
+            aria-label="Require two-factor authentication for admins"
+            [checked]="settings()!.require_admin_2fa"
+            [disabled]="saving()"
+            (change)="toggleRequireAdmin2fa($event)"
+          />
+          <span class="slider"></span>
+        </span>
+      </label>
+    </div>
+
+    <div class="card-body">
       <h2>Course content</h2>
       <div class="card-sub">Policies that apply to every course in this workspace.</div>
 

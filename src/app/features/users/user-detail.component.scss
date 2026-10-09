@@ -56,3 +56,38 @@
 .not-found .btn-primary:hover { background: #2A3A6B; }
 .support-line { text-align: center; margin-top: 1.75rem; font-size: 0.75rem; color: #94A3B8; }
 .support-line a { color: #4F46E5; font-weight: 600; cursor: pointer; }
+
+/* Two-factor card (DEC-24). */
+.tfa-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 20px;
+  padding: 14px 18px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+}
+.tfa-card__title {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tfa-card__note {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--text-muted, #64748b);
+}
+.tfa-pill {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+}
+.tfa-pill--on {
+  background: #dcfce7;
+  color: #166534;
+}

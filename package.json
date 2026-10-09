@@ -10,6 +10,8 @@
     "build:prod": "ng build --configuration=production",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
+    "test:ci": "ng test --watch=false",
+    "e2e:real": "playwright test -c playwright.real.config.ts",
     "lint": "ng lint",
     "openapi:generate": "openapi --input ../elevity-hub-api/openapi.json --output ./src/app/api-client --client axios --useOptions"
   },
@@ -51,9 +53,11 @@
     "@angular/build": "^21.0.1",
     "@angular/cli": "^21.0.1",
     "@angular/compiler-cli": "^21.0.0",
+    "@playwright/test": "^1.64.0",
     "@types/lodash-es": "^4.17.12",
     "jsdom": "^27.1.0",
     "openapi-typescript-codegen": "^0.29.0",
+    "otplib": "^13.5.0",
     "typescript": "~5.9.2",
     "vitest": "^4.0.8"
   }

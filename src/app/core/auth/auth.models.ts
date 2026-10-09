@@ -15,6 +15,8 @@ export interface AdminCurrentUser {
 export interface LoginResponse {
   user: AdminCurrentUser;
   redirectTo: string;
+  /** Workspace requires 2FA for admins and this admin has not enrolled (DEC-24). */
+  twoFactorSetupRequired?: boolean;
 }
 
 /**
@@ -93,4 +95,6 @@ export interface MeResponse {
     canViewReports: boolean;
   };
   unreadNotificationCount: number;
+  /** Workspace requires 2FA for admins and this admin has not enrolled (DEC-24). */
+  twoFactorSetupRequired?: boolean;
 }

@@ -140,6 +140,32 @@ export class SettingsComponent implements OnInit {
     }
   }
 
+  /** "Require two-factor for admins" (DEC-24). Optimistic, rolled back on failure. */
+  async toggleRequireAdmin2fa(e: Event): Promise<void> {
+    const on = (e.target as HTMLInputElement).checked;
+    const prev = this.settings();
+    if (!prev || this.saving()) return;
+    this.saving.set(true);
+    this.settings.set({ ...prev, require_admin_2fa: on });
+    try {
+      this.settings.set(await this.api.patch({ require_admin_2fa: on }));
+      this.toast.add({
+        severity: 'success',
+        summary: on ? 'Two-factor now required for admins' : 'Two-factor no longer required',
+        detail: on
+          ? 'Admins without two-factor must set it up before using the admin app.'
+          : 'Admins can choose whether to use two-factor.',
+        life: 4000,
+      });
+    } catch (err) {
+      this.settings.set(prev);
+      const msg = (err as { error?: { message?: string } })?.error?.message ?? 'Could not save the setting.';
+      this.toast.add({ severity: 'error', summary: 'Save failed', detail: msg, life: 4000 });
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
   async toggleLessonDelete(e: Event): Promise<void> {
     const on = (e.target as HTMLInputElement).checked;
     const prev = this.settings();

@@ -220,3 +220,20 @@
   font: inherit;
   cursor: pointer;
 }
+
+/* "Trust this device" on the 2FA step (DEC-24). */
+.trust-device {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 16px;
+  font-size: 14px;
+  color: var(--text-muted, #64748b);
+  cursor: pointer;
+}
+.form-meta--split {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}

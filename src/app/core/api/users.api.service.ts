@@ -38,6 +38,11 @@ export class UsersApiService {
     return firstValueFrom(this.http.get<UserDetailDto>(`${this.base}/${id}`));
   }
 
+  /** Turn off 2FA for a person who belongs to this workspace only (DEC-24). */
+  disableTwoFactor(id: string): Promise<{ disabled: true }> {
+    return firstValueFrom(this.http.post<{ disabled: true }>(`${this.base}/${id}/2fa/disable`, {}));
+  }
+
   create(payload: CreateUserPayload): Promise<UserDto> {
     return firstValueFrom(this.http.post<UserDto>(this.base, payload));
   }

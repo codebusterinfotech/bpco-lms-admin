@@ -67,8 +67,32 @@
 
   </div>
 
+  @if (twoFactor(); as tf) {
+    <div class="tfa-card" data-testid="two-factor-card">
+      <div class="tfa-card__text">
+        <div class="tfa-card__title">
+          Two-factor authentication
+          <span class="tfa-pill" [class.tfa-pill--on]="tf.enabled">{{ tf.enabled ? 'On' : 'Off' }}</span>
+        </div>
+        @if (tf.enabled && !tf.adminCanDisable) {
+          <div class="tfa-card__note">
+            This person uses the same login in other workspaces, so it can't be turned off here.
+            If they lost their phone, they can reset two-factor themselves from the sign-in page.
+          </div>
+        }
+      </div>
+      @if (tf.adminCanDisable) {
+        <button class="btn btn-secondary" [disabled]="twoFactorBusy()" (click)="confirmDisableTwoFactor()">
+          Turn off two-factor
+        </button>
+      }
+    </div>
+  }
+
   <app-user-tabs
     [userId]="userId"
     [profileMode]="isManager() ? 'none' : 'link'"
     [profileLink]="['/users', userId, 'edit']" />
 }
+
+<p-confirmdialog />

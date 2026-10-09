@@ -13,6 +13,8 @@ export interface TenantSettings {
    * removed. Restoring the lesson within this window cancels the deletion.
    */
   bunny_video_delete_after_days: number;
+  /** Admins without 2FA are blocked until they set it up (DEC-24). */
+  require_admin_2fa: boolean;
 }
 
 /** Tenant master settings + branding (Settings page). */

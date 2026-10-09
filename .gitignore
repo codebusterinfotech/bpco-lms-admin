@@ -41,3 +41,9 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Playwright (real-API browser tests)
+/playwright-report-real
+/test-results
+# Test data written by elevity-hub-api `npm run e2e:seed`
+/e2e-fixtures.json
