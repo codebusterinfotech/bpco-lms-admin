@@ -1,4 +1,5 @@
 // src/app/layout/admin-layout/admin-layout.component.ts
+import { BillingLinkDirective } from '../../shared/billing-link.directive';
 import { nearLimitLines } from '../../core/auth/workspace-limits';
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, OnDestroy, computed, inject, signal } from '@angular/core';
@@ -29,7 +30,7 @@ interface NavGroup {
  */
 @Component({
   selector: 'app-admin-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ExportToastStackComponent, DatePipe],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ExportToastStackComponent, DatePipe, BillingLinkDirective],
   templateUrl: './admin-layout.component.html',
   styleUrl: './admin-layout.component.scss',
 })

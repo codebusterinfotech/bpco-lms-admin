@@ -1,4 +1,5 @@
 // src/app/features/users/user-invite.component.ts
+import { BillingLinkDirective } from '../../shared/billing-link.directive';
 import { userLimitMessage } from '../../core/auth/workspace-limits';
 import { AuthService } from '../../core/auth/auth.service';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
@@ -28,7 +29,7 @@ interface SelectOption {
  */
 @Component({
   selector: 'app-user-invite',
-  imports: [SelectAutoFilterDirective, FormsModule, RouterLink, Select],
+  imports: [SelectAutoFilterDirective, FormsModule, RouterLink, Select, BillingLinkDirective],
   templateUrl: './user-invite.component.html',
   styleUrl: './user-invite.component.scss',
 })

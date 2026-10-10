@@ -17,7 +17,7 @@
 @if (limitMessage(); as msg) {
   <div class="limit-box" role="alert" data-testid="user-limit">
     {{ msg }}
-    @if (billingUrl(); as url) { <a [href]="url">Upgrade your plan</a> }
+    @if (billingUrl(); as url) { <a [href]="url" appBillingLink>Upgrade your plan</a> }
   </div>
 }
 

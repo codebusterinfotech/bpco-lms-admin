@@ -1,4 +1,5 @@
 // src/app/features/auth/paused/paused.component.ts
+import { BillingLinkDirective } from '../../../shared/billing-link.directive';
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
@@ -18,7 +19,7 @@ const REASON_TEXT: Record<string, string> = {
  */
 @Component({
   selector: 'app-paused',
-  imports: [DatePipe],
+  imports: [DatePipe, BillingLinkDirective],
   template: `
     <div class="paused">
       <h1 class="page-title">Your workspace is paused</h1>
@@ -31,7 +32,7 @@ const REASON_TEXT: Record<string, string> = {
           <span data-testid="paused-deletes">Your data is kept until <strong>{{ deletesAt | date: 'd MMM y' }}</strong>, then deleted.</span>
         }
       </p>
-      <a class="btn-primary paused__cta" [href]="ws()?.billingUrl" data-testid="paused-choose-plan">Choose a plan</a>
+      <a class="btn-primary paused__cta" [href]="ws()?.billingUrl" appBillingLink data-testid="paused-choose-plan">Choose a plan</a>
       <button type="button" class="link paused__signout" (click)="signOut()">Sign out</button>
     </div>
   `,

@@ -176,12 +176,12 @@
       @if (ws.status === 'trial' && ws.trialEndsAt) {
         <div class="ws-banner" data-testid="workspace-banner">
           Your trial ends on <strong>{{ ws.trialEndsAt | date: 'd MMM y' }}</strong>.
-          <a [href]="ws.billingUrl">Choose a plan</a>
+          <a [href]="ws.billingUrl" appBillingLink>Choose a plan</a>
         </div>
       } @else if (ws.status === 'grace' && ws.graceEndsAt) {
         <div class="ws-banner ws-banner--due" data-testid="workspace-banner">
           Payment due. Renew by <strong>{{ ws.graceEndsAt | date: 'd MMM y' }}</strong> to avoid a pause.
-          <a [href]="ws.billingUrl">Renew now</a>
+          <a [href]="ws.billingUrl" appBillingLink>Renew now</a>
         </div>
       }
     }
@@ -190,7 +190,7 @@
     @if (auth.isAdminRole && nearLimit().length) {
       <div class="ws-banner ws-banner--due" data-testid="limit-banner">
         You are close to your plan limit: {{ nearLimit().join(' · ') }}.
-        <a [href]="auth.workspace()?.billingUrl">Upgrade your plan</a>
+        <a [href]="auth.workspace()?.billingUrl" appBillingLink>Upgrade your plan</a>
       </div>
     }
 

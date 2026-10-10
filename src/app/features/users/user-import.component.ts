@@ -1,4 +1,5 @@
 // src/app/features/users/user-import.component.ts
+import { BillingLinkDirective } from '../../shared/billing-link.directive';
 import { userLimitMessage } from '../../core/auth/workspace-limits';
 import { AuthService } from '../../core/auth/auth.service';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -40,7 +41,7 @@ const RESULT_LABEL: Record<ImportRowResult, { preview: string; done: string; ton
  */
 @Component({
   selector: 'app-user-import',
-  imports: [RouterLink],
+  imports: [RouterLink, BillingLinkDirective],
   templateUrl: './user-import.component.html',
   styleUrls: ['./user-invite.component.scss', './user-import.component.scss'],
 })

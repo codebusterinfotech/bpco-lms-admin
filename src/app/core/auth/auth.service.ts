@@ -184,6 +184,14 @@ export class AuthService {
   }
 
   // ---- Logout --------------------------------------------------------------
+  /**
+   * A fresh one-time link to the customer portal (BP-3.7): signs the person in
+   * there when they own the workspace's portal account; valid 30 s, once.
+   */
+  async billingLink(): Promise<{ url: string; signedIn: boolean }> {
+    return firstValueFrom(this.http.post<{ url: string; signedIn: boolean }>(`${this.base}/workspace-status/billing-link`, {}));
+  }
+
   /** How many workspaces this person can open (BP-2.3): "Switch workspace" shows from 2. */
   async workspaceCount(): Promise<number> {
     const res = await firstValueFrom(
