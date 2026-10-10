@@ -32,6 +32,18 @@ const LOGIN_ERROR_MESSAGES: Record<string, string> = {
  * email + password (with show/hide), forgot-password link, and a learner
  * sign-in link. Calls POST /auth/login and verifies the admin role (§10).
  */
+/** Google sign-in problems sent back as ?error=<code> (BP-2.4, DEC-26). */
+const GOOGLE_ERRORS: Record<string, string> = {
+  AUTH_GOOGLE_EMAIL_NOT_FOUND: 'No ElevityHub account for this Google email. Ask your company admin to add you.',
+  AUTH_GOOGLE_EMAIL_MISMATCH: "This Google account doesn't match your ElevityHub login. Sign in with your original method.",
+  AUTH_GOOGLE_EMAIL_UNVERIFIED: "Google hasn't verified this email address yet. Verify it with Google, or sign in with your password.",
+  AUTH_GOOGLE_STATE_INVALID: 'Sign-in failed (security check). Please try again.',
+  AUTH_PASSWORD_REQUIRED: 'This workspace asks for your email and password. Please sign in with them.',
+  AUTH_ACCOUNT_LOCKED: 'Your account is locked. Contact your administrator.',
+  TENANT_PAUSED: 'This workspace is paused.',
+  TENANT_SUSPENDED: 'This workspace is suspended. Contact ElevityHub support.',
+};
+
 @Component({
   selector: 'app-login',
   imports: [ReactiveFormsModule, RouterLink, TitleCasePipe],
@@ -70,6 +82,23 @@ export class LoginComponent {
     code: ['', [Validators.required, Validators.minLength(6)]],
     trustDevice: false,
   });
+
+  /** "Continue with Google" (BP-2.4): starts on app., comes back to this workspace's /admin. */
+  get googleInitiateUrl(): string {
+    const { protocol, hostname, port } = window.location;
+    const central = `${protocol}//${hostname.replace(/^[^.]+\./, 'app.')}${port ? `:${port}` : ''}`;
+    const keep = this.form.controls.keepSignedIn.value ? '' : '&keep=0';
+    return `${central}/api/v1/auth/google/initiate?from=${encodeURIComponent(this.subdomain)}&to=admin${keep}`;
+  }
+
+  constructor() {
+    // Back from Google with a problem: /admin/login?error=<code> (BP-2.4).
+    const code = new URLSearchParams(window.location.search).get('error');
+    if (code) {
+      this.errorMessage.set(GOOGLE_ERRORS[code] ?? 'Google sign-in failed. Please try again.');
+      history.replaceState(history.state, '', window.location.pathname);
+    }
+  }
 
   readonly emailInvalid = computed(() => {
     const c = this.form.controls.email;

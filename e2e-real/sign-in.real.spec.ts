@@ -20,3 +20,19 @@ test('a wrong password shows a message and stays on sign-in', async ({ page }) =
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page).toHaveURL(adminUrl('/login'));
 });
+
+// BP-2.4 (Q1 a): Google on the admin sign-in page, through app.
+test('"Continue with Google" starts on app. and comes back to this workspace\'s admin app', async ({ page }) => {
+  await page.goto(adminUrl('/login'));
+  const href = await page.getByTestId('google-signin').getAttribute('href');
+  const url = new URL(href!);
+  expect(url.hostname).toBe('app.localtest.me');
+  expect(url.pathname).toBe('/api/v1/auth/google/initiate');
+  expect(url.searchParams.get('from')).toBe(fx.tenant);
+  expect(url.searchParams.get('to')).toBe('admin');
+});
+
+test('a Google problem sent back as ?error= is explained', async ({ page }) => {
+  await page.goto(adminUrl('/login?error=AUTH_GOOGLE_EMAIL_NOT_FOUND'));
+  await expect(page.getByRole('alert')).toContainText('No ElevityHub account for this Google email');
+});
