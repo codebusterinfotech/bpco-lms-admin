@@ -152,6 +152,12 @@
                 </div>
               </div>
               <div class="user-menu__sep"></div>
+              @if (canSwitch()) {
+                <button class="user-menu__item" type="button" (click)="switchWorkspace()" data-testid="menu-switch-workspace">
+                  <i class="pi pi-arrow-right-arrow-left"></i>
+                  Switch workspace
+                </button>
+              }
               <button class="user-menu__item user-menu__item--danger" type="button" (click)="logout()">
                 <i class="pi pi-sign-out"></i>
                 Log out

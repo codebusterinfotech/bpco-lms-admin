@@ -184,6 +184,14 @@ export class AuthService {
   }
 
   // ---- Logout --------------------------------------------------------------
+  /** How many workspaces this person can open (BP-2.3): "Switch workspace" shows from 2. */
+  async workspaceCount(): Promise<number> {
+    const res = await firstValueFrom(
+      this.http.get<{ workspaces: unknown[] }>(`${this.base}/auth/my-workspaces`),
+    );
+    return res.workspaces.length;
+  }
+
   async logout(): Promise<void> {
     try {
       await firstValueFrom(this.http.post(`${this.base}/auth/logout`, {}));

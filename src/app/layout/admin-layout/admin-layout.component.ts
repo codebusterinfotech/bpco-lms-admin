@@ -46,6 +46,8 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
   readonly notifOpen = signal(false);
   readonly notifications = signal<AdminNotification[]>([]);
   readonly unreadCount = signal(0);
+  /** "Switch workspace" in the user menu, only for people in 2+ workspaces (BP-2.3). */
+  readonly canSwitch = signal(false);
   private stream: EventSource | null = null;
   readonly subdomain = this.tenantCtx.subdomain ?? 'workspace';
   readonly userName = computed(() => this.auth.currentUser()?.name ?? 'Admin');
@@ -115,6 +117,10 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
   });
 
   async ngOnInit(): Promise<void> {
+    this.auth
+      .workspaceCount()
+      .then((n) => this.canSwitch.set(n > 1))
+      .catch(() => { /* menu chrome only: stays hidden */ });
     await this.loadNotifications();
     // Live updates via SSE — each event just refreshes the inbox + badge.
     try {
@@ -182,6 +188,12 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
   toggleUserMenu(): void {
     this.menuOpen.update((o) => !o);
     if (this.menuOpen()) this.notifOpen.set(false);
+  }
+
+  /** The shared /switch-workspace page (learner app, same host): full-page load. */
+  switchWorkspace(): void {
+    this.menuOpen.set(false);
+    window.location.href = '/switch-workspace';
   }
 
   async logout(): Promise<void> {
