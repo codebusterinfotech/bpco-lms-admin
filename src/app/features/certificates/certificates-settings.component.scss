@@ -92,9 +92,10 @@
 .no-sign { padding: 0.25rem 0.625rem; background: #F1F5F9; color: #64748B; font-size: 0.6875rem; border-radius: 999px; font-weight: 500; }
 
 .menu-wrap { position: relative; }
-.overflow-btn { width: 32px; height: 32px; border-radius: 8px; background: transparent; border: none; color: #94A3B8; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-.overflow-btn:hover { background: #F1F5F9; color: #475569; }
-.overflow-btn svg { width: 16px; height: 16px; }
+/* Row options (⋯): dark and outlined so it is easy to find (user 2026-10-29: was too faint). */
+.overflow-btn { width: 34px; height: 34px; border-radius: 8px; background: #FFF; border: 1px solid #CBD5E1; color: #334155; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.overflow-btn:hover { background: #F1F5F9; border-color: #94A3B8; color: #0F172A; }
+.overflow-btn svg { width: 18px; height: 18px; }
 .row-menu { position: absolute; right: 0; top: 36px; z-index: 30; background: #FFF; border: 1px solid #E2E8F0; border-radius: 8px; box-shadow: 0 8px 24px rgba(15,23,42,0.12); padding: 0.25rem; min-width: 150px; display: flex; flex-direction: column; }
 .row-menu button { text-align: left; background: transparent; border: none; padding: 0.5rem 0.625rem; font-size: 0.8125rem; color: #0F172A; border-radius: 6px; cursor: pointer; }
 .row-menu button:hover { background: #F1F5F9; }

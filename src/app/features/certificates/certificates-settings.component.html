@@ -126,7 +126,7 @@
               @else { <span class="no-sign">No signature</span> }
             </div>
             <div class="menu-wrap">
-              <button class="overflow-btn" (click)="toggleMenu(s.id)"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>
+              <button class="overflow-btn" type="button" [attr.aria-label]="'Options for ' + s.full_name" (click)="toggleMenu(s.id)"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
               @if (menuFor() === s.id) {
                 <div class="row-menu">
                   <button (click)="openEdit(s)">Edit</button>
