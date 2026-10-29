@@ -33,6 +33,7 @@ test.describe('Admin branding UI', () => {
     });
 
     await page.goto(adminUrl('/settings'));
+    await expect(page).toHaveTitle('Workspace settings · ElevityHub Admin');
     await page.locator('input[type="file"][accept="image/png,image/svg+xml"]').setInputFiles({
       name: 'logo.png',
       mimeType: 'image/png',
