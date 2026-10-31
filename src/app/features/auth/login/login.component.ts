@@ -14,6 +14,7 @@ const LOGIN_ERROR_MESSAGES: Record<string, string> = {
   AUTH_ACCOUNT_LOCKED:
     'Your account is locked. Contact your administrator.',
   AUTH_ACCOUNT_DEACTIVATED: 'Your account has been deactivated.',
+  AUTH_INVITE_PENDING: 'Please accept your invite first, using the link in your invite email.',
   AUTH_GOOGLE_REQUIRED: 'This account requires Google Sign-In.',
   RATE_LIMITED: 'Too many login attempts. Try again later.',
   // Workspace status (BP-1.7)
