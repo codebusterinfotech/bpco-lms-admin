@@ -11,6 +11,7 @@ import {
 } from '@angular/router';
 import { TenantContextService } from '../../core/tenant/tenant-context.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { learnerAppUrl } from '../../core/auth/role.guard';
 import { ExportToastStackComponent } from '../../shared/export-toast/export-toast-stack.component';
 import { NotificationsApiService, AdminNotification } from '../../core/api/notifications.api.service';
 
@@ -49,6 +50,8 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
   readonly unreadCount = signal(0);
   /** "Switch workspace" in the user menu, only for people in 2+ workspaces (BP-2.3). */
   readonly canSwitch = signal(false);
+  /** "Switch to learner": the learner app is a separate build, so a full-page load. */
+  readonly learnerUrl = learnerAppUrl();
   private stream: EventSource | null = null;
   readonly subdomain = this.tenantCtx.subdomain ?? 'workspace';
   readonly userName = computed(() => this.auth.currentUser()?.name ?? 'Admin');
@@ -107,6 +110,7 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
           { label: 'Workspace settings', key: 'settings', route: '/settings' },
           { label: 'Certificates', key: 'certificates', route: '/settings/certificates' },
           { label: 'Security', key: 'security', route: '/settings/security' },
+          { label: 'Audit log', key: 'audit', route: '/audit' },
         ],
       },
     ];

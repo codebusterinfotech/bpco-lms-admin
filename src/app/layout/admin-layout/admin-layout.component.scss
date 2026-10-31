@@ -154,6 +154,13 @@
   }
 }
 
+/* "Switch to learner": under the last menu item, as in the learner app. */
+.nav-switch {
+  margin-top: var(--space-3);
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.06);
+}
+
 /* Collapsed: hide text, center icons */
 .collapsed {
   .sidebar {

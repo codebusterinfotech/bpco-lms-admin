@@ -1,9 +1,51 @@
 // Unit tests for the admin shell guard, incl. "Require 2FA for admins" (DEC-24).
 import { TestBed } from '@angular/core/testing';
-import { Router, UrlTree, provideRouter } from '@angular/router';
+import { Router, UrlTree, convertToParamMap, provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { AuthService } from './auth.service';
-import { adminRoleGuard, CHOOSE_PASSWORD_URL, PAUSED_PATH, TWO_FACTOR_SETUP_PATH } from './role.guard';
+import { adminRoleGuard, CHOOSE_PASSWORD_URL, guestGuard, PAUSED_PATH, TWO_FACTOR_SETUP_PATH } from './role.guard';
+
+describe('guestGuard', () => {
+  const auth = { isAuthenticated: true, canAccessApp: true };
+
+  const run = (query: Record<string, string> = {}) =>
+    TestBed.runInInjectionContext(() =>
+      guestGuard({ queryParamMap: convertToParamMap(query) } as never, {} as never),
+    );
+
+  beforeEach(() => {
+    auth.isAuthenticated = true;
+    auth.canAccessApp = true;
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: AuthService, useValue: auth }],
+    });
+  });
+
+  it('a typed /login with a live session goes to the app', () => {
+    const res = run();
+    expect(res instanceof UrlTree).toBe(true);
+    expect(TestBed.inject(Router).serializeUrl(res as UrlTree)).toBe('/');
+  });
+
+  it('a signed-out visitor sees the form', () => {
+    auth.isAuthenticated = false;
+    expect(run()).toBe(true);
+  });
+
+  it('a learner signed in without admin access sees the form, not a loop', () => {
+    auth.canAccessApp = false;
+    expect(run()).toBe(true);
+  });
+
+  it('an in-app navigation passes', () => {
+    vi.spyOn(TestBed.inject(Router), 'currentNavigation').mockReturnValue({ previousNavigation: {} } as never);
+    expect(run()).toBe(true);
+  });
+
+  it('a Google error stays on the page', () => {
+    expect(run({ error: 'AUTH_GOOGLE_EMAIL_NOT_FOUND' })).toBe(true);
+  });
+});
 
 describe('adminRoleGuard', () => {
   const setupRequired = signal(false);

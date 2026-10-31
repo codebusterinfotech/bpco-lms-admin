@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { AuthLayoutComponent } from './layout/auth-layout/auth-layout.component';
 import { AdminLayoutComponent } from './layout/admin-layout/admin-layout.component';
-import { adminRoleGuard, adminOnlyGuard, pausedPageGuard } from './core/auth/role.guard';
+import { adminRoleGuard, adminOnlyGuard, guestGuard, pausedPageGuard } from './core/auth/role.guard';
 import { pendingChangesGuard } from './core/guards/pending-changes.guard';
 
 export const routes: Routes = [
@@ -279,6 +279,7 @@ export const routes: Routes = [
       {
         path: 'login',
         title: 'Sign in · ElevityHub Admin',
+        canActivate: [guestGuard],
         loadComponent: () =>
           import('./features/auth/login/login.component').then(
             (m) => m.LoginComponent,

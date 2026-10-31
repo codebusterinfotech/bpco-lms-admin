@@ -28,6 +28,26 @@ export function goToChoosePassword(): void {
 }
 
 /**
+ * Sign-in page, opened fresh (a typed address or a bookmark) by someone with a live
+ * session and access to this app: go to the app instead of showing the form. In-app
+ * navigations pass, and `?error` keeps its Google sign-in message.
+ */
+export const guestGuard: CanActivateFn = (route) => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  if (!auth.isAuthenticated || !auth.canAccessApp) return true;
+  if (router.currentNavigation()?.previousNavigation) return true;
+  if (route.queryParamMap.has('error')) return true;
+  return router.parseUrl('/');
+};
+
+/** The learner build lives at the host root; locally it is its own dev server. */
+export function learnerAppUrl(): string {
+  const { protocol, hostname, port } = window.location;
+  return port === '4200' ? `${protocol}//${hostname}:4201/` : '/';
+}
+
+/**
  * Any app role (admin, manager, instructor) may enter the SPA shell. While the
  * workspace requires 2FA for admins and this admin hasn't enrolled (DEC-24),
  * only the security page is reachable. An admin with a temporary password
