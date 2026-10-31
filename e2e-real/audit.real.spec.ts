@@ -5,7 +5,7 @@ import { adminUrl, fx, signedInClient } from './fixtures';
 test('a change made by an admin shows on the Audit log, opens to its details, and the filters narrow it', async ({ page }) => {
   const name = `Audit dept ${Date.now()}`;
   const api = await signedInClient(fx.users.admin.email, fx.users.admin.password);
-  expect((await api.post('departments', { data: { name } })).ok()).toBe(true);
+  expect((await api.post('/api/v1/departments', { data: { name } })).ok()).toBe(true);
 
   await page.goto(adminUrl('/login'));
   await page.getByLabel('Email address').fill(fx.users.admin.email);
