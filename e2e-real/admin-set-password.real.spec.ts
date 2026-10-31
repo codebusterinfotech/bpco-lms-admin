@@ -47,8 +47,8 @@ test.describe.serial('Admin-set passwords and import', () => {
     expect(login.body.passwordChangeRequired).toBe(true);
   });
 
-  test('invite page: an email with an ElevityHub login keeps its password', async ({ page }) => {
-    // Someone new to ElevityHub joins e2eother first (their own login).
+  test('invite page: a password set by another workspace admin does not carry over (SEC38)', async ({ page }) => {
+    // Someone new to ElevityHub is added to e2eother by its admin, with no proof of the email.
     const other = await signedInClient(fx.users.otherAdmin.email, fx.users.otherAdmin.password, fx.other);
     const created = await other.post('/api/v1/users', {
       data: { email: 'has.login@e2eother.test', name: 'Has Login', roles: ['learner'], password: 'Own@12345', mustChangePassword: false },
@@ -63,10 +63,11 @@ test.describe.serial('Admin-set passwords and import', () => {
     await page.getByLabel('Set a password now').check();
     await page.locator('#invite-password').fill('Admin@99999');
     await page.getByRole('button', { name: 'Add person' }).click();
-    await expect(page.getByText('already has an ElevityHub login and will use their existing password')).toBeVisible();
+    await expect(page.getByText('Invite sent')).toBeVisible();
+    await expect(page.getByText('will use their existing password')).toHaveCount(0);
 
     const api = await apiClient(fx.other);
-    expect((await api.post('/api/v1/auth/login', { data: { email: 'has.login@e2eother.test', password: 'Own@12345' } })).status()).toBe(200);
+    expect((await api.post('/api/v1/auth/login', { data: { email: 'has.login@e2eother.test', password: 'Own@12345' } })).status()).not.toBe(200);
     await api.dispose();
   });
 
