@@ -10,7 +10,8 @@ import { TenantContextService } from '../../../core/tenant/tenant-context.servic
 import { apiError } from '../../../core/api/api-error';
 
 const LOGIN_ERROR_MESSAGES: Record<string, string> = {
-  AUTH_INVALID_CREDENTIALS: 'Invalid email or password.',
+  // SEC60 (DEC-73): the same for an unknown email, a wrong password and a Google-only account.
+  AUTH_INVALID_CREDENTIALS: 'Invalid email or password. If you usually sign in with Google, use Continue with Google.',
   AUTH_ACCOUNT_LOCKED:
     'Your account is locked. Contact your administrator.',
   AUTH_ACCOUNT_DEACTIVATED: 'Your account has been deactivated.',
