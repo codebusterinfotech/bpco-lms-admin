@@ -48,3 +48,6 @@
 .btn-primary:disabled { background: #E2E8F0; color: #94A3B8; cursor: not-allowed; }
 .btn-secondary { background: #FFF; color: #334155; border-color: #CBD5E1; }
 .btn-secondary:hover { background: #F8FAFC; }
+
+/* LF6: signatory saved, image refused (the window stays open as its edit window). */
+.partial-error { margin-bottom: 1rem; padding: 0.75rem 1rem; border-radius: 10px; background: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C; font-size: 0.8125rem; line-height: 1.45; }

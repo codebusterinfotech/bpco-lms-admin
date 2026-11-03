@@ -8,10 +8,33 @@
 @if (loading()) {
   <div class="state">Loading…</div>
 } @else {
-  @if (!hasDefault()) {
+  <!-- LF6: certificates waiting for a signatory (A3 / A3b), being issued (A4), failed on our side (A5). -->
+  @if (issuing()) {
+    <div class="banner banner--info" role="status">
+      <span class="spin" aria-hidden="true"></span>
+      <span class="b-text"><b>Issuing {{ waiting()?.waiting }} waiting {{ plural(waiting()?.waiting ?? 0, 'certificate', 'certificates') }}…</b> You can leave this page; learners are notified as each one is ready.</span>
+    </div>
+  } @else if (!hasDefault() && (waiting()?.waiting ?? 0) > 0) {
+    <div class="banner banner--warn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      @if (activeSignatories().length === 0) {
+        <span class="b-text"><b>{{ waiting()!.waiting }} {{ plural(waiting()!.waiting, 'certificate is', 'certificates are') }} waiting:</b> no signatory is set up yet. Add a default signatory and they will be issued at once.</span>
+        <button class="b-btn" type="button" (click)="fixWaiting()">Add signatory</button>
+      } @else {
+        <span class="b-text"><b>{{ waiting()!.waiting }} {{ plural(waiting()!.waiting, 'certificate is', 'certificates are') }} waiting:</b> no default signatory is chosen. Choose one and they will be issued at once.</span>
+        <button class="b-btn" type="button" (click)="fixWaiting()">Choose default</button>
+      }
+    </div>
+  } @else if (!hasDefault()) {
     <div class="banner banner--warn">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
       Configure a default signatory to start issuing certificates. No certificate can be issued until one is set.
+    </div>
+  }
+  @if (!issuing() && (waiting()?.failed ?? 0) > 0) {
+    <div class="banner banner--neutral">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      <span class="b-text"><b>{{ waiting()!.failed }} {{ plural(waiting()!.failed, 'certificate', 'certificates') }} could not be issued</b> because of an error on our side. We retry them every day; no action is needed from you.</span>
     </div>
   }
 
@@ -65,7 +88,7 @@
         <div class="card-sub">Signs every certificate unless a course sets an override.</div>
         <div class="field">
           <label>Signatory</label>
-          <select [(ngModel)]="defaultSigId">
+          <select #defaultSelect [(ngModel)]="defaultSigId">
             <option value="">— None —</option>
             @for (s of activeSignatories(); track s.id) { <option [value]="s.id">{{ s.full_name }}, {{ s.designation }}</option> }
           </select>
@@ -143,6 +166,8 @@
 }
 
 @if (modalOpen()) {
-  <app-signatory-modal [signatory]="editing()" [currentDefaultName]="template()?.default_signatory?.full_name ?? null" (saved)="onModalSaved()" (closed)="modalOpen.set(false)" />
+  <app-signatory-modal [signatory]="editing()" [currentDefaultName]="template()?.default_signatory?.full_name ?? null" (saved)="onModalSaved()" (changed)="onModalChanged()" (closed)="modalOpen.set(false)" />
 }
 @if (menuFor()) { <div class="menu-backdrop" (click)="menuFor.set(null)"></div> }
+<!-- Archive asks here; without it the confirm never showed and Archive did nothing (found in the LF6 check). -->
+<p-confirmdialog />

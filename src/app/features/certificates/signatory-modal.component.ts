@@ -1,5 +1,5 @@
 // src/app/features/certificates/signatory-modal.component.ts
-import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { CertificatesApiService, Signatory } from '../../core/api/certificates.api.service';
@@ -12,7 +12,7 @@ import { UPLOAD_LIMITS, tooLargeMessage, withinLimit } from '../../core/upload/u
   templateUrl: './signatory-modal.component.html',
   styleUrl: './signatory-modal.component.scss',
 })
-export class SignatoryModalComponent {
+export class SignatoryModalComponent implements OnInit {
   private api = inject(CertificatesApiService);
   private toast = inject(MessageService);
 
@@ -27,16 +27,26 @@ export class SignatoryModalComponent {
   /** Name of the current default signatory (shown in the demotion hint). */
   @Input() currentDefaultName: string | null = null;
   @Output() saved = new EventEmitter<void>();
+  /** The signatory was saved but the window stays open (its image failed): the page reloads behind it. */
+  @Output() changed = new EventEmitter<void>();
   @Output() closed = new EventEmitter<void>();
 
   editing: Signatory | null = null;
   fullName = ''; designation = ''; isDefault = false;
+
+  /** LF6: with no default yet, a new signatory starts as the default, so adding one releases the waiting certificates. */
+  ngOnInit(): void {
+    if (!this.editing && !this.currentDefaultName) this.isDefault = true;
+  }
+
   file: File | null = null;
   readonly filePreview = signal<string | null>(null);
   readonly existingSignatureUrl = signal<string | null>(null);
   readonly saving = signal(false);
   readonly dragOver = signal(false);
   readonly uploadError = signal<string | null>(null);
+  /** LF6: saved, but the signature image was refused; the window stays open as this signatory's edit window. */
+  readonly partialError = signal<string | null>(null);
 
   valid(): boolean {
     return this.fullName.trim().length > 0 && this.fullName.trim().length <= 120 &&
@@ -80,6 +90,8 @@ export class SignatoryModalComponent {
   async submit(): Promise<void> {
     if (!this.valid() || this.saving()) return;
     this.saving.set(true);
+    // Read before the window switches to edit mode below, so a new signatory says "added".
+    const isNew = !this.editing;
     try {
       let id = this.editing?.id;
       if (this.editing) {
@@ -87,9 +99,21 @@ export class SignatoryModalComponent {
       } else {
         const created = await this.api.createSignatory({ full_name: this.fullName.trim(), designation: this.designation.trim(), is_default: this.isDefault });
         id = created.id;
+        // From here on this window edits the saved signatory, so a retry never adds a second copy.
+        this.editing = created;
       }
-      if (this.file && id) await this.api.uploadSignature(id, this.file);
-      this.toast.add({ severity: 'success', summary: this.editing ? 'Signatory updated' : 'Signatory added', life: 3000 });
+      if (this.file && id) {
+        try {
+          await this.api.uploadSignature(id, this.file);
+        } catch (e) {
+          const reason = (e as { error?: { error?: { message?: string } } })?.error?.error?.message ?? 'Something went wrong.';
+          this.partialError.set(`Signatory added, but the signature image could not be uploaded: ${reason} Try again or close.`);
+          this.changed.emit();
+          return;
+        }
+      }
+      this.partialError.set(null);
+      this.toast.add({ severity: 'success', summary: isNew ? 'Signatory added' : 'Signatory updated', life: 3000 });
       this.saved.emit();
     } catch (e) {
       this.toast.add({ severity: 'error', summary: 'Save failed', detail: (e as { error?: { error?: { message?: string } } })?.error?.error?.message ?? 'Could not save.', life: 4000 });

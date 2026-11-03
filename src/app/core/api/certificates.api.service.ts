@@ -1,8 +1,9 @@
 // src/app/core/api/certificates.api.service.ts
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { SKIP_ERROR_TOAST } from './error.interceptor';
 
 export interface CertIssuanceRow {
   id: string; certificate_id_text: string;
@@ -30,11 +31,18 @@ export interface Signatory {
   referenced_by_courses_count: number; issued_certificates_count: number;
 }
 
+/** LF6: certificates waiting for a signatory, failed on our side, and whether a run is issuing them now. */
+export interface CertWaitingSummary { waiting: number; failed: number; issuing: boolean; }
+
 /** M6 §1–§2 — certificate template + signatories admin. */
 @Injectable({ providedIn: 'root' })
 export class CertificatesApiService {
   private http = inject(HttpClient);
   private readonly base = `${environment.apiBaseUrl}/admin`;
+
+  waitingSummary(): Promise<CertWaitingSummary> {
+    return firstValueFrom(this.http.get<CertWaitingSummary>(`${this.base}/certificate-requests/summary`));
+  }
 
   getTemplate(): Promise<CertTemplate> {
     return firstValueFrom(this.http.get<CertTemplate>(`${this.base}/certificate-templates`));
@@ -58,10 +66,13 @@ export class CertificatesApiService {
   patchSignatory(id: string, body: Record<string, unknown>): Promise<Signatory> {
     return firstValueFrom(this.http.patch<Signatory>(`${this.base}/certificate-signatories/${id}`, body));
   }
+  /** The signatory window shows its own message when this fails (LF6), so no global toast. */
   uploadSignature(id: string, file: File): Promise<{ id: string; signature_url: string; uploaded_at: string }> {
     const fd = new FormData();
     fd.append('file', file);
-    return firstValueFrom(this.http.post<{ id: string; signature_url: string; uploaded_at: string }>(`${this.base}/certificate-signatories/${id}/signature`, fd));
+    return firstValueFrom(this.http.post<{ id: string; signature_url: string; uploaded_at: string }>(`${this.base}/certificate-signatories/${id}/signature`, fd, {
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    }));
   }
   archiveSignatory(id: string): Promise<{ id: string; archived_at: string; affected_course_overrides: string[] }> {
     return firstValueFrom(this.http.delete<{ id: string; archived_at: string; affected_course_overrides: string[] }>(`${this.base}/certificate-signatories/${id}`));

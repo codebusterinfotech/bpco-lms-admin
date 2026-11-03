@@ -1,12 +1,15 @@
 // src/app/core/api/error.interceptor.ts
 import { goToChoosePassword } from '../auth/role.guard';
-import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { catchError, throwError } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { apiError } from './api-error';
+
+/** Set on a request whose screen shows its own error message, so no second (global) toast appears. */
+export const SKIP_ERROR_TOAST = new HttpContextToken<boolean>(() => false);
 
 /** Short, human title per HTTP status for the toast summary. */
 function titleFor(status: number): string {
@@ -70,7 +73,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       } else if (err.status === 403 && apiError(err).code === 'AUTH_2FA_SETUP_REQUIRED') {
         // Workspace requires 2FA for admins and this admin hasn't enrolled (DEC-24).
         void router.navigate(['/settings/security']);
-      } else if (!isAuthEndpoint) {
+      } else if (!isAuthEndpoint && !req.context.get(SKIP_ERROR_TOAST)) {
         const body = apiError(err);
         toast.add({
           severity: 'error',

@@ -1,14 +1,19 @@
 // src/app/features/certificates/certificates-settings.component.ts
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MessageService, ConfirmationService } from 'primeng/api';
-import { CertificatesApiService, CertTemplate, Signatory } from '../../core/api/certificates.api.service';
+import { ConfirmDialog } from 'primeng/confirmdialog';
+import { CertificatesApiService, CertTemplate, CertWaitingSummary, Signatory } from '../../core/api/certificates.api.service';
+
+/** LF6 A4: how often the page checks while waiting certificates are issued, and for how long at most. */
+const WATCH_EVERY_MS = 3000;
+const WATCH_FOR_MS = 120_000;
 import { SignatoryModalComponent } from './signatory-modal.component';
 
 /** M6 mockup 01 — Tenant Settings → Certificates. Template form + live preview + signatories. */
 @Component({
   selector: 'app-certificates-settings',
-  imports: [FormsModule, SignatoryModalComponent],
+  imports: [FormsModule, SignatoryModalComponent, ConfirmDialog],
   templateUrl: './certificates-settings.component.html',
   styleUrl: './certificates-settings.component.scss',
 })
@@ -16,6 +21,7 @@ export class CertificatesSettingsComponent implements OnInit {
   private api = inject(CertificatesApiService);
   private toast = inject(MessageService);
   private confirm = inject(ConfirmationService);
+  private destroyRef = inject(DestroyRef);
 
   readonly loading = signal(true);
   readonly saving = signal(false);
@@ -26,15 +32,75 @@ export class CertificatesSettingsComponent implements OnInit {
   readonly menuFor = signal<string | null>(null);
   readonly modalOpen = signal(false);
   readonly editing = signal<Signatory | null>(null);
+  /** LF6: waiting / failed certificates for the notice; null when the count could not be loaded (A7). */
+  readonly waiting = signal<CertWaitingSummary | null>(null);
+  /** LF6 A4: waiting certificates are being issued after a fix. */
+  readonly issuing = signal(false);
+  private readonly defaultSelect = viewChild<ElementRef<HTMLSelectElement>>('defaultSelect');
+  private watchTimer: ReturnType<typeof setTimeout> | null = null;
 
   // editable form state (plain fields for dirty tracking)
   title = ''; subtitle = ''; secondary = ''; color = '#0F172A'; defaultSigId = '';
   private original = { title: '', subtitle: '', secondary: '', color: '', defaultSigId: '' };
 
   async ngOnInit(): Promise<void> {
-    await Promise.all([this.loadTemplate(), this.loadSignatories()]);
+    this.destroyRef.onDestroy(() => { if (this.watchTimer) clearTimeout(this.watchTimer); });
+    await Promise.all([this.loadTemplate(), this.loadSignatories(), this.loadWaiting()]);
     this.loading.set(false);
+    const w = this.waiting();
+    if (w && (w.issuing || (w.waiting > 0 && this.hasDefault()))) this.watchIssuing(w);
   }
+
+  // ---- waiting certificates (LF6) ----
+  private async loadWaiting(): Promise<CertWaitingSummary | null> {
+    try { this.waiting.set(await this.api.waitingSummary()); }
+    catch { this.waiting.set(null); }
+    return this.waiting();
+  }
+
+  /** After a fix (default signatory saved): the API issues the waiting certificates in the background. */
+  private async afterFix(): Promise<void> {
+    const before = this.waiting();
+    const now = await this.loadWaiting();
+    if (before && before.waiting > 0 && now && this.hasDefault()) this.watchIssuing(before);
+  }
+
+  /** A4: checks until the run is done, then says how many were issued. */
+  private watchIssuing(start: CertWaitingSummary): void {
+    if (this.issuing()) return;
+    this.issuing.set(true);
+    const until = Date.now() + WATCH_FOR_MS;
+    const tick = async () => {
+      const w = await this.loadWaiting();
+      if (w && (w.issuing || (w.waiting > 0 && this.hasDefault())) && Date.now() < until) {
+        this.watchTimer = setTimeout(tick, WATCH_EVERY_MS);
+        return;
+      }
+      this.watchTimer = null;
+      this.issuing.set(false);
+      if (!w) return;
+      const newlyFailed = Math.max(0, w.failed - start.failed);
+      const issued = Math.max(0, start.waiting - w.waiting - newlyFailed);
+      if (!issued && !newlyFailed) return;
+      this.toast.add({
+        severity: newlyFailed ? 'warn' : 'success',
+        summary: `${issued} certificate${issued === 1 ? '' : 's'} issued`,
+        detail: newlyFailed ? `${newlyFailed} could not be issued yet. We retry them every day.` : 'Learners have been notified.',
+        life: 4000,
+      });
+    };
+    void tick();
+  }
+
+  /** A3 / A3b button: add the first signatory, or point at the default picker. */
+  fixWaiting(): void {
+    if (this.activeSignatories().length === 0) { this.openAdd(); return; }
+    const el = this.defaultSelect()?.nativeElement;
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el?.focus();
+  }
+
+  plural(n: number, one: string, many: string): string { return n === 1 ? one : many; }
 
   private async loadTemplate(): Promise<void> {
     try {
@@ -76,9 +142,11 @@ export class CertificatesSettingsComponent implements OnInit {
         title: this.title.trim(), subtitle: this.subtitle, secondary_line: this.secondary || null, primary_color_hex: this.color,
       };
       if (this.defaultSigId) body['default_signatory_id'] = this.defaultSigId;
+      const defaultChanged = this.defaultSigId !== this.original.defaultSigId;
       const t = await this.api.patchTemplate(body);
       this.template.set(t);
       this.snapshot();
+      if (defaultChanged) { await this.loadSignatories(); void this.afterFix(); }
       this.previewTs.set(Date.now());
       this.toast.add({ severity: 'success', summary: 'Template saved', detail: `Version ${t.version}`, life: 3000 });
     } catch (e) {
@@ -100,13 +168,15 @@ export class CertificatesSettingsComponent implements OnInit {
   toggleShowArchived(): void { this.showArchived.update((v) => !v); void this.loadSignatories(); }
   openAdd(): void { this.editing.set(null); this.modalOpen.set(true); }
   openEdit(s: Signatory): void { this.menuFor.set(null); this.editing.set(s); this.modalOpen.set(true); }
-  async onModalSaved(): Promise<void> { this.modalOpen.set(false); await Promise.all([this.loadSignatories(), this.loadTemplate()]); this.previewTs.set(Date.now()); }
+  /** The window stays open (signatory saved, image refused): reload behind it, and start the waiting watch. */
+  async onModalChanged(): Promise<void> { await Promise.all([this.loadSignatories(), this.loadTemplate()]); this.previewTs.set(Date.now()); void this.afterFix(); }
+  async onModalSaved(): Promise<void> { this.modalOpen.set(false); await Promise.all([this.loadSignatories(), this.loadTemplate()]); this.previewTs.set(Date.now()); void this.afterFix(); }
 
   toggleMenu(id: string): void { this.menuFor.update((m) => (m === id ? null : id)); }
 
   async makeDefault(s: Signatory): Promise<void> {
     this.menuFor.set(null);
-    try { await this.api.patchSignatory(s.id, { is_default: true }); await Promise.all([this.loadSignatories(), this.loadTemplate()]); this.previewTs.set(Date.now()); }
+    try { await this.api.patchSignatory(s.id, { is_default: true }); await Promise.all([this.loadSignatories(), this.loadTemplate()]); this.previewTs.set(Date.now()); void this.afterFix(); }
     catch (e) { this.toast.add({ severity: 'error', summary: 'Failed', detail: this.err(e), life: 4000 }); }
   }
 

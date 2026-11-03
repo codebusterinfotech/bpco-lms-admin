@@ -10,6 +10,7 @@
   </div>
 
   <div class="modal__body">
+    @if (partialError()) { <div class="partial-error" role="alert" data-testid="signature-partial-error">{{ partialError() }}</div> }
     <div class="field">
       <div class="label-row"><label>Full name</label><span class="counter">{{ fullName.length }} / 120</span></div>
       <input type="text" [(ngModel)]="fullName" maxlength="120" placeholder="e.g. Ananya Rao">
