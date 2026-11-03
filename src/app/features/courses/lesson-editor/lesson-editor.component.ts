@@ -30,6 +30,7 @@ import {
   withinLimit,
 } from '../../../core/upload/upload-limits';
 import { QuizEditorComponent } from '../quiz-editor/quiz-editor.component';
+import { PdfPreviewComponent } from './pdf-preview.component';
 import Quill from 'quill';
 
 // Quill defaults size/align to CSS classes (ql-size-*, ql-align-*), but the
@@ -50,7 +51,7 @@ const UPLOAD_TYPES: LessonContentType[] = [];
  */
 @Component({
   selector: 'app-lesson-editor',
-  imports: [FormsModule, QuillEditorComponent, QuizEditorComponent],
+  imports: [FormsModule, QuillEditorComponent, QuizEditorComponent, PdfPreviewComponent],
   templateUrl: './lesson-editor.component.html',
   styleUrl: './lesson-editor.component.scss',
 })
@@ -330,6 +331,11 @@ export class LessonEditorComponent implements OnChanges {
   // pdf
   readonly pdfUrl = signal<string | null>(null);
   readonly pdfName = signal('');
+  /** The PDF preview window (LF31, DEC-77): the file is shown inside the app, never in a tab. */
+  readonly pdfPreviewOpen = signal(false);
+  /** A fresh signed link for the preview when the current one has run out (SEC61). */
+  readonly renewPdfUrl = (): Promise<string | null> =>
+    this.contentApi.getPdf(this.lessonId).then((c) => c?.pdf_url ?? null);
   readonly pdfSize = signal(0);
   readonly pdfPages = signal<number | null>(null);
   readonly pdfAutoComplete = signal(true);

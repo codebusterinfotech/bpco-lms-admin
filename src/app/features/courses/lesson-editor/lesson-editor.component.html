@@ -232,10 +232,6 @@
                   <span class="meta-strip__sep"></span>
                   <span class="meta-strip__item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg> Quality <strong>{{ videoQuality() }} (original)</strong></span>
                 }
-                <a class="meta-strip__dl" [href]="videoUrl()" download target="_blank" rel="noopener">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                  Download original
-                </a>
               </div>
             }
           } @else {
@@ -316,10 +312,6 @@
               <span class="audio-meta__item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Duration <strong>{{ fmtDuration(audioDuration()) }}</strong></span>
               <span class="audio-meta__sep"></span>
               <span class="audio-meta__item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> File <strong>{{ fmtSize(audioSize()) }} · {{ (audioFormat() || 'audio').toUpperCase() }}</strong></span>
-              <a class="meta-strip__dl" [href]="audioUrl()" download target="_blank" rel="noopener">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                Download original
-              </a>
             </div>
 
             <!-- Optional cover/thumbnail (after audio upload) -->
@@ -429,9 +421,9 @@
                     <div class="pdf-info__file-name">{{ pdfName() }}</div>
                     <div class="pdf-info__file-sub">PDF · {{ fmtSize(pdfSize()) }}</div>
                   </div>
-                  <a class="pdf-info__open-btn" [href]="pdfUrl()" target="_blank" rel="noopener">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg> Open
-                  </a>
+                  <button type="button" class="pdf-info__open-btn" aria-label="Preview PDF" (click)="pdfPreviewOpen.set(true)" [disabled]="pdfPreviewOpen()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> Preview
+                  </button>
                 </div>
 
                 <div class="pdf-info__meta">
@@ -586,3 +578,7 @@
     @if (error()) { <div class="editor__error">{{ error() }}</div> }
   }
 </div>
+
+@if (pdfPreviewOpen() && pdfUrl()) {
+  <app-pdf-preview [url]="pdfUrl()!" [name]="pdfName()" [renewUrl]="renewPdfUrl" (closed)="pdfPreviewOpen.set(false)" />
+}
