@@ -25,6 +25,17 @@ const json = (route: Route, body: unknown) => route.fulfill({ status: 200, conte
 /** Fakes the signatory list (with / without a default) and the summary answers, in order. */
 async function fake(page: Page, opts: { signatories: unknown[]; summaries: Array<{ waiting: number; failed: number; issuing: boolean } | 'error'> }) {
   const summaries = [...opts.summaries];
+  // The template names the current default too; other suites (branding-ui) create a real one.
+  const def = (opts.signatories as Array<typeof SIG>).find((s) => s.is_default) ?? null;
+  await page.route('**/api/v1/admin/certificate-templates', (route) =>
+    route.request().method() === 'GET'
+      ? json(route, {
+          id: 't1', title: 'Certificate of Completion', subtitle: 'for successfully completing', secondary_line: null,
+          default_signatory: def ? { id: def.id, full_name: def.full_name, designation: def.designation, has_signature: false } : null,
+          logo_url: null, primary_color_hex: '#0F172A', version: 1, preview_url_hint: '', updated_at: null,
+        })
+      : route.fallback(),
+  );
   await page.route('**/api/v1/admin/certificate-signatories*', (route) =>
     route.request().method() === 'GET' ? json(route, { signatories: opts.signatories }) : route.continue(),
   );
