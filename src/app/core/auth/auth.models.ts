@@ -44,6 +44,8 @@ export interface TwoFactorStatus {
   enabledAt: string | null;
   pendingSetup: boolean;
   recoveryCodesRemaining: number;
+  /** The account has a password, so setting 2FA up asks for it (SEC54); false for Google only. */
+  hasPassword?: boolean;
 }
 
 /** POST /auth/2fa/setup — shown once, during enrolment. */

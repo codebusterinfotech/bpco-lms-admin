@@ -142,8 +142,9 @@ export class AuthService {
   }
 
   /** Start enrolment — returns the QR code and the seed for manual entry. */
-  startTwoFactorSetup(): Promise<TwoFactorSetup> {
-    return firstValueFrom(this.http.post<TwoFactorSetup>(`${this.base}/auth/2fa/setup`, {}));
+  startTwoFactorSetup(password?: string): Promise<TwoFactorSetup> {
+    // SEC54 (DEC-71): the current password; none for a Google-only account (recent sign-in instead).
+    return firstValueFrom(this.http.post<TwoFactorSetup>(`${this.base}/auth/2fa/setup`, password ? { password } : {}));
   }
 
   /** Confirm enrolment with a live code; the recovery codes are shown once. */

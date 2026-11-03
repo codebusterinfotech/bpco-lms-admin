@@ -123,10 +123,28 @@
               minute.
             </div>
           </div>
-          <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="startSetup()">
-            Set up
-          </button>
+          @if (status()?.hasPassword === false) {
+            <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="startSetup()">
+              Set up
+            </button>
+          }
         </div>
+        @if (status()?.hasPassword !== false) {
+          <!-- SEC54 (DEC-71): the current password first, so a stolen session cannot put its own app on the account. -->
+          <form [formGroup]="setupForm" (ngSubmit)="startSetup()" novalidate class="inline-form">
+            <input
+              class="form-input"
+              type="password"
+              formControlName="password"
+              placeholder="Your current password"
+              autocomplete="current-password"
+              aria-label="Current password"
+            />
+            <button type="submit" class="btn btn--primary" [disabled]="busy()">
+              Set up
+            </button>
+          </form>
+        }
       }
     </div>
 

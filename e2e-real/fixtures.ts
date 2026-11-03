@@ -47,7 +47,7 @@ export async function enrolTwoFactor(
   tenant = fx.tenant,
 ): Promise<{ secret: string; recoveryCodes: string[] }> {
   const api = await signedInClient(email, password, tenant);
-  const setup = await (await api.post('/api/v1/auth/2fa/setup')).json();
+  const setup = await (await api.post('/api/v1/auth/2fa/setup', { data: { password } })).json(); // SEC54: needs the password
   const enable = await api.post('/api/v1/auth/2fa/enable', { data: { code: await generate({ secret: setup.secret }) } });
   if (!enable.ok()) throw new Error(`enable failed: ${enable.status()} ${await enable.text()}`);
   const { recoveryCodes } = await enable.json();

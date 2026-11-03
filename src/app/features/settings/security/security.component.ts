@@ -43,6 +43,10 @@ export class SecurityComponent implements OnInit {
   readonly passwordForm = this.fb.nonNullable.group({
     password: ['', [Validators.required]],
   });
+  /** SEC54: the current password before set-up starts (accounts with a password only). */
+  readonly setupForm = this.fb.nonNullable.group({
+    password: ['', [Validators.required]],
+  });
   readonly otpForm = this.fb.nonNullable.group({
     otp: ['', [Validators.required, Validators.pattern(/^\s*\d{6}\s*$/)]],
     newPassword: ['', [Validators.required, Validators.minLength(8)]],
@@ -64,9 +68,15 @@ export class SecurityComponent implements OnInit {
   // ---- TOTP enrolment -------------------------------------------------------
 
   async startSetup(): Promise<void> {
+    const needsPassword = this.status()?.hasPassword !== false;
+    if (needsPassword && this.setupForm.invalid) {
+      this.setupForm.markAllAsTouched();
+      return;
+    }
     this.busy.set(true);
     try {
-      this.setup.set(await this.auth.startTwoFactorSetup());
+      this.setup.set(await this.auth.startTwoFactorSetup(needsPassword ? this.setupForm.getRawValue().password : undefined));
+      this.setupForm.reset();
       this.recoveryCodes.set(null);
     } catch (err) {
       this.fail(err, 'Could not start two-factor setup.');

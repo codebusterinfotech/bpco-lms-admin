@@ -12,6 +12,28 @@ const passwordStep = async (page: Page, email: string, password: string, tenant 
 };
 
 test.describe.serial('Two-factor in the admin app', () => {
+  // First: the main admin still has no 2FA here (a later test switches it on).
+  test('SEC54 setting 2FA up on the Security page asks for the current password first', async ({ page }) => {
+    // A fresh admin of its own (no 2FA), so the test does not depend on what earlier tests switched on.
+    const M = { email: `sec54-${Date.now()}@e2eco.test`, password: 'Sec54@12345' };
+    const adminApi = await signedInClient(fx.users.admin.email, fx.users.admin.password);
+    const made = await adminApi.post('/api/v1/users', { data: { email: M.email, name: 'Sec Fiftyfour', roles: ['tenant_admin'], password: M.password, mustChangePassword: false } });
+    expect(made.ok()).toBe(true);
+    await adminApi.dispose();
+    await passwordStep(page, M.email, M.password);
+    await expect(page).toHaveURL(adminUrl('/'));
+    await page.goto(adminUrl('/settings/security'));
+    const pw = page.getByLabel('Current password');
+    await pw.fill('Wrong@12345');
+    await page.getByRole('button', { name: 'Set up', exact: true }).click();
+    await expect(page.getByText('Current password is incorrect.')).toBeVisible();
+    await expect(page.getByAltText('QR code for your authenticator app')).toHaveCount(0);
+    await pw.fill(M.password);
+    await page.getByRole('button', { name: 'Set up', exact: true }).click();
+    await expect(page.getByAltText('QR code for your authenticator app')).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel' }).click(); // started only, never switched on
+  });
+
   test('"Require two-factor for admins" keeps an admin on the security page until enrolled', async ({ page }) => {
     const O = fx.users.otherAdmin;
 
