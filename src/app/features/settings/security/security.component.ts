@@ -208,8 +208,10 @@ export class SecurityComponent implements OnInit {
       this.toast.add({
         severity: 'success',
         summary: 'Password changed',
-        detail: 'Every session was signed out. Please sign in again.',
-        life: 6000,
+        // SEC24 (DEC-90): the portal (billing) password is separate; say so at the moment of the change.
+        detail:
+          'Every session was signed out. Please sign in again. Your billing account (account.elevityhub.com) has its own password: change it there too if someone may know it.',
+        life: 10000,
       });
       await this.router.navigate(['/login']);
     } catch (err) {
