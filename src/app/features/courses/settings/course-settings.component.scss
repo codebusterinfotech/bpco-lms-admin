@@ -112,3 +112,13 @@
 .fallback-hint svg { width: 12px; height: 12px; }
 .fallback-hint .value { color: #475569; font-weight: 500; }
 .field-warn { margin-top: 0.5rem; font-size: 0.75rem; color: #B45309; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 6px; padding: 0.4375rem 0.625rem; }
+
+/* LF4 self-serve help */
+.help-link { margin-left: 0.5rem; border: none; background: none; padding: 0; color: #2563EB; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+.help-link:hover { text-decoration: underline; }
+.help-intro { margin: 0 0 0.75rem; }
+.help-rules { margin: 0 0 1rem; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.45rem; }
+.help-example { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 0.75rem 0.875rem; font-size: 0.8125rem; }
+.help-example__title { font-weight: 700; color: #0F172A; margin-bottom: 0.25rem; }
+.label-row { display: flex; align-items: baseline; gap: 0.25rem; flex-wrap: wrap; }
+.label-row .field__label { margin-bottom: 0; }

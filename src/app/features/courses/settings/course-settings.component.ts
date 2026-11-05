@@ -3,6 +3,8 @@ import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signa
 import { FormsModule } from '@angular/forms';
 import { Select } from 'primeng/select';
 import { SelectAutoFilterDirective } from '../../../shared/select-auto-filter.directive';
+import { HelpTipComponent } from '../../../shared/components/help-tip/help-tip.component';
+import { HelpDialogComponent } from '../../../shared/components/help-dialog/help-dialog.component';
 import { CoursesApiService } from '../../../core/api/courses.api.service';
 import { CategoriesApiService } from '../../../core/api/categories.api.service';
 import { UsersApiService } from '../../../core/api/users.api.service';
@@ -17,7 +19,7 @@ type Section = 'general' | 'delivery' | 'completion' | 'certificate' | 'objectiv
 /** Course settings tab (Module 3, mockup 05-course-settings). Autosaves per field. */
 @Component({
   selector: 'app-course-settings',
-  imports: [SelectAutoFilterDirective, FormsModule, Select],
+  imports: [SelectAutoFilterDirective, FormsModule, Select, HelpTipComponent, HelpDialogComponent],
   templateUrl: './course-settings.component.html',
   styleUrl: './course-settings.component.scss',
 })
@@ -41,14 +43,12 @@ export class CourseSettingsComponent implements OnInit {
     { value: 'scheduled_and_sequential', label: 'Scheduled + sequential', sub: 'Both rules apply — the later constraint wins.' },
   ];
   readonly granularityOptions: Opt[] = [
-    { label: 'Whole course', value: 'course' },
     { label: 'Per module', value: 'module' },
     { label: 'Per lesson', value: 'lesson' },
   ];
   readonly dateModeOptions: Opt[] = [
     { label: 'Days after enrolment', value: 'relative_enrolment' },
-    { label: 'Days after a start date', value: 'relative_start' },
-    { label: 'Absolute calendar dates', value: 'absolute' },
+    { label: 'Fixed date', value: 'absolute' },
   ];
   readonly reEnrolOptions: Opt[] = [
     { label: 'None — learners stay completed', value: 'none' },
@@ -98,6 +98,11 @@ export class CourseSettingsComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly activeSection = signal<Section>('general');
 
+  /** "How drip modes work" help pop-up (LF4). */
+  readonly dripHelpOpen = signal(false);
+  readonly granularityHelp = 'Per module: set one unlock day on each module, and all its lessons open together. Per lesson: set it on each lesson.';
+  readonly dateModeHelp = 'Days after enrolment: each learner has their own timeline from the day they were enrolled. Fixed date: everyone gets it on the same calendar day, good for a batch that starts together.';
+
   readonly isDraft = computed(() => this.course.status === 'draft');
   readonly isScheduled = computed(() =>
     ['scheduled', 'scheduled_and_sequential'].includes(this.dripMode()),
@@ -112,6 +117,10 @@ export class CourseSettingsComponent implements OnInit {
     this.duration.set(c.estimated_duration_minutes);
     this.slug.set(c.slug);
     this.dripMode.set(c.drip_mode);
+    // LF4: show the saved schedule settings (they were never loaded, so the dropdowns looked empty
+    // and choosing a scheduled mode again overwrote a saved "Per lesson" with "Per module").
+    this.scheduleGranularity.set(c.schedule_granularity ?? null);
+    this.scheduleDateMode.set(c.schedule_date_mode ?? null);
     this.dueDays.set(c.default_due_date_offset_days);
     this.validityDays.set(c.validity_period_days);
     this.reEnrol.set(c.re_enrolment_policy);

@@ -24,6 +24,9 @@ export type UpdateLessonPayload = Partial<{
   is_required: boolean;
   estimated_duration_minutes: number | null;
   completion_criteria: CompletionCriteria;
+  /** LF4: unlock day in a scheduled course (per lesson). */
+  unlock_offset_days: number | null;
+  unlock_absolute_at: string | null;
 }>;
 
 /** Module 3 lesson endpoints (admin). */

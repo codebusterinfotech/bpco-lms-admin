@@ -51,6 +51,10 @@ export interface CourseDetail extends CourseListItem {
   validity_period_days: number | null;
   re_enrolment_policy: string;
   drip_mode: string;
+  /** LF4: 'module' or 'lesson' in the scheduled modes. */
+  schedule_granularity?: string | null;
+  /** LF4: 'relative_enrolment' or 'absolute' in the scheduled modes. */
+  schedule_date_mode?: string | null;
   completion_quiz_id: string | null;
   certificate_trigger: string;
   certificate_quiz_id: string | null;
@@ -373,12 +377,18 @@ export interface PreviewLesson {
   sort_order: number;
   estimated_duration_minutes: number | null;
   is_required: boolean;
+  /** LF4: saved unlock day (scheduled courses). */
+  unlock_offset_days?: number | null;
+  unlock_absolute_at?: string | null;
 }
 
 export interface PreviewModule {
   id: string;
   title: string;
   sort_order: number;
+  /** LF4: saved unlock day (scheduled courses). */
+  unlock_offset_days?: number | null;
+  unlock_absolute_at?: string | null;
   lessons: PreviewLesson[];
 }
 

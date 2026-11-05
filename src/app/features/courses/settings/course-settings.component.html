@@ -92,7 +92,11 @@
         </div>
       </div>
       <div class="field">
-        <label class="field__label">Drip mode <span class="req">*</span></label>
+        <div class="label-row">
+          <label class="field__label">Drip mode <span class="req">*</span></label>
+          <button type="button" class="help-link" (click)="dripHelpOpen.set(true)">How drip modes work</button>
+        </div>
+        <div class="field__hint">Decides when each lesson opens for a learner after they are enrolled.</div>
         <div class="radio-group">
           @for (d of dripModes; track d.value) {
             <div class="radio-card" [class.radio-card--selected]="dripMode() === d.value"
@@ -107,12 +111,12 @@
             <div class="sub-config__title">Schedule configuration</div>
             <div class="field-row">
               <div class="field">
-                <label class="field__label">Unlock granularity</label>
+                <label class="field__label">Unlock granularity <app-help-tip label="Unlock granularity" [text]="granularityHelp" /></label>
                 <p-select styleClass="eh-select-full" [options]="granularityOptions" [ngModel]="scheduleGranularity() ?? ''"
                   (onChange)="onGranularity($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
               </div>
               <div class="field">
-                <label class="field__label">Date basis</label>
+                <label class="field__label">Date basis <app-help-tip label="Date basis" [text]="dateModeHelp" /></label>
                 <p-select styleClass="eh-select-full" [options]="dateModeOptions" [ngModel]="scheduleDateMode() ?? ''"
                   (onChange)="onDateMode($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
               </div>
@@ -246,3 +250,21 @@
     </section>
   </main>
 </div>
+
+<app-help-dialog title="How drip modes work" [(open)]="dripHelpOpen">
+  <p class="help-intro">Drip decides when each part of the course opens for a learner. Pick the mode in Settings; for the scheduled modes, set the days or the date on each module or lesson in the Content tab.</p>
+  <ul class="help-rules">
+    <li><strong>Free:</strong> every lesson is open from day one, in any order.</li>
+    <li><strong>Sequential by lesson:</strong> a lesson opens when the learner completes the lessons before it. Optional lessons do not block.</li>
+    <li><strong>Sequential by module:</strong> all lessons in a module open together. The next module opens when the required lessons of the previous module are complete.</li>
+    <li><strong>Scheduled:</strong> modules or lessons open on a day you set: a number of days after the learner is enrolled, or a fixed date. Order does not matter.</li>
+    <li><strong>Scheduled + sequential:</strong> both rules apply. An item opens only when its day has come and the items before it are complete. Per module, modules go in order; per lesson, lessons go in order.</li>
+    <li><strong>Learners see</strong> a locked item with the reason and its unlock date.</li>
+  </ul>
+  <div class="help-example">
+    <div class="help-example__title">Example</div>
+    A 3-module safety course, Scheduled, per module, days after enrolment: Module 1 empty, Module 2 = 7, Module 3 = 14.
+    Asha is enrolled on 1 March. Module 1 opens at once, Module 2 on 8 March, Module 3 on 15 March.
+    With Scheduled + sequential, Module 3 also waits until she completes Module 2.
+  </div>
+</app-help-dialog>

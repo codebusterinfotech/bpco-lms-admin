@@ -25,6 +25,7 @@ import { CourseSettingsComponent } from '../settings/course-settings.component';
 import { CourseCollaboratorsComponent } from '../collaborators/course-collaborators.component';
 import { CourseEnrolmentsComponent } from '../enrolments/course-enrolments.component';
 import { CourseAnalyticsComponent } from '../analytics/course-analytics.component';
+import { UnlockFieldComponent, UnlockPatch } from '../unlock/unlock-field.component';
 
 interface TreeLesson {
   id: string;
@@ -33,11 +34,17 @@ interface TreeLesson {
   sort_order: number;
   is_required: boolean;
   estimated_duration_minutes: number | null;
+  /** LF4: saved unlock day (scheduled courses). */
+  unlock_offset_days?: number | null;
+  unlock_absolute_at?: string | null;
 }
 interface TreeModule {
   id: string;
   title: string;
   sort_order: number;
+  /** LF4: saved unlock day (scheduled courses). */
+  unlock_offset_days?: number | null;
+  unlock_absolute_at?: string | null;
   lessons: TreeLesson[];
 }
 
@@ -77,7 +84,7 @@ const TYPE_ICON_CLASS: Record<LessonContentType, string> = {
  */
 @Component({
   selector: 'app-course-builder',
-  imports: [SelectAutoFilterDirective, 
+  imports: [SelectAutoFilterDirective, UnlockFieldComponent, 
     FormsModule,
     NgTemplateOutlet,
     Select,
@@ -117,6 +124,18 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
 
   // selection: which canvas to show
   readonly selKind = signal<SelKind>('basics');
+  /** LF4: the unlock field shows in the scheduled modes, on modules or lessons per the granularity. */
+  readonly unlockLevel = computed<'module' | 'lesson' | null>(() => {
+    const c = this.course();
+    if (!c || !['scheduled', 'scheduled_and_sequential'].includes(c.drip_mode)) return null;
+    return c.schedule_granularity === 'module' || c.schedule_granularity === 'lesson' ? c.schedule_granularity : null;
+  });
+  readonly unlockDateMode = computed(() => this.course()?.schedule_date_mode ?? null);
+  readonly selTreeLesson = computed(() => {
+    const id = this.selLessonId();
+    return id ? this.modules().flatMap((m) => m.lessons).find((l) => l.id === id) ?? null : null;
+  });
+
   readonly selModuleId = signal<string | null>(null);
   readonly selLessonId = signal<string | null>(null);
   readonly selType = signal<LessonContentType | null>(null);
@@ -246,6 +265,8 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
             id: m.id,
             title: m.title,
             sort_order: m.sort_order,
+            unlock_offset_days: m.unlock_offset_days ?? null,
+            unlock_absolute_at: m.unlock_absolute_at ?? null,
             lessons: [...m.lessons]
               .sort((a, b) => a.sort_order - b.sort_order)
               .map((l) => ({
@@ -255,6 +276,8 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
                 sort_order: l.sort_order,
                 is_required: l.is_required,
                 estimated_duration_minutes: l.estimated_duration_minutes,
+                unlock_offset_days: l.unlock_offset_days ?? null,
+                unlock_absolute_at: l.unlock_absolute_at ?? null,
               })),
           })),
       );
@@ -616,6 +639,26 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
       this.modules.update((ms) => ms.map((x) => (x.id === m.id ? { ...x, title } : x)));
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not rename module.');
+    }
+  }
+
+  // ---- LF4 unlock day (module or lesson) ----
+  async saveModuleUnlock(moduleId: string, patch: UnlockPatch): Promise<void> {
+    try {
+      await this.autosave(() => this.modulesApi.update(moduleId, patch));
+      this.modules.update((ms) => ms.map((m) => (m.id === moduleId ? { ...m, ...patch } : m)));
+    } catch (err) {
+      this.error.set(apiError(err).message ?? 'Could not save the unlock day.');
+      this.modules.update((ms) => ms.map((m) => ({ ...m })));
+    }
+  }
+
+  async saveLessonUnlock(lessonId: string, patch: UnlockPatch): Promise<void> {
+    try {
+      await this.autosave(() => this.lessonsApi.update(lessonId, patch));
+      this.modules.update((ms) => ms.map((m) => ({ ...m, lessons: m.lessons.map((l) => (l.id === lessonId ? { ...l, ...patch } : l)) })));
+    } catch (err) {
+      this.error.set(apiError(err).message ?? 'Could not save the unlock day.');
     }
   }
 
