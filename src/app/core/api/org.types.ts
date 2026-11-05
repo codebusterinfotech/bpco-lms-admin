@@ -2,7 +2,7 @@
 // Shape mirrors the Module 2 backend DTOs (backend-packet/api-spec.md §4–§6).
 
 export type UserStatus = 'active' | 'locked' | 'deactivated' | 'pending_invite';
-export type AssignableRole = 'tenant_admin' | 'instructor' | 'learner';
+export type AssignableRole = 'tenant_admin' | 'manager' | 'instructor' | 'learner';
 
 export interface Ref {
   id: string;

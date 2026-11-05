@@ -49,6 +49,7 @@ export class UserInviteComponent implements OnInit {
   readonly fullName = signal('');
   readonly email = signal('');
   readonly roleInstructor = signal(false);
+  readonly roleManager = signal(false);
   readonly roleAdmin = signal(false);
   readonly department = signal<string | null>(null);
   readonly setAsHead = signal(false);
@@ -136,6 +137,7 @@ export class UserInviteComponent implements OnInit {
     this.error.set(null);
     const roles: AssignableRole[] = ['learner'];
     if (this.roleInstructor()) roles.push('instructor');
+    if (this.roleManager()) roles.push('manager');
     if (this.roleAdmin()) roles.push('tenant_admin');
     const withPassword = this.signInMode() === 'password';
     try {

@@ -63,6 +63,10 @@
             <span class="role-chip__check"></span>
             Instructor
           </button>
+          <button type="button" class="role-chip" [class.role-chip--checked]="roleManager()" (click)="roleManager.set(!roleManager())">
+            <span class="role-chip__check"></span>
+            Manager
+          </button>
           <button type="button" class="role-chip" [class.role-chip--checked]="roleAdmin()" (click)="roleAdmin.set(!roleAdmin())">
             <span class="role-chip__check"></span>
             Tenant Admin

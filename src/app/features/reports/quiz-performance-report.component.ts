@@ -8,6 +8,9 @@ import { SelectAutoFilterDirective } from '../../shared/select-auto-filter.direc
 import { ReportsApiService } from '../../core/api/reports.api.service';
 import { DepartmentsApiService } from '../../core/api/departments.api.service';
 import { CoursesApiService } from '../../core/api/courses.api.service';
+import { MyTeamApiService } from '../../core/api/my-team.api.service';
+import { reportCourses } from './report-filters';
+import { AuthService } from '../../core/auth/auth.service';
 import { ExportToastService } from '../../core/export/export-toast.service';
 
 interface AggRow {
@@ -34,6 +37,8 @@ export class QuizPerformanceReportComponent implements OnInit {
   private api = inject(ReportsApiService);
   private deptApi = inject(DepartmentsApiService);
   private coursesApi = inject(CoursesApiService);
+  private myTeamApi = inject(MyTeamApiService);
+  private auth = inject(AuthService);
   private exportToast = inject(ExportToastService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -84,8 +89,7 @@ export class QuizPerformanceReportComponent implements OnInit {
       this.deptOptions.set([{ label: 'All departments', value: 'all' }, ...d.items.map((x) => ({ label: x.name, value: x.id }))]);
     } catch { /* */ }
     try {
-      const c = await this.coursesApi.list({ limit: 100 } as never);
-      const items = (c as { items?: { id: string; title: string }[] }).items ?? [];
+      const items = await reportCourses(this.auth, this.coursesApi, this.myTeamApi);
       this.courseOptions.set([{ label: 'All courses', value: 'all' }, ...items.map((x) => ({ label: x.title, value: x.id }))]);
     } catch { /* */ }
   }

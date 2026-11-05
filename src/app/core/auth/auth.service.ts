@@ -312,6 +312,12 @@ export class AuthService {
     return (this._currentUser()?.roles ?? []).includes('manager');
   }
 
+  /** A manager who is not also a workspace admin: only team-scoped data is open to them. */
+  get isManagerOnly(): boolean {
+    const roles = this._currentUser()?.roles ?? [];
+    return roles.includes('manager') && !roles.includes('tenant_admin');
+  }
+
   /** Any role allowed into the admin SPA (admin, manager, instructor). */
   get canAccessApp(): boolean {
     const roles = this._currentUser()?.roles ?? [];

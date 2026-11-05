@@ -35,7 +35,9 @@
   <div class="filter-bar">
     <p-select styleClass="eh-select" [options]="deptOptions()" [ngModel]="dept()" (onChange)="setDept($event.value)" optionLabel="label" optionValue="value" [filter]="deptOptions().length > 5" appendTo="body" />
     <p-select styleClass="eh-select" [options]="courseOptions()" [ngModel]="course()" (onChange)="setCourse($event.value)" optionLabel="label" optionValue="value" [filter]="courseOptions().length > 5" appendTo="body" />
-    <p-select styleClass="eh-select" [options]="managerOptions()" [ngModel]="manager()" (onChange)="setManager($event.value)" optionLabel="label" optionValue="value" [filter]="managerOptions().length > 5" appendTo="body" />
+    @if (!managerOnly) {
+      <p-select styleClass="eh-select" [options]="managerOptions()" [ngModel]="manager()" (onChange)="setManager($event.value)" optionLabel="label" optionValue="value" [filter]="managerOptions().length > 5" appendTo="body" />
+    }
     <div class="filter-spacer"></div>
     @if (hasFilters()) { <span class="filter-link" (click)="reset()">Reset filters</span> }
   </div>

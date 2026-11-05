@@ -8,6 +8,8 @@ import { MessageService } from 'primeng/api';
 import { SelectAutoFilterDirective } from '../../shared/select-auto-filter.directive';
 import { CertificatesApiService, CertIssuanceRow } from '../../core/api/certificates.api.service';
 import { CoursesApiService } from '../../core/api/courses.api.service';
+import { MyTeamApiService } from '../../core/api/my-team.api.service';
+import { reportCourses } from '../reports/report-filters';
 import { DepartmentsApiService } from '../../core/api/departments.api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { CertActionModalComponent, CertActionKind } from './cert-action-modal.component';
@@ -25,6 +27,7 @@ interface Opt { label: string; value: string; }
 export class CertificateIssuanceReportComponent implements OnInit {
   private api = inject(CertificatesApiService);
   private coursesApi = inject(CoursesApiService);
+  private myTeamApi = inject(MyTeamApiService);
   private deptApi = inject(DepartmentsApiService);
   private auth = inject(AuthService);
   private toast = inject(MessageService);
@@ -73,15 +76,14 @@ export class CertificateIssuanceReportComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     await this.load();
     try {
-      const c = await this.coursesApi.list({ limit: 100 } as never);
-      const items = (c as { items?: { id: string; title: string }[] }).items ?? [];
+      const items = await reportCourses(this.auth, this.coursesApi, this.myTeamApi);
       this.courseOptions.set([{ label: 'All courses', value: 'all' }, ...items.map((x) => ({ label: x.title, value: x.id }))]);
     } catch { /* */ }
     try {
       const d = await this.deptApi.list();
       this.deptOptions.set([{ label: 'All departments', value: 'all' }, ...d.items.map((x) => ({ label: x.name, value: x.id }))]);
     } catch { /* */ }
-    try {
+    if (!this.auth.isManagerOnly) try {
       const s = await this.api.listSignatories(true);
       this.signatoryOptions.set([{ label: 'All signatories', value: 'all' }, ...s.signatories.map((x) => ({ label: x.full_name, value: x.id }))]);
     } catch { /* */ }

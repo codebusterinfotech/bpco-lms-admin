@@ -44,6 +44,7 @@ export class UserEditComponent implements OnInit {
   readonly email = signal('');
   readonly originalEmail = signal('');
   readonly roleInstructor = signal(false);
+  readonly roleManager = signal(false);
   readonly roleAdmin = signal(false);
   readonly department = signal<string | null>(null);
   readonly designation = signal('');
@@ -67,6 +68,7 @@ export class UserEditComponent implements OnInit {
       this.email.set(u.email);
       this.originalEmail.set(u.email);
       this.roleInstructor.set(u.roles.includes('instructor'));
+      this.roleManager.set(u.roles.includes('manager'));
       this.roleAdmin.set(u.roles.includes('tenant_admin'));
       this.department.set(u.department?.id ?? null);
       this.designation.set(u.designation ?? '');
@@ -106,6 +108,7 @@ export class UserEditComponent implements OnInit {
     this.error.set(null);
     const roles: AssignableRole[] = ['learner'];
     if (this.roleInstructor()) roles.push('instructor');
+    if (this.roleManager()) roles.push('manager');
     if (this.roleAdmin()) roles.push('tenant_admin');
     try {
       await this.api.update(this.userId, {

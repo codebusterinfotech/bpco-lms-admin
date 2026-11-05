@@ -21,6 +21,7 @@ interface SelectOption<T> { label: string; value: T; }
 
 const ROLE_LABEL: Record<AssignableRole, string> = {
   tenant_admin: 'Tenant Admin',
+  manager: 'Manager',
   instructor: 'Instructor',
   learner: 'Learner',
 };
@@ -46,6 +47,7 @@ export class UsersComponent {
   readonly roleOptions: SelectOption<'all' | AssignableRole>[] = [
     { label: 'All roles', value: 'all' },
     { label: 'Tenant Admin', value: 'tenant_admin' },
+    { label: 'Manager', value: 'manager' },
     { label: 'Instructor', value: 'instructor' },
     { label: 'Learner', value: 'learner' },
   ];

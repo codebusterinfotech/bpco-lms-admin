@@ -204,7 +204,7 @@ export class UserImportComponent {
   }
 
   roleText(r: ImportRowReport): string {
-    const names: Record<string, string> = { tenant_admin: 'Admin', instructor: 'Instructor', learner: 'Learner' };
+    const names: Record<string, string> = { tenant_admin: 'Admin', manager: 'Manager', instructor: 'Instructor', learner: 'Learner' };
     return (r.roles ?? ['learner']).map((x) => names[x] ?? x).join(', ');
   }
 }
