@@ -1,1 +1,47 @@
-<app-coming-soon title="Notification settings" />
+<!-- LF15: workspace notification settings. -->
+<div class="ns">
+  <div class="ns-head">
+    <h1 class="ns-title">Notification settings</h1>
+    <p class="ns-sub">Choose which notices ElevityHub shows in the bell for this workspace. Off means nobody in the workspace gets that notice. Changes apply to new notices from now on.</p>
+  </div>
+
+  @if (loading()) {
+    <div class="ns-card ns-state">Loading notification settings…</div>
+  } @else if (loadError(); as e) {
+    <div class="ns-card ns-state ns-state--error">
+      {{ e }} <button type="button" class="ns-link" (click)="load()">Try again</button>
+    </div>
+  } @else {
+    @if (saveError(); as e) { <div class="ns-alert" role="alert">{{ e }}</div> }
+
+    <ng-template #rows let-list>
+      @for (i of list; track i.event_key) {
+        <div class="ns-row" [attr.data-testid]="'notif-row-' + i.event_key">
+          <div class="ns-row-text">
+            <div class="ns-row-label">{{ i.label }}</div>
+            <div class="ns-row-desc">{{ i.description }}</div>
+          </div>
+          <div class="ns-row-ctl">
+            @if (i.mandatory) {
+              <span class="ns-always">Always on <app-help-tip label="Always on" [text]="mandatoryHelp" /></span>
+            }
+            <button type="button" role="switch" class="ns-switch" [class.ns-switch--on]="i.in_app_enabled"
+              [attr.aria-checked]="i.in_app_enabled" [attr.aria-label]="i.label"
+              [disabled]="i.mandatory || saving() === i.event_key" (click)="toggle(i)">
+              <span class="ns-knob"></span>
+            </button>
+          </div>
+        </div>
+      }
+    </ng-template>
+
+    <section class="ns-card">
+      <h2 class="ns-group">Sent to learners</h2>
+      <ng-container [ngTemplateOutlet]="rows" [ngTemplateOutletContext]="{ $implicit: learnerItems() }" />
+    </section>
+    <section class="ns-card">
+      <h2 class="ns-group">Sent to admins</h2>
+      <ng-container [ngTemplateOutlet]="rows" [ngTemplateOutletContext]="{ $implicit: adminItems() }" />
+    </section>
+  }
+</div>

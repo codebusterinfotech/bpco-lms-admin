@@ -25,10 +25,31 @@ export interface NotificationPage {
 }
 
 /** M5 §8 — admin notification inbox + SSE stream. */
+/** One row of the workspace "Notification settings" page (LF15). */
+export interface NotificationSetting {
+  event_key: string;
+  label: string;
+  description: string;
+  audience: 'learner' | 'admin';
+  mandatory: boolean;
+  in_app_enabled: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class NotificationsApiService {
   private http = inject(HttpClient);
   private readonly base = `${environment.apiBaseUrl}/admin/notifications`;
+
+  /** LF15: notice types the app sends, with the workspace on/off for each. */
+  settings(): Promise<{ items: NotificationSetting[] }> {
+    return firstValueFrom(this.http.get<{ items: NotificationSetting[] }>(`${environment.apiBaseUrl}/admin/notification-settings`));
+  }
+
+  /** LF15: switch one type on or off for the whole workspace. */
+  setSetting(eventKey: string, inAppEnabled: boolean): Promise<{ event_key: string; in_app_enabled: boolean }> {
+    return firstValueFrom(this.http.patch<{ event_key: string; in_app_enabled: boolean }>(
+      `${environment.apiBaseUrl}/admin/notification-settings/${encodeURIComponent(eventKey)}`, { in_app_enabled: inAppEnabled }));
+  }
 
   list(query: Record<string, unknown> = {}): Promise<NotificationPage> {
     let params = new HttpParams();

@@ -113,6 +113,7 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
         items: [
           { label: 'Workspace settings', key: 'settings', route: '/settings' },
           { label: 'Certificates', key: 'certificates', route: '/settings/certificates' },
+          { label: 'Notifications', key: 'notifsettings', route: '/notifications-settings' }, // LF15
           { label: 'Security', key: 'security', route: '/settings/security' },
           { label: 'Audit log', key: 'audit', route: '/audit' },
         ],
