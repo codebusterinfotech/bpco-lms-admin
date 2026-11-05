@@ -135,7 +135,7 @@
         </div>
       </div>
       <div class="field">
-        <label class="field__label">Re-enrolment policy</label>
+        <label class="field__label">Re-enrolment policy <app-help-tip label="Re-enrolment policy" [text]="reEnrolHelp" /></label>
         <p-select styleClass="eh-select-full" [options]="reEnrolOptions" [ngModel]="reEnrol()"
           (onChange)="onReEnrol($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
       </div>

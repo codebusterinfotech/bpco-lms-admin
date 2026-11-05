@@ -51,9 +51,9 @@ export class CourseSettingsComponent implements OnInit {
     { label: 'Fixed date', value: 'absolute' },
   ];
   readonly reEnrolOptions: Opt[] = [
-    { label: 'None — learners stay completed', value: 'none' },
-    { label: 'Notify only — remind the learner', value: 'notify_only' },
-    { label: 'Auto re-enrol when expired', value: 'auto_renew' },
+    { label: 'None: the course just shows as Expired', value: 'none' },
+    { label: 'Notify only: tell the learner and admins', value: 'notify_only' },
+    { label: 'Auto re-enrol: enrol again, starting fresh', value: 'auto_renew' },
   ];
   readonly certOptions: Opt[] = [
     { label: 'No certificate', value: 'none' },
@@ -103,6 +103,8 @@ export class CourseSettingsComponent implements OnInit {
   readonly granularityHelp = 'Per module: set one unlock day on each module, and all its lessons open together. Per lesson: set it on each lesson.';
   /** LF5 (DEC-106): validity counts from completion. */
   readonly validityHelp = 'How long a completion counts. When it runs out, the course shows as Expired for the learner and must be done again; their progress is kept and they can still review it. Empty means a completion never expires.';
+  /** LF12 (DEC-107): what happens when a completion expires. */
+  readonly reEnrolHelp = "What happens when a learner's completion expires (see Validity period). None: the course just shows as Expired. Notify only: the learner and the admins get a notice, and an admin re-enrols them. Auto re-enrol: the learner is enrolled again at once and starts fresh (all lessons and quizzes again), with the course's default due date. If the learner is deactivated or the course is not published, admins get a notice instead.";
   readonly dateModeHelp = 'Days after enrolment: each learner has their own timeline from the day they were enrolled. Fixed date: everyone gets it on the same calendar day, good for a batch that starts together.';
 
   readonly isDraft = computed(() => this.course.status === 'draft');
