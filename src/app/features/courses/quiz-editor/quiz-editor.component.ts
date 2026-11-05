@@ -1,4 +1,5 @@
 // src/app/features/courses/quiz-editor/quiz-editor.component.ts
+import { HelpTipComponent } from '../../../shared/components/help-tip/help-tip.component';
 import { Component, Input, OnChanges, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Select } from 'primeng/select';
@@ -23,11 +24,16 @@ let tmpSeq = 0;
 
 @Component({
   selector: 'app-quiz-editor',
-  imports: [SelectAutoFilterDirective, FormsModule, Select],
+  imports: [SelectAutoFilterDirective, FormsModule, Select, HelpTipComponent],
   templateUrl: './quiz-editor.component.html',
   styleUrl: './quiz-editor.component.scss',
 })
 export class QuizEditorComponent implements OnChanges {
+  // LF10, LF11, LF13, LF14 (user 2026-11-05): what these settings do, in plain words.
+  readonly partialHelp = 'For questions with more than one right answer: each right tick earns its share of the points and each wrong tick takes a share away (never below 0). Off: all right and nothing wrong, or 0.';
+  readonly perScreenHelp = 'One: one question at a time with Previous and Next. All: every question on one page with one Submit.';
+  readonly showCorrectHelp = "When learners see the right answers in their 'Review answers' after submitting: always, only after they pass, or never. When hidden, they still see their own answers.";
+
   @Input({ required: true }) lessonId!: string;
 
   private api = inject(QuizApiService);

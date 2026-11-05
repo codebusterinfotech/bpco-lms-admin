@@ -98,6 +98,7 @@
                     <input type="checkbox" [ngModel]="q.partial_credit_enabled" (ngModelChange)="q.partial_credit_enabled = $event; q.dirty = true" />
                     Award partial credit for partially-correct answers
                   </label>
+                  <app-help-tip label="Partial credit" [text]="partialHelp" />
                 }
               </div>
 
@@ -163,13 +164,13 @@
         <div class="cfg-field__hint">0 for no limit.</div>
       </div>
       <div class="cfg-field">
-        <label class="cfg-field__label">Questions per screen</label>
+        <label class="cfg-field__label">Questions per screen <app-help-tip label="Questions per screen" [text]="perScreenHelp" /></label>
         <p-select styleClass="eh-select-full" [options]="perScreenOptions"
           [ngModel]="qz.questions_per_screen" (onChange)="patchConfig({ questions_per_screen: $event.value })"
           optionLabel="label" optionValue="value" appendTo="body" />
       </div>
       <div class="cfg-field">
-        <label class="cfg-field__label">Show correct answers</label>
+        <label class="cfg-field__label">Show correct answers <app-help-tip label="Show correct answers" [text]="showCorrectHelp" /></label>
         <p-select styleClass="eh-select-full" [options]="showAnswersOptions"
           [ngModel]="qz.show_correct_answers" (onChange)="patchConfig({ show_correct_answers: $event.value })"
           optionLabel="label" optionValue="value" appendTo="body" />
@@ -178,15 +179,15 @@
 
     <div class="cfg-toggles">
       <label class="cfg-toggle">
-        <span><strong>Randomize question order</strong><em>Each learner sees questions in a different order.</em></span>
+        <span><strong>Randomize question order</strong><em>Each attempt shows the questions in a different order. A learner who leaves and comes back sees the same order.</em></span>
         <span class="toggle"><input type="checkbox" [ngModel]="qz.randomise_question_order" (ngModelChange)="patchConfig({ randomise_question_order: $event })" /><span class="toggle__slider"></span></span>
       </label>
       <label class="cfg-toggle">
-        <span><strong>Randomize option order</strong><em>Shuffle the answer options within each question.</em></span>
+        <span><strong>Randomize option order</strong><em>Answer choices are shuffled for each attempt.</em></span>
         <span class="toggle"><input type="checkbox" [ngModel]="qz.randomise_option_order" (ngModelChange)="patchConfig({ randomise_option_order: $event })" /><span class="toggle__slider"></span></span>
       </label>
       <label class="cfg-toggle">
-        <span><strong>Show explanations</strong><em>Reveal each question's explanation after answering.</em></span>
+        <span><strong>Show explanations</strong><em>Shows each question's explanation in the learner's "Review answers" after they submit.</em></span>
         <span class="toggle"><input type="checkbox" [ngModel]="qz.show_explanations" (ngModelChange)="patchConfig({ show_explanations: $event })" /><span class="toggle__slider"></span></span>
       </label>
     </div>
