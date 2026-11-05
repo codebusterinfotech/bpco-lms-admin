@@ -101,6 +101,8 @@ export class CourseSettingsComponent implements OnInit {
   /** "How drip modes work" help pop-up (LF4). */
   readonly dripHelpOpen = signal(false);
   readonly granularityHelp = 'Per module: set one unlock day on each module, and all its lessons open together. Per lesson: set it on each lesson.';
+  /** LF5 (DEC-106): validity counts from completion. */
+  readonly validityHelp = 'How long a completion counts. When it runs out, the course shows as Expired for the learner and must be done again; their progress is kept and they can still review it. Empty means a completion never expires.';
   readonly dateModeHelp = 'Days after enrolment: each learner has their own timeline from the day they were enrolled. Fixed date: everyone gets it on the same calendar day, good for a batch that starts together.';
 
   readonly isDraft = computed(() => this.course.status === 'draft');

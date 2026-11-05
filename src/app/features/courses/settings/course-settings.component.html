@@ -130,7 +130,7 @@
           <div class="num-with-unit"><input class="input" type="number" min="0" [ngModel]="dueDays()" (ngModelChange)="dueDays.set($event)" (blur)="onDue()" /><span class="num-with-unit__unit">days after enrolment</span></div>
         </div>
         <div class="field">
-          <label class="field__label">Validity period <span class="field__opt">— optional</span></label>
+          <label class="field__label">Validity period <span class="field__opt">— optional</span> <app-help-tip label="Validity period" [text]="validityHelp" /></label>
           <div class="num-with-unit"><input class="input" type="number" min="1" [ngModel]="validityDays()" (ngModelChange)="validityDays.set($event)" (blur)="onValidity()" /><span class="num-with-unit__unit">days after completion</span></div>
         </div>
       </div>
