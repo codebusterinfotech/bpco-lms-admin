@@ -178,9 +178,8 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
     }
     this.notifOpen.set(false);
     if (n.action_url) {
-      // Internal admin routes only; external/learner URLs are ignored here.
-      const url = n.action_url.startsWith('/learner') ? '/reports' : n.action_url;
-      void this.router.navigateByUrl(url);
+      // LF7: the admin bell only receives admin notices, whose links are admin routes.
+      void this.router.navigateByUrl(n.action_url);
     }
   }
 
