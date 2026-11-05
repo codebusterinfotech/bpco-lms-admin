@@ -17,6 +17,7 @@ import {
   PublishReadiness,
 } from '../../../core/api/course.types';
 import { apiError } from '../../../core/api/api-error';
+import { AuthService } from '../../../core/auth/auth.service';
 import { UPLOAD_LIMITS, tooLargeMessage, withinLimit } from '../../../core/upload/upload-limits';
 import { HasPendingChanges } from '../../../core/guards/pending-changes.guard';
 import { LessonEditorComponent } from '../lesson-editor/lesson-editor.component';
@@ -94,6 +95,9 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   private router = inject(Router);
   private toast = inject(MessageService);
   private api = inject(CoursesApiService);
+  private authSvc = inject(AuthService);
+  /** Assigning learners and enrolment changes are admin-only; an instructor sees enrolments read-only (LF3). */
+  get isAdmin(): boolean { return this.authSvc.isAdminRole; }
   private modulesApi = inject(ModulesApiService);
   private lessonsApi = inject(LessonsApiService);
 

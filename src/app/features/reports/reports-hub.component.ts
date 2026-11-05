@@ -18,6 +18,8 @@ export class ReportsHubComponent implements OnInit {
   private api = inject(ReportsApiService);
   private router = inject(Router);
   private auth = inject(AuthService);
+  /** Compliance snapshot numbers are workspace-wide: admins and managers only, not an instructor alone (LF3). */
+  get showSnapshot(): boolean { return this.auth.isAdminRole || this.auth.isManagerRole; }
 
   readonly snapshot = signal<ComplianceSnapshot | null>(null);
   readonly snapLoading = signal(true);
@@ -38,7 +40,7 @@ export class ReportsHubComponent implements OnInit {
     if (!this.auth.isAdminRole) {
       this.tiles.update((ts) => ts.filter((t) => t.type !== 'department-summary'));
     }
-    await this.loadSnapshot();
+    if (this.showSnapshot) await this.loadSnapshot();
     void this.loadCounts();
     void this.loadExports();
   }

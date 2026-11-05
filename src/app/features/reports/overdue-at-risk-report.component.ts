@@ -37,6 +37,10 @@ export class OverdueAtRiskReportComponent implements OnInit {
   private coursesApi = inject(CoursesApiService);
   private myTeamApi = inject(MyTeamApiService);
   private auth = inject(AuthService);
+  /** Report filters show only the lists this user may read (LF1, LF3): departments for admins and managers, the rest for admins. */
+  get showDepts(): boolean { return this.auth.canListDepartments; }
+  get showAdminLists(): boolean { return this.auth.isAdminRole; }
+
   private usersApi = inject(UsersApiService);
   private exportToast = inject(ExportToastService);
   private router = inject(Router);
@@ -54,8 +58,6 @@ export class OverdueAtRiskReportComponent implements OnInit {
   readonly dept = signal<string>('all');
   readonly course = signal<string>('all');
   readonly manager = signal<string>('all');
-  /** Manager-only users cannot list managers (admin data), so they get no managers filter (LF1). */
-  get managerOnly(): boolean { return this.auth.isManagerOnly; }
 
   readonly deptOptions = signal<Opt[]>([{ label: 'All departments', value: 'all' }]);
   readonly courseOptions = signal<Opt[]>([{ label: 'All courses', value: 'all' }]);
@@ -73,7 +75,7 @@ export class OverdueAtRiskReportComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.load();
-    try {
+    if (this.auth.canListDepartments) try {
       const d = await this.deptApi.list();
       this.deptOptions.set([{ label: 'All departments', value: 'all' }, ...d.items.map((x) => ({ label: x.name, value: x.id }))]);
     } catch { /* */ }
@@ -81,7 +83,7 @@ export class OverdueAtRiskReportComponent implements OnInit {
       const items = await reportCourses(this.auth, this.coursesApi, this.myTeamApi);
       this.courseOptions.set([{ label: 'All courses', value: 'all' }, ...items.map((x) => ({ label: x.title, value: x.id }))]);
     } catch { /* */ }
-    if (!this.auth.isManagerOnly) try {
+    if (this.auth.isAdminRole) try {
       const mg = await this.usersApi.list({ role: 'manager', pageSize: 100 } as never);
       this.managerOptions.set([{ label: 'All managers', value: 'all' }, ...mg.items.map((x) => ({ label: x.name, value: x.id }))]);
     } catch { /* */ }

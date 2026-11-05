@@ -30,7 +30,9 @@
 
   <div class="filter-bar">
     <p-select styleClass="eh-select" [options]="rangeOptions" [ngModel]="range()" (onChange)="setRange($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
-    <p-select styleClass="eh-select" [options]="deptOptions()" [ngModel]="dept()" (onChange)="setDept($event.value)" optionLabel="label" optionValue="value" [filter]="deptOptions().length > 5" appendTo="body" />
+    @if (showDepts) {
+      <p-select styleClass="eh-select" [options]="deptOptions()" [ngModel]="dept()" (onChange)="setDept($event.value)" optionLabel="label" optionValue="value" [filter]="deptOptions().length > 5" appendTo="body" />
+    }
     <p-select styleClass="eh-select" [options]="courseOptions()" [ngModel]="course()" (onChange)="setCourse($event.value)" optionLabel="label" optionValue="value" [filter]="courseOptions().length > 5" appendTo="body" />
     <p-select styleClass="eh-select" [options]="quizOptions()" [ngModel]="quiz()" (onChange)="setQuiz($event.value)" optionLabel="label" optionValue="value" [filter]="quizOptions().length > 5" appendTo="body" />
     <p-select styleClass="eh-select" [options]="resultOpts()" [ngModel]="result()" (onChange)="setResult($event.value)" optionLabel="label" optionValue="value" appendTo="body" />

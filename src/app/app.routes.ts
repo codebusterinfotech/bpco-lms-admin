@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { AuthLayoutComponent } from './layout/auth-layout/auth-layout.component';
 import { AdminLayoutComponent } from './layout/admin-layout/admin-layout.component';
-import { adminRoleGuard, adminOnlyGuard, guestGuard, pausedPageGuard } from './core/auth/role.guard';
+import { adminRoleGuard, adminOnlyGuard, courseAuthorGuard, guestGuard, pausedPageGuard } from './core/auth/role.guard';
 import { pendingChangesGuard } from './core/guards/pending-changes.guard';
 
 export const routes: Routes = [
@@ -121,7 +121,7 @@ export const routes: Routes = [
       {
         path: 'courses',
         title: 'Courses · ElevityHub Admin',
-        canActivate: [adminOnlyGuard],
+        canActivate: [courseAuthorGuard],
         loadComponent: () =>
           import('./features/courses/list/courses.component').then(
             (m) => m.CoursesComponent,
@@ -139,7 +139,7 @@ export const routes: Routes = [
       {
         path: 'courses/:id',
         title: 'Course builder · ElevityHub Admin',
-        canActivate: [adminOnlyGuard],
+        canActivate: [courseAuthorGuard],
         canDeactivate: [pendingChangesGuard],
         loadComponent: () =>
           import('./features/courses/builder/course-builder.component').then(
@@ -149,7 +149,7 @@ export const routes: Routes = [
       {
         path: 'courses/:id/enrolments/:enrolmentId',
         title: 'Enrolment detail · ElevityHub Admin',
-        canActivate: [adminOnlyGuard],
+        canActivate: [courseAuthorGuard],
         loadComponent: () =>
           import('./features/courses/enrolments/learner-enrolment-detail.component').then(
             (m) => m.LearnerEnrolmentDetailComponent,

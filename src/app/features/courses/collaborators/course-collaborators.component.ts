@@ -7,6 +7,7 @@ import { CoursesApiService } from '../../../core/api/courses.api.service';
 import { UsersApiService } from '../../../core/api/users.api.service';
 import { AuthorRef, CollaboratorDto } from '../../../core/api/course.types';
 import { apiError } from '../../../core/api/api-error';
+import { AuthService } from '../../../core/auth/auth.service';
 
 interface Opt { label: string; value: string; }
 
@@ -22,6 +23,9 @@ export class CourseCollaboratorsComponent implements OnInit {
 
   private api = inject(CoursesApiService);
   private usersApi = inject(UsersApiService);
+  private auth = inject(AuthService);
+  /** Adding and removing collaborators is admin-only; an instructor sees the list (LF3). */
+  get isAdmin(): boolean { return this.auth.isAdminRole; }
 
   readonly owner = signal<AuthorRef | null>(null);
   readonly collaborators = signal<CollaboratorDto[]>([]);
@@ -33,7 +37,7 @@ export class CourseCollaboratorsComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.reload();
-    try {
+    if (this.isAdmin) try {
       const users = await this.usersApi.list({ pageSize: 100, status: 'active' });
       this.userOptions.set(users.items.map((u) => ({ label: `${u.name} · ${u.email}`, value: u.id })));
     } catch { /* non-fatal */ }

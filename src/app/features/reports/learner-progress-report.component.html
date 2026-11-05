@@ -17,7 +17,9 @@
   <div class="filter-bar">
     <div class="filter-bar__row">
       <p-select styleClass="eh-select" [options]="rangeOptions" [ngModel]="range()" (onChange)="setRange($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
-      <p-select styleClass="eh-select" [options]="deptOptions()" [ngModel]="dept()" (onChange)="setDept($event.value)" optionLabel="label" optionValue="value" [filter]="deptOptions().length > 5" appendTo="body" />
+      @if (showDepts) {
+        <p-select styleClass="eh-select" [options]="deptOptions()" [ngModel]="dept()" (onChange)="setDept($event.value)" optionLabel="label" optionValue="value" [filter]="deptOptions().length > 5" appendTo="body" />
+      }
       <p-select styleClass="eh-select" [options]="courseOptions()" [ngModel]="course()" (onChange)="setCourse($event.value)" optionLabel="label" optionValue="value" [filter]="courseOptions().length > 5" appendTo="body" />
       <p-select styleClass="eh-select" [options]="statusOptions" [ngModel]="status()" (onChange)="setStatus($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
       <div class="filter-spacer"></div>
@@ -30,7 +32,9 @@
     @if (advancedOpen()) {
       <div class="filter-bar__row filter-bar__row--advanced">
         <span class="filter-bar__advanced-label">Advanced</span>
-        <p-select styleClass="eh-select" [options]="cohortOptions()" [ngModel]="cohort()" (onChange)="setCohort($event.value)" optionLabel="label" optionValue="value" [filter]="cohortOptions().length > 5" appendTo="body" />
+        @if (showAdminLists) {
+          <p-select styleClass="eh-select" [options]="cohortOptions()" [ngModel]="cohort()" (onChange)="setCohort($event.value)" optionLabel="label" optionValue="value" [filter]="cohortOptions().length > 5" appendTo="body" />
+        }
         <p-select styleClass="eh-select" [options]="sourceOptions" [ngModel]="sourceType()" (onChange)="setSource($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
         <span class="range-inline">Progress
           <input type="number" min="0" max="100" placeholder="min" [ngModel]="progressMin()" (ngModelChange)="progressMin.set($event === '' || $event === null ? null : +$event)" (change)="onProgress()">

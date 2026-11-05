@@ -68,6 +68,7 @@
             <div class="owner-email">{{ course.owner?.email }}</div>
           </div>
         </div>
+        @if (isAdmin) {
         <div class="reassign-row">
           <p-select styleClass="eh-select-full" [options]="userOptions()" [(ngModel)]="reassignTo"
             optionLabel="label" optionValue="value" placeholder="Reassign to…"
@@ -77,6 +78,7 @@
           </button>
         </div>
         <div class="field__hint">Only Tenant Admins can reassign ownership.</div>
+        }
       </div>
     </section>
 
@@ -165,7 +167,7 @@
         <label class="toggle"><input type="checkbox" [checked]="issuesCert()" (change)="toggleIssues()" /><span class="toggle__slider"></span></label>
       </div>
 
-      @if (issuesCert()) {
+      @if (issuesCert() && isAdmin) {
         <button class="advanced-toggle" [class.advanced-toggle--open]="advancedOpen()" type="button" (click)="toggleAdvanced()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
           Advanced settings for this course

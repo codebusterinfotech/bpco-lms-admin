@@ -30,6 +30,10 @@ export class CertificateIssuanceReportComponent implements OnInit {
   private myTeamApi = inject(MyTeamApiService);
   private deptApi = inject(DepartmentsApiService);
   private auth = inject(AuthService);
+  /** Report filters show only the lists this user may read (LF1, LF3): departments for admins and managers, the rest for admins. */
+  get showDepts(): boolean { return this.auth.canListDepartments; }
+  get showAdminLists(): boolean { return this.auth.isAdminRole; }
+
   private toast = inject(MessageService);
   private router = inject(Router);
 
@@ -79,11 +83,11 @@ export class CertificateIssuanceReportComponent implements OnInit {
       const items = await reportCourses(this.auth, this.coursesApi, this.myTeamApi);
       this.courseOptions.set([{ label: 'All courses', value: 'all' }, ...items.map((x) => ({ label: x.title, value: x.id }))]);
     } catch { /* */ }
-    try {
+    if (this.auth.canListDepartments) try {
       const d = await this.deptApi.list();
       this.deptOptions.set([{ label: 'All departments', value: 'all' }, ...d.items.map((x) => ({ label: x.name, value: x.id }))]);
     } catch { /* */ }
-    if (!this.auth.isManagerOnly) try {
+    if (this.auth.isAdminRole) try {
       const s = await this.api.listSignatories(true);
       this.signatoryOptions.set([{ label: 'All signatories', value: 'all' }, ...s.signatories.map((x) => ({ label: x.full_name, value: x.id }))]);
     } catch { /* */ }

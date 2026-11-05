@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, UrlTree, convertToParamMap, provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { AuthService } from './auth.service';
-import { adminRoleGuard, CHOOSE_PASSWORD_URL, guestGuard, PAUSED_PATH, TWO_FACTOR_SETUP_PATH } from './role.guard';
+import { adminOnlyGuard, adminRoleGuard, CHOOSE_PASSWORD_URL, courseAuthorGuard, guestGuard, PAUSED_PATH, TWO_FACTOR_SETUP_PATH } from './role.guard';
 
 describe('guestGuard', () => {
   const auth = { isAuthenticated: true, canAccessApp: true };
@@ -115,5 +115,53 @@ describe('adminRoleGuard', () => {
   it('sends a signed-out visitor to login', () => {
     auth.isAuthenticated = false;
     expect(run('/users')).toBe(false);
+  });
+});
+
+// LF3: an instructor authors their own courses in the admin app (user 2026-11-05, option a).
+describe('course screens and admin-only screens by role (LF3)', () => {
+  const auth = { isAuthenticated: true, isAdminRole: false, isManagerRole: false, isInstructorRole: false, canAuthorCourses: false };
+  let navigate: unknown;
+
+  const as = (role: 'admin' | 'instructor' | 'manager' | 'learner') => {
+    auth.isAdminRole = role === 'admin';
+    auth.isManagerRole = role === 'manager';
+    auth.isInstructorRole = role === 'instructor';
+    auth.canAuthorCourses = role === 'admin' || role === 'instructor';
+  };
+  const run = (guard: typeof adminOnlyGuard) => TestBed.runInInjectionContext(() => guard({} as never, {} as never));
+
+  beforeEach(() => {
+    auth.isAuthenticated = true;
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: AuthService, useValue: auth }] });
+    navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true) as unknown;
+  });
+
+  it('an admin opens the course screens', () => {
+    as('admin');
+    expect(run(courseAuthorGuard)).toBe(true);
+  });
+
+  it('an instructor opens the course screens', () => {
+    as('instructor');
+    expect(run(courseAuthorGuard)).toBe(true);
+  });
+
+  it('a manager-only user is sent to My Team from the course screens', () => {
+    as('manager');
+    expect(run(courseAuthorGuard)).toBe(false);
+    expect(navigate).toHaveBeenCalledWith(['/my-team']);
+  });
+
+  it('a learner is sent to the forbidden page from the course screens', () => {
+    as('learner');
+    expect(run(courseAuthorGuard)).toBe(false);
+    expect(navigate).toHaveBeenCalledWith(['/forbidden']);
+  });
+
+  it('an instructor on an admin-only screen (like the dashboard) is sent to Courses', () => {
+    as('instructor');
+    expect(run(adminOnlyGuard)).toBe(false);
+    expect(navigate).toHaveBeenCalledWith(['/courses']);
   });
 });

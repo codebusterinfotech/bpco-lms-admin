@@ -39,6 +39,9 @@ export class QuizPerformanceReportComponent implements OnInit {
   private coursesApi = inject(CoursesApiService);
   private myTeamApi = inject(MyTeamApiService);
   private auth = inject(AuthService);
+  /** Report filters show only the lists this user may read (LF1, LF3): departments for admins and managers, the rest for admins. */
+  get showDepts(): boolean { return this.auth.canListDepartments; }
+
   private exportToast = inject(ExportToastService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -84,7 +87,7 @@ export class QuizPerformanceReportComponent implements OnInit {
     const v = this.route.snapshot.queryParamMap.get('view');
     if (v === 'attempts') this.view.set('attempts');
     await this.load();
-    try {
+    if (this.auth.canListDepartments) try {
       const d = await this.deptApi.list();
       this.deptOptions.set([{ label: 'All departments', value: 'all' }, ...d.items.map((x) => ({ label: x.name, value: x.id }))]);
     } catch { /* */ }

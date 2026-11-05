@@ -39,6 +39,7 @@ export class CourseEnrolmentsComponent implements OnInit {
   @Input() courseDefaultDueDays: number | null = null;
   @Input() coursePublished = true;
   /** Owner/collaborator view is read-only: no bulk bar, no assign, no row actions. */
+  /** Read-only (LF3 instructor): no selection, bulk bar, due date, cancel or department filter (admin data); View details stays. */
   @Input() readOnly = false;
   /** Emits the total enrolment count so the shell tab badge can show it. */
   @Output() totalChange = new EventEmitter<number>();
@@ -111,7 +112,7 @@ export class CourseEnrolmentsComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.load();
-    try {
+    if (!this.readOnly) try {
       const depts = await this.deptApi.list();
       this.departmentOptions.set([
         { label: 'All departments', value: null },

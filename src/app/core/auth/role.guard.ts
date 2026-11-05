@@ -79,9 +79,16 @@ export const adminRoleGuard: CanActivateFn = (_route, state) => {
   return true;
 };
 
+/** Where a signed-in user who may not open a page goes instead: managers to My Team, instructors to Courses (LF3). */
+function landingFor(auth: AuthService): string[] {
+  if (auth.isManagerRole) return ['/my-team'];
+  if (auth.isInstructorRole) return ['/courses'];
+  return ['/forbidden'];
+}
+
 /**
- * Admin-only surfaces (Users, Departments, Cohorts, Settings, Course builder).
- * Manager-only accounts are redirected to their My Team landing.
+ * Admin-only surfaces (Dashboard, Users, Departments, Cohorts, Settings, Categories).
+ * Manager accounts are redirected to My Team, instructors to Courses.
  */
 export const adminOnlyGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
@@ -92,7 +99,26 @@ export const adminOnlyGuard: CanActivateFn = () => {
     return false;
   }
   if (!auth.isAdminRole) {
-    router.navigate(auth.isManagerRole ? ['/my-team'] : ['/forbidden']);
+    router.navigate(landingFor(auth));
+    return false;
+  }
+  return true;
+};
+
+/**
+ * Course list, course builder and enrolment detail (LF3): admins and instructors.
+ * The API limits an instructor to the courses they own or share.
+ */
+export const courseAuthorGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  if (!auth.isAuthenticated) {
+    router.navigate(['/login']);
+    return false;
+  }
+  if (!auth.canAuthorCourses) {
+    router.navigate(landingFor(auth));
     return false;
   }
   return true;

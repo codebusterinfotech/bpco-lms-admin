@@ -11,6 +11,7 @@ import {
   EnrolmentIntent,
 } from '../../../core/api/enrolments.api.service';
 import { apiError } from '../../../core/api/api-error';
+import { AuthService } from '../../../core/auth/auth.service';
 import { DueDateModalComponent } from './due-date-modal.component';
 import { CancelModalComponent } from './cancel-modal.component';
 import { ReEnrolModalComponent } from './re-enrol-modal.component';
@@ -28,6 +29,9 @@ export class LearnerEnrolmentDetailComponent implements OnInit {
   private router = inject(Router);
   private api = inject(EnrolmentsApiService);
   private toast = inject(MessageService);
+  private auth = inject(AuthService);
+  /** Enrolment actions and the intents history are admin-only; an instructor views the rest (LF3). */
+  get isAdmin(): boolean { return this.auth.isAdminRole; }
 
   courseId = '';
   enrolmentId = '';
@@ -72,7 +76,7 @@ export class LearnerEnrolmentDetailComponent implements OnInit {
       const d = await this.api.detail(this.enrolmentId);
       this.detail.set(d);
       this.openModules.set(new Set(d.modules.map((m) => m.id))); // expanded by default
-      try {
+      if (this.isAdmin) try {
         const intents = await this.api.intents(d.course.id, undefined, 20);
         this.intents.set((intents.data ?? []).filter((i) => i.user.id === d.enrolment.user.id).slice(0, 3));
       } catch { /* non-fatal */ }

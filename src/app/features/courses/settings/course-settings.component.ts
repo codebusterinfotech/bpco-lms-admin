@@ -9,6 +9,7 @@ import { UsersApiService } from '../../../core/api/users.api.service';
 import { CertificatesApiService, CertTemplate } from '../../../core/api/certificates.api.service';
 import { CourseDetail, UpdateCoursePayload } from '../../../core/api/course.types';
 import { apiError } from '../../../core/api/api-error';
+import { AuthService } from '../../../core/auth/auth.service';
 
 interface Opt { label: string; value: string; }
 type Section = 'general' | 'delivery' | 'completion' | 'certificate' | 'objectives' | 'danger';
@@ -28,6 +29,9 @@ export class CourseSettingsComponent implements OnInit {
   private categoriesApi = inject(CategoriesApiService);
   private usersApi = inject(UsersApiService);
   private certApi = inject(CertificatesApiService);
+  private auth = inject(AuthService);
+  /** Owner change, certificate overrides and their lists are admin-only (LF3: an instructor edits the rest). */
+  get isAdmin(): boolean { return this.auth.isAdminRole; }
 
   readonly dripModes: { value: string; label: string; sub: string }[] = [
     { value: 'free', label: 'Free', sub: 'All lessons unlocked immediately on enrolment.' },
@@ -117,11 +121,11 @@ export class CourseSettingsComponent implements OnInit {
     this.ovrSubtitle.set(c.certificate_template_override_subtitle ?? '');
     this.ovrSignatoryId.set(c.certificate_signatory_override_id ?? '');
     this.advancedOpen.set(!!(c.certificate_template_override_title || c.certificate_template_override_subtitle || c.certificate_signatory_override_id));
-    try {
+    if (this.isAdmin) try {
       const tpl = await this.certApi.getTemplate();
       this.certTemplate.set(tpl);
     } catch { /* non-fatal */ }
-    try {
+    if (this.isAdmin) try {
       const sigs = await this.certApi.listSignatories(false);
       this.sigOptions.set(sigs.signatories.map((s) => ({ label: `${s.full_name}, ${s.designation}`, value: s.id })));
     } catch { /* non-fatal */ }
@@ -129,7 +133,7 @@ export class CourseSettingsComponent implements OnInit {
       const cats = await this.categoriesApi.list();
       this.categoryOptions.set(cats.items.map((x) => ({ label: x.name, value: x.id })));
     } catch { /* non-fatal */ }
-    try {
+    if (this.isAdmin) try {
       const users = await this.usersApi.list({ pageSize: 100, status: 'active' });
       this.userOptions.set(users.items.map((u) => ({ label: `${u.name} · ${u.email}`, value: u.id })));
     } catch { /* non-fatal */ }

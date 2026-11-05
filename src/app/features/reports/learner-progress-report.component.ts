@@ -35,6 +35,10 @@ export class LearnerProgressReportComponent implements OnInit {
   private coursesApi = inject(CoursesApiService);
   private myTeamApi = inject(MyTeamApiService);
   private auth = inject(AuthService);
+  /** Report filters show only the lists this user may read (LF1, LF3): departments for admins and managers, the rest for admins. */
+  get showDepts(): boolean { return this.auth.canListDepartments; }
+  get showAdminLists(): boolean { return this.auth.isAdminRole; }
+
   private cohortsApi = inject(CohortsApiService);
   private exportToast = inject(ExportToastService);
   private router = inject(Router);
@@ -88,7 +92,7 @@ export class LearnerProgressReportComponent implements OnInit {
     const courseId = this.route.snapshot.queryParamMap.get('course_id');
     if (courseId) this.course.set(courseId);
     await this.load();
-    try {
+    if (this.auth.canListDepartments) try {
       const d = await this.deptApi.list();
       this.deptOptions.set([{ label: 'All departments', value: 'all' }, ...d.items.map((x) => ({ label: x.name, value: x.id }))]);
     } catch { /* */ }
@@ -96,7 +100,7 @@ export class LearnerProgressReportComponent implements OnInit {
       const items = await reportCourses(this.auth, this.coursesApi, this.myTeamApi);
       this.courseOptions.set([{ label: 'All courses', value: 'all' }, ...items.map((x) => ({ label: x.title, value: x.id }))]);
     } catch { /* */ }
-    if (!this.auth.isManagerOnly) try {
+    if (this.auth.isAdminRole) try {
       const co = await this.cohortsApi.list({ pageSize: 100 } as never);
       this.cohortOptions.set([{ label: 'All cohorts', value: 'all' }, ...co.items.map((x) => ({ label: x.name, value: x.id }))]);
     } catch { /* */ }

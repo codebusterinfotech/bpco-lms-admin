@@ -52,15 +52,18 @@
           @if (c.added_at) { Added <strong>{{ relative(c.added_at) }}</strong> }
           @if (c.added_by?.name) { by {{ c.added_by!.name }} }
         </span>
+        @if (isAdmin) {
         <button class="user-action" type="button" title="Remove collaborator" (click)="remove(c)" aria-label="Remove">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
+        }
       </div>
     } @empty {
       @if (!loading()) { <div class="collab-empty">No collaborators yet — the owner can always edit.</div> }
     }
   </div>
 
+  @if (isAdmin) {
   <!-- Add a collaborator -->
   <div class="card add-card">
     <div class="card__head">
@@ -76,4 +79,5 @@
     </div>
     <p class="add-note">Only Tenant Admins can change this list. Collaborators get edit access — not ownership.</p>
   </div>
+  }
 </div>

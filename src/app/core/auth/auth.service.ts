@@ -318,6 +318,21 @@ export class AuthService {
     return roles.includes('manager') && !roles.includes('tenant_admin');
   }
 
+  /** Instructor (LF3): authors their own and shared courses; the API limits them to those. */
+  get isInstructorRole(): boolean {
+    return (this._currentUser()?.roles ?? []).includes('instructor');
+  }
+
+  /** Admin or instructor: may open the course list and the course builder (LF3). */
+  get canAuthorCourses(): boolean {
+    return this.isAdminRole || this.isInstructorRole;
+  }
+
+  /** Admin or manager: may read the department list (report filters). An instructor alone may not (LF3). */
+  get canListDepartments(): boolean {
+    return this.isAdminRole || this.isManagerRole;
+  }
+
   /** Any role allowed into the admin SPA (admin, manager, instructor). */
   get canAccessApp(): boolean {
     const roles = this._currentUser()?.roles ?? [];

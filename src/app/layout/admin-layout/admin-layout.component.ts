@@ -75,10 +75,14 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
   readonly isManager = computed(() => (this.auth.currentUser()?.roles ?? []).includes('manager'));
   /** Full admin surface only for admin/super-admin; manager-only sees a scoped nav. */
   readonly isAdmin = computed(() => this.auth.isAdminRole);
+  /** Instructor (LF3): Courses in the menu. */
+  readonly isInstructor = computed(() => (this.auth.currentUser()?.roles ?? []).includes('instructor'));
 
   /** Keys a manager-only account is allowed to see in the sidebar. */
   // 'security' is personal (own 2FA + password), so every app role keeps it.
   private readonly MANAGER_KEYS = new Set(['myteam', 'reports', 'security']);
+  // Instructor (LF3): their own and shared courses, plus the same Reports and Security.
+  private readonly INSTRUCTOR_KEYS = new Set(['courses', 'reports', 'security']);
 
   // Mirrors admin-ui-packet/mockups/departments-list-desktop.html sidebar.
   readonly navGroups = computed<NavGroup[]>(() => {
@@ -115,9 +119,13 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
       },
     ];
     if (this.isAdmin()) return full;
-    // Manager-only: keep just the scoped items, drop now-empty groups.
+    // Manager and/or instructor: keep just their items, drop now-empty groups.
+    const keys = new Set<string>([
+      ...(this.isManager() ? this.MANAGER_KEYS : []),
+      ...(this.isInstructor() ? this.INSTRUCTOR_KEYS : []),
+    ]);
     return full
-      .map((g) => ({ ...g, items: g.items.filter((i) => this.MANAGER_KEYS.has(i.key)) }))
+      .map((g) => ({ ...g, items: g.items.filter((i) => keys.has(i.key)) }))
       .filter((g) => g.items.length > 0);
   });
 
