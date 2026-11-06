@@ -12,7 +12,15 @@
       @if (row.status === 'revoked') {
         <div class="revoked-note">This certificate has been revoked — the PDF and preview are no longer available.</div>
       } @else {
-        <div class="preview-frame"><img [src]="previewUrl()" alt="Certificate preview" /></div>
+        @if (imgState() === 'pending') {
+          <!-- LF24: no broken image while the picture is still being made. -->
+          <div class="preview-pending" data-testid="preview-pending" role="status">
+            <div class="preview-pending__text">Preview is being prepared. Try again in a moment.</div>
+            <button type="button" class="preview-pending__btn" (click)="retryPreview()">Try again</button>
+          </div>
+        } @else {
+          <div class="preview-frame"><img [src]="previewUrl()" alt="Certificate preview" (load)="imgState.set('ok')" (error)="onImgError()" /></div>
+        }
         <div class="cert-id-caption">{{ row.certificate_id_text }}</div>
       }
     </div>

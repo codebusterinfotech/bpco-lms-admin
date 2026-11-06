@@ -1,6 +1,6 @@
 :host { display: block; }
-.backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 100; }
-.modal { position: fixed; top: 5vh; left: 50%; transform: translateX(-50%); z-index: 101; background: #FFF; border-radius: 12px; width: 840px; max-width: calc(100vw - 2rem); box-shadow: 0 24px 48px rgba(15,23,42,0.2), 0 4px 12px rgba(15,23,42,0.08); display: flex; flex-direction: column; max-height: 90vh; }
+.backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: var(--z-modal); }
+.modal { position: fixed; top: 5vh; left: 50%; transform: translateX(-50%); z-index: calc(var(--z-modal) + 1); background: #FFF; border-radius: 12px; width: 840px; max-width: calc(100vw - 2rem); box-shadow: 0 24px 48px rgba(15,23,42,0.2), 0 4px 12px rgba(15,23,42,0.08); display: flex; flex-direction: column; max-height: 90vh; }
 
 .modal__head { padding: 1.125rem 1.25rem 0.875rem; border-bottom: 1px solid #F1F5F9; display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-shrink: 0; }
 .modal__title-block { min-width: 0; flex: 1; }

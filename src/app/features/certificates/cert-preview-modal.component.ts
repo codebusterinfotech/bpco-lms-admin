@@ -19,7 +19,15 @@ export class CertPreviewModalComponent {
   @Output() revoke = new EventEmitter<void>();
 
   readonly downloading = signal(false);
-  previewUrl(): string { return this.api.previewImageUrl(this.row.certificate_id_text); }
+  /** LF24: 'pending' when the picture is not ready yet (the API answers 202 "generating", not an image). */
+  readonly imgState = signal<'loading' | 'ok' | 'pending'>('loading');
+  private readonly attempt = signal(0);
+  previewUrl(): string {
+    const url = this.api.previewImageUrl(this.row.certificate_id_text);
+    return this.attempt() ? `${url}?try=${this.attempt()}` : url;
+  }
+  onImgError(): void { this.imgState.set('pending'); }
+  retryPreview(): void { this.attempt.update((n) => n + 1); this.imgState.set('loading'); }
 
   absDate(iso: string | null): string { if (!iso) return '—'; const d = new Date(iso); return isNaN(d.getTime()) ? '—' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
   statusClass(): string {

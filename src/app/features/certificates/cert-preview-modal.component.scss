@@ -1,6 +1,6 @@
 :host { display: contents; }
-.backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 200; }
-.modal { position: fixed; top: 6vh; left: 50%; transform: translateX(-50%); z-index: 201; width: 840px; max-width: calc(100vw - 2rem); background: #FFF; border-radius: 12px; box-shadow: 0 24px 48px rgba(15,23,42,0.3); display: flex; flex-direction: column; max-height: 88vh; }
+.backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: var(--z-modal); }
+.modal { position: fixed; top: 6vh; left: 50%; transform: translateX(-50%); z-index: calc(var(--z-modal) + 1); width: 840px; max-width: calc(100vw - 2rem); background: #FFF; border-radius: 12px; box-shadow: 0 24px 48px rgba(15,23,42,0.3); display: flex; flex-direction: column; max-height: 88vh; }
 .modal__head { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.25rem; border-bottom: 1px solid #F1F5F9; }
 .modal__title { font-size: 1rem; font-weight: 700; color: #0F172A; }
 .modal__close { width: 28px; height: 28px; border: none; background: transparent; color: #94A3B8; border-radius: 6px; cursor: pointer; }
@@ -43,3 +43,6 @@
 .btn-secondary:hover { background: #F8FAFC; }
 .btn-danger-outline { background: #FFF; color: #B91C1C; border-color: #FECACA; }
 .btn-danger-outline:hover { background: #FEF2F2; }
+/* LF24: shown instead of a broken image while the preview picture is not ready. */
+.preview-pending { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; padding: 2rem 1.5rem; border: 1px dashed #475569; border-radius: 8px; color: #E2E8F0; text-align: center; font-size: 0.875rem; }
+.preview-pending__btn { padding: 0.4375rem 0.875rem; border-radius: 7px; border: 1px solid #94A3B8; background: transparent; color: #F8FAFC; font: inherit; font-weight: 600; cursor: pointer; &:hover { background: rgba(255,255,255,0.08); } }
