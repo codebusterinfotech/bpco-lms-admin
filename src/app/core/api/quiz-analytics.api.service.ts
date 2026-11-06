@@ -18,6 +18,18 @@ export interface QuizAnalyticsRow {
   cached_stats_last_recomputed_at: string | null;
 }
 
+/** Course Analytics tab (LF16): trend for a range and where every enrolment stands today. */
+export type ProgressRange = '7' | '30' | '90' | 'all';
+export interface ProgressPoint { bucket_start: string; enrolled: number; completed: number }
+export interface CompletionMix { completed: number; in_progress: number; not_started: number; overdue: number; ended: number }
+export interface ProgressAnalytics {
+  range: ProgressRange;
+  granularity: 'day' | 'week' | 'month';
+  trend: ProgressPoint[];
+  mix: CompletionMix;
+  generated_at: string;
+}
+
 export interface QuizAttemptRow {
   id: string;
   user: { id: string; name: string; email: string };
@@ -85,6 +97,12 @@ export interface AttemptQuery {
 export class QuizAnalyticsApiService {
   private http = inject(HttpClient);
   private readonly base = `${environment.apiBaseUrl}/admin`;
+
+  progressAnalytics(courseId: string, range: ProgressRange): Promise<ProgressAnalytics> {
+    return firstValueFrom(
+      this.http.get<ProgressAnalytics>(`${this.base}/courses/${courseId}/progress-analytics`, { params: { range } }),
+    );
+  }
 
   courseAnalytics(courseId: string): Promise<{ data: QuizAnalyticsRow[] }> {
     return firstValueFrom(this.http.get<{ data: QuizAnalyticsRow[] }>(`${this.base}/courses/${courseId}/quiz-analytics`));

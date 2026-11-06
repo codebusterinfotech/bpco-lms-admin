@@ -4,14 +4,15 @@
   @if (!drill()) {
     <!-- ============ 06 OVERVIEW ============ -->
     <div class="range-bar">
-      <span class="range-bar__label">Range:</span>
-      <div class="seg">
-        @for (r of ranges; track r.value) {
-          <button [class.active]="range() === r.value" (click)="range.set(r.value)">{{ r.label }}</button>
-        }
-      </div>
       <div class="range-bar__spacer"></div>
-      <span class="range-bar__updated"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Updated just now · Stats refresh live</span>
+      @if (updatedAt()) {
+        <span class="range-bar__updated" data-testid="an-updated"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Updated {{ updatedLabel() }}</span>
+      }
+      <button type="button" class="an-refresh" data-testid="an-refresh" title="Reload the numbers on this tab"
+              [disabled]="refreshing()" (click)="refresh()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        {{ refreshing() ? 'Refreshing…' : 'Refresh' }}
+      </button>
     </div>
 
     <!-- KPI grid -->
@@ -41,20 +42,47 @@
     <div class="body-grid">
       <div class="grid-col">
 
-        <!-- Enrolment trend (M5 placeholder) -->
-        <div class="card">
+        <!-- Enrolment trend (LF16: real data for the chosen range) -->
+        <div class="card" data-testid="an-trend">
           <div class="card__head">
-            <div class="card__title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> Enrolment trend</div>
-            <span class="card__head-action">Full report (M5)</span>
-          </div>
-          <div class="trend-placeholder">
-            <div class="trend-placeholder__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
-            <div class="trend-placeholder__title">Coming with Module 5</div>
-            <div class="trend-placeholder__sub">Cumulative enrolments over time with a completions overlay will appear here once Reporting ships.</div>
-            <div class="trend-placeholder__viz">
-              @for (h of [20,35,28,55,42,78,65,88,72,95,82,100]; track $index) { <div class="trend-placeholder__bar" [style.height.%]="h"></div> }
+            <div class="card__title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> Enrolment trend <app-help-tip label="Enrolment trend" [text]="trendHelp" /></div>
+            <div class="seg" role="group" aria-label="Range">
+              @for (r of ranges; track r.value) {
+                <button type="button" [class.active]="range() === r.value" [attr.aria-pressed]="range() === r.value" (click)="setRange(r.value)">{{ r.label }}</button>
+              }
             </div>
           </div>
+          @if (progressLoading() && !progress()) { <div class="state-cell">Loading…</div> }
+          @else if (progressError()) {
+            <div class="state-cell">Could not load the trend. <button type="button" class="link-btn" (click)="setRange(range())">Try again</button></div>
+          }
+          @else if (progress(); as p) {
+            <div class="trend" [class.trend--busy]="progressLoading()">
+              <div class="trend__totals">
+                <span><span class="legend-dot legend-dot--enr"></span><strong>{{ trendTotal('enrolled') }}</strong> enrolled</span>
+                <span><span class="legend-dot legend-dot--done"></span><strong>{{ trendTotal('completed') }}</strong> completed</span>
+              </div>
+              @if (trendTotal('enrolled') === 0 && trendTotal('completed') === 0) {
+                <div class="state-cell" data-testid="an-trend-empty">No enrolments or completions in this period.</div>
+              } @else {
+                <div class="trend__chart">
+                  @for (pt of p.trend; track pt.bucket_start) {
+                    <div class="trend__col" [title]="bucketTitle(pt)" [attr.aria-label]="bucketTitle(pt)">
+                      <div class="trend__bars">
+                        <div class="trend__bar trend__bar--enr" [style.height.%]="barPct(pt.enrolled)"></div>
+                        <div class="trend__bar trend__bar--done" [style.height.%]="barPct(pt.completed)"></div>
+                      </div>
+                    </div>
+                  }
+                </div>
+                <div class="trend__axis">
+                  @for (pt of p.trend; track pt.bucket_start; let i = $index) {
+                    <span class="trend__tick">{{ showAxisLabel(i, p.trend.length) ? bucketLabel(pt) : '' }}</span>
+                  }
+                </div>
+              }
+            </div>
+          }
         </div>
 
         <!-- Quiz performance -->
@@ -82,19 +110,30 @@
       </div>
 
       <div class="grid-col">
-        <!-- Completion mix (M5 placeholder) -->
-        <div class="card">
-          <div class="card__head"><div class="card__title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> Completion mix</div><span class="card__head-action">M5</span></div>
-          <div class="stacked-bar">
-            <div class="stacked-bar__head"><div><div class="stacked-bar__total">{{ aggregates()?.by_status?.completed ?? 0 }}</div><div class="stacked-bar__totalsub">Completed enrolments</div></div></div>
-            <div class="stacked-bar__bar"><div class="stacked-bar__seg stacked-bar__seg--eng" style="width:64%"></div><div class="stacked-bar__seg stacked-bar__seg--qp" style="width:28%"></div><div class="stacked-bar__seg stacked-bar__seg--ov" style="width:8%"></div></div>
-            <div class="stacked-bar__legend">
-              <div class="legend-row"><span class="legend-dot legend-dot--eng"></span><span class="legend-label">Engagement</span><span class="legend-val">—</span></div>
-              <div class="legend-row"><span class="legend-dot legend-dot--qp"></span><span class="legend-label">Quiz pass (auto)</span><span class="legend-val">—</span></div>
-              <div class="legend-row"><span class="legend-dot legend-dot--ov"></span><span class="legend-label">Override</span><span class="legend-val">—</span></div>
+        <!-- Completion mix (LF16: where every enrolment stands today) -->
+        <div class="card" data-testid="an-mix">
+          <div class="card__head"><div class="card__title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> Completion mix <app-help-tip label="Completion mix" [text]="mixHelp" /></div></div>
+          @if (!progress()) {
+            <div class="state-cell">{{ progressError() ? 'Could not load the completion mix.' : 'Loading…' }}</div>
+          } @else {
+            <div class="stacked-bar">
+              <div class="stacked-bar__head"><div><div class="stacked-bar__total">{{ mixTotal() }}</div><div class="stacked-bar__totalsub">Enrolments in this course</div></div></div>
+              @if (mixTotal() === 0) {
+                <div class="state-cell">No one is enrolled yet.</div>
+              } @else {
+                <div class="stacked-bar__bar">
+                  @for (s of mixSlices(); track s.key) {
+                    @if (s.count) { <div [class]="'stacked-bar__seg stacked-bar__seg--' + s.key" [style.width.%]="s.pct" [title]="s.label + ': ' + s.count"></div> }
+                  }
+                </div>
+              }
+              <div class="stacked-bar__legend">
+                @for (s of mixSlices(); track s.key) {
+                  <div class="legend-row" [attr.data-testid]="'an-mix-' + s.key"><span [class]="'legend-dot legend-dot--' + s.key"></span><span class="legend-label">{{ s.label }}</span><span class="legend-val">{{ s.count }} · {{ s.pct }}%</span></div>
+                }
+              </div>
             </div>
-            <div class="card-note">Per-method breakdown ships in M5</div>
-          </div>
+          }
         </div>
 
         <!-- Most overdue -->
