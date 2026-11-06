@@ -1,5 +1,5 @@
 // src/app/features/courses/builder/course-builder.component.ts
-import { Component, HostListener, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -26,6 +26,8 @@ import { CourseCollaboratorsComponent } from '../collaborators/course-collaborat
 import { CourseEnrolmentsComponent } from '../enrolments/course-enrolments.component';
 import { CourseAnalyticsComponent } from '../analytics/course-analytics.component';
 import { UnlockFieldComponent, UnlockPatch } from '../unlock/unlock-field.component';
+import { QuillEditorComponent } from 'ngx-quill';
+import { HelpTipComponent } from '../../../shared/components/help-tip/help-tip.component';
 
 interface TreeLesson {
   id: string;
@@ -84,7 +86,7 @@ const TYPE_ICON_CLASS: Record<LessonContentType, string> = {
  */
 @Component({
   selector: 'app-course-builder',
-  imports: [SelectAutoFilterDirective, UnlockFieldComponent, 
+  imports: [SelectAutoFilterDirective, UnlockFieldComponent, QuillEditorComponent, HelpTipComponent, 
     FormsModule,
     NgTemplateOutlet,
     Select,
@@ -166,6 +168,23 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   readonly bTitle = signal('');
   readonly bShortDesc = signal('');
   readonly bFullDesc = signal('');
+  /** LF19: the Full description editor keeps to bold, italic, underline and link. */
+  readonly descQuillModules = { toolbar: [['bold', 'italic', 'underline', 'link']] };
+  readonly fullDescHelp = 'Shown on the course page learners see. Select text to make it bold, italic or underlined, or to add a link.';
+  /** LF19: also save shortly after each change, because the link box takes focus out of the editor before the link is added. */
+  private descTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The last Full description sent; the API returns a cleaned copy, so compare with what we sent to avoid repeat saves. */
+  private lastSentDesc: string | null = null;
+  private readonly descCleanup = inject(DestroyRef).onDestroy(() => { if (this.descTimer) this.flushFullDesc(); });
+  onFullDescChange(v: string | null): void {
+    this.bFullDesc.set(v ?? '');
+    if (this.descTimer) clearTimeout(this.descTimer);
+    this.descTimer = setTimeout(() => this.flushFullDesc(), 800);
+  }
+  flushFullDesc(): void {
+    if (this.descTimer) { clearTimeout(this.descTimer); this.descTimer = null; }
+    void this.saveBasics('full_description');
+  }
   readonly savedAt = signal<number | null>(null);
   /** Count of in-flight autosave requests — drives the Google-Docs-style status pill. */
   private readonly inflight = signal(0);
@@ -298,6 +317,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     this.bTitle.set(c.title);
     this.bShortDesc.set(c.short_description);
     this.bFullDesc.set(c.full_description ?? '');
+    this.lastSentDesc = null;
   }
 
   private async refreshReadiness(): Promise<void> {
@@ -554,13 +574,18 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
       if (this.bShortDesc().trim() === c.short_description) return;
       patch['short_description'] = this.bShortDesc().trim();
     } else {
-      if (this.bFullDesc() === (c.full_description ?? '')) return;
-      patch['full_description'] = this.bFullDesc();
+      if (this.bFullDesc() === (this.lastSentDesc ?? c.full_description ?? '')) return;
+      // Quill 2 writes every space as &nbsp;, which stops lines wrapping on the learner page; send normal spaces.
+      patch['full_description'] = this.bFullDesc().replace(/&nbsp;| /g, ' ');
     }
+    // Record exactly what this request sends (the text may change while it is in flight); undo on failure so it is retried.
+    const prevSent = this.lastSentDesc;
+    if (field === 'full_description') this.lastSentDesc = this.bFullDesc();
     try {
       this.course.set(await this.autosave(() => this.api.update(this.courseId(), patch)));
       void this.refreshReadiness();
     } catch (err) {
+      if (field === 'full_description') this.lastSentDesc = prevSent;
       this.error.set(apiError(err).message ?? 'Could not save changes.');
     }
   }

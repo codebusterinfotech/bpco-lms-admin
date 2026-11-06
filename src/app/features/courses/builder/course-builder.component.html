@@ -189,19 +189,15 @@
                   <label class="field__label">Short description <span class="req">*</span></label>
                   <textarea class="textarea" maxlength="240" [ngModel]="bShortDesc()" (ngModelChange)="bShortDesc.set($event)" (blur)="saveBasics('short_description')"></textarea>
                 </div>
-                <div class="field">
-                  <label class="field__label">Full description <span class="field__opt">— shown on the course detail page</span></label>
-                  <div class="rte">
-                    <div class="rte__toolbar">
-                      <button class="rte__btn" type="button" tabindex="-1">H</button>
-                      <button class="rte__btn" type="button" tabindex="-1" style="font-weight:800;">B</button>
-                      <button class="rte__btn" type="button" tabindex="-1" style="font-style:italic;">I</button>
-                      <button class="rte__btn" type="button" tabindex="-1" style="text-decoration:underline;">U</button>
-                    </div>
-                    <textarea class="rte__area" rows="5" placeholder="Describe what learners will gain, prerequisites, and who this course is for…"
-                      [ngModel]="bFullDesc()" (ngModelChange)="bFullDesc.set($event)" (blur)="saveBasics('full_description')"></textarea>
-                  </div>
-                  <div class="rte-note">Rich-text formatting (Quill) arrives in a later pass; plain text saves now.</div>
+                <div class="field" data-testid="full-description">
+                  <label class="field__label">Full description <span class="field__opt">— shown on the course detail page</span>
+                    <app-help-tip label="About the full description" [text]="fullDescHelp" /></label>
+                  <!-- LF19: a real editor with only bold, italic, underline and link (the API keeps only safe tags). -->
+                  <quill-editor class="rte rte-desc" theme="snow" format="html"
+                    placeholder="Describe what learners will gain, prerequisites, and who this course is for…"
+                    [modules]="descQuillModules" bounds="self"
+                    [ngModel]="bFullDesc()" (ngModelChange)="onFullDescChange($event)"
+                    (onBlur)="flushFullDesc()"></quill-editor>
                 </div>
               </div>
               @if (modules().length === 0) {
