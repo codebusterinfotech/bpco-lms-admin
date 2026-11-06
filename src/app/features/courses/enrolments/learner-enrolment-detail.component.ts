@@ -16,11 +16,12 @@ import { DueDateModalComponent } from './due-date-modal.component';
 import { CancelModalComponent } from './cancel-modal.component';
 import { ReEnrolModalComponent } from './re-enrol-modal.component';
 import { AttemptDetailModalComponent } from './attempt-detail-modal.component';
+import { HelpTipComponent } from '../../../shared/components/help-tip/help-tip.component';
 
 /** Learner enrolment detail (mockup 03). Full-page route. */
 @Component({
   selector: 'app-learner-enrolment-detail',
-  imports: [TitleCasePipe, DueDateModalComponent, CancelModalComponent, ReEnrolModalComponent, AttemptDetailModalComponent],
+  imports: [TitleCasePipe, DueDateModalComponent, CancelModalComponent, ReEnrolModalComponent, AttemptDetailModalComponent, HelpTipComponent],
   templateUrl: './learner-enrolment-detail.component.html',
   styleUrl: './learner-enrolment-detail.component.scss',
 })
@@ -219,8 +220,38 @@ export class LearnerEnrolmentDetailComponent implements OnInit {
   }
 
   // actions
-  sendReminder(): void {
-    this.toast.add({ severity: 'info', summary: 'Reminder', detail: 'Manual reminder send is not available in M4.', life: 3000 });
+  readonly reminderHelp =
+    'Sends this learner an in-app reminder to continue this course, with their progress and due date. One reminder a day per learner.';
+  readonly sendingReminder = signal(false);
+
+  /** True while the last reminder is less than 24 hours old (the API refuses another one). */
+  remindedRecently(): boolean {
+    const at = this.enrolment()?.last_reminded_at;
+    return !!at && Date.now() - new Date(at).getTime() < 86_400_000;
+  }
+  canRemind(): boolean {
+    return this.enrolment()?.status === 'active' && !this.remindedRecently() && !this.sendingReminder();
+  }
+  reminderSub(): string {
+    const at = this.enrolment()?.last_reminded_at;
+    if (this.sendingReminder()) return 'Sending…';
+    if (at && this.remindedRecently()) return `Reminder sent ${this.fmtDateTime(at)}`;
+    return 'In-app notification';
+  }
+  async sendReminder(): Promise<void> {
+    const d = this.detail();
+    if (!d || !this.canRemind()) return;
+    this.sendingReminder.set(true);
+    try {
+      const res = await this.api.remind(d.enrolment.id);
+      this.detail.set({ ...d, enrolment: { ...d.enrolment, last_reminded_at: res.last_reminded_at } });
+      this.toast.add({ severity: 'success', summary: 'Reminder sent', detail: `${d.enrolment.user.name} will see it in their notifications.`, life: 4000 });
+    } catch (err) {
+      this.toast.add({ severity: 'warn', summary: 'Reminder not sent', detail: apiError(err).message, life: 5000 });
+      void this.load();
+    } finally {
+      this.sendingReminder.set(false);
+    }
   }
   openDue(): void { if (this.enrolment()?.status === 'active') this.showDue.set(true); }
   openCancel(): void { if (this.enrolment()?.status === 'active') this.showCancel.set(true); }
@@ -240,6 +271,12 @@ export class LearnerEnrolmentDetailComponent implements OnInit {
 
   initials(name: string): string {
     return name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase();
+  }
+  fmtDateTime(iso: string): string {
+    const d = new Date(iso);
+    return isNaN(d.getTime())
+      ? '—'
+      : `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}`;
   }
   fmtDate(iso: string | null): string {
     if (!iso) return '—';

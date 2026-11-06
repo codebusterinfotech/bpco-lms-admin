@@ -39,6 +39,8 @@ export interface EnrolmentListItem {
   lessons_completed_count: number;
   total_required_lessons: number;
   last_accessed_at: string | null;
+  /** LF17: when "Send reminder" last sent this learner a notice (one per 24 hours). */
+  last_reminded_at?: string | null;
 }
 
 export interface EnrolmentAggregates {
@@ -190,6 +192,13 @@ export class EnrolmentsApiService {
   assign(payload: AssignPayload, idempotencyKey: string): Promise<AssignResponse> {
     const headers = new HttpHeaders({ 'Idempotency-Key': idempotencyKey });
     return firstValueFrom(this.http.post<AssignResponse>(`${this.base}/enrolments`, payload, { headers }));
+  }
+
+  /** LF17: in-app "Course reminder" to the learner; refused within 24 hours of the last one. */
+  remind(enrolmentId: string): Promise<{ id: string; last_reminded_at: string }> {
+    return firstValueFrom(
+      this.http.post<{ id: string; last_reminded_at: string }>(`${this.base}/enrolments/${enrolmentId}/remind`, {}),
+    );
   }
 
   cancel(enrolmentId: string, reason?: string): Promise<unknown> {

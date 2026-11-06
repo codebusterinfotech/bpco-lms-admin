@@ -185,9 +185,9 @@
             <div class="action-item__body"><div class="action-item__title">Re-enrol</div><div class="action-item__sub">Available after cancel or expiry</div></div>
             <span class="action-item__chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
           </div>
-          <div class="action-item" [class.action-item--disabled]="enrolment()?.status !== 'active'" (click)="sendReminder()">
+          <div class="action-item" data-testid="send-reminder" [class.action-item--disabled]="!canRemind()" [attr.aria-disabled]="!canRemind()" (click)="sendReminder()">
             <div class="action-item__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div>
-            <div class="action-item__body"><div class="action-item__title">Send reminder</div><div class="action-item__sub">In-app notification</div></div>
+            <div class="action-item__body"><div class="action-item__title">Send reminder <app-help-tip label="Send reminder" [text]="reminderHelp" /></div><div class="action-item__sub">{{ reminderSub() }}</div></div>
             <span class="action-item__chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></span>
           </div>
           <div class="action-item action-item--danger" [class.action-item--disabled]="enrolment()?.status !== 'active'" (click)="openCancel()">
