@@ -7,6 +7,10 @@ import { Router } from '@angular/router';
 import { CoursesApiService } from '../../../core/api/courses.api.service';
 import { CourseListItem, CourseStatus } from '../../../core/api/course.types';
 import { apiError } from '../../../core/api/api-error';
+import { AuthService } from '../../../core/auth/auth.service';
+import { HelpTipComponent } from '../../../shared/components/help-tip/help-tip.component';
+import { BillingLinkDirective } from '../../../shared/billing-link.directive';
+import { fmtStorage, storageLevel, storagePercent } from '../../../shared/storage/storage-usage';
 
 type StatusFilter = 'all' | CourseStatus;
 type SortValue = 'created_at_desc' | 'updated_at_desc' | 'title_asc' | 'sort_order_asc';
@@ -25,13 +29,24 @@ interface SelectOption {
  */
 @Component({
   selector: 'app-courses',
-  imports: [SelectAutoFilterDirective, FormsModule, Select],
+  imports: [SelectAutoFilterDirective, FormsModule, Select, HelpTipComponent, BillingLinkDirective],
   templateUrl: './courses.component.html',
   styleUrl: './courses.component.scss',
 })
 export class CoursesComponent implements OnInit {
   private api = inject(CoursesApiService);
   private router = inject(Router);
+  private auth = inject(AuthService);
+
+  // ---- LF22: workspace storage against the plan (all courses that are not deleted) ----
+  private readonly storage = computed(() => this.auth.workspace()?.usage?.storage ?? null);
+  readonly storageUsed = computed(() => fmtStorage(this.storage()?.usedBytes));
+  readonly storageMax = computed(() => (this.storage()?.maxBytes ? fmtStorage(this.storage()!.maxBytes) : null));
+  readonly storagePct = computed(() => storagePercent(this.storage()));
+  readonly storageLevel = computed(() => storageLevel(this.storagePct()));
+  readonly billingUrl = computed(() => this.auth.workspace()?.billingUrl ?? null);
+  readonly isAdmin = this.auth.isAdminRole;
+  readonly storageHelp = "Storage is shared by all courses in your workspace, including drafts and archived ones. Deleted courses stop counting. Each course's size is in the Storage column.";
 
   private readonly all = signal<CourseListItem[]>([]);
   readonly loading = signal(true);
@@ -106,6 +121,7 @@ export class CoursesComponent implements OnInit {
   );
 
   async ngOnInit(): Promise<void> {
+    void this.auth.loadWorkspaceStatus(); // LF22: fresh storage numbers for the meter
     await this.reload();
     try {
       const cats = await this.api.listCategories();
@@ -261,11 +277,9 @@ export class CoursesComponent implements OnInit {
     if (!name) return '–';
     return name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase();
   }
+  /** LF22: same format as the storage meter and the builder ("1 KB", "5 MB", "2.1 GB"). */
   formatStorage(bytes: number): string {
-    if (!bytes) return '0 MB';
-    const mb = bytes / (1024 * 1024);
-    if (mb < 1024) return `${mb.toFixed(mb < 10 ? 1 : 0)} MB`;
-    return `${(mb / 1024).toFixed(1)} GB`;
+    return fmtStorage(bytes);
   }
   relativeTime(iso: string): string {
     const sec = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);

@@ -29,9 +29,46 @@
             <span class="autosave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Saved</span>
           }
         </span>
-        <div class="storage-pill">
-          <span>{{ formatStorage(c.storage_bytes) }} used</span>
-          <div class="storage-bar"><div class="storage-bar__fill" [style.width.%]="storagePct(c.storage_bytes)"></div></div>
+        <!-- LF22: workspace storage against the plan (all courses), not a fixed 50 GB. -->
+        <div class="storage-wrap">
+          <button type="button" class="storage-pill" data-testid="storage-pill" [class]="'storage-pill storage-pill--' + storageLevelNow()"
+            [attr.aria-expanded]="storageOpen()" aria-haspopup="dialog" [attr.aria-label]="'Storage: this course uses ' + fmt(c.storage_bytes)"
+            (click)="toggleStorage($event)">
+            @if (storagePctNow() !== null) {
+              <svg class="storage-ring" viewBox="0 0 20 20" aria-hidden="true">
+                <circle class="storage-ring__track" cx="10" cy="10" r="8" />
+                <circle class="storage-ring__value" cx="10" cy="10" r="8" pathLength="100"
+                  [attr.stroke-dasharray]="ringDash()" transform="rotate(-90 10 10)" />
+              </svg>
+            }
+            <span class="storage-pill__size">{{ fmt(c.storage_bytes) }}</span>
+            <svg class="storage-pill__caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          @if (storageOpen()) {
+            <div class="storage-pop" data-testid="storage-pop" role="dialog" aria-label="Storage" (click)="$event.stopPropagation()">
+              <div class="storage-pop__title">Storage</div>
+              @if (storageSplitNow(); as sp) {
+                <div class="storage-pop__bar" aria-hidden="true">
+                  <span class="seg seg--course" [style.width.%]="sp.coursePct"></span>
+                  <span class="seg seg--other" [style.width.%]="sp.otherPct"></span>
+                </div>
+                <div class="storage-pop__row"><span class="dot dot--course"></span>This course<span class="num">{{ fmt(sp.courseBytes) }}</span></div>
+                <div class="storage-pop__row"><span class="dot dot--other"></span>Other courses<span class="num">{{ fmt(sp.otherBytes) }}</span></div>
+                <div class="storage-pop__row"><span class="dot dot--free"></span>Free<span class="num">{{ fmt(sp.freeBytes) }}</span></div>
+                <div class="storage-pop__total" [class]="'storage-pop__total storage-pop__total--' + storageLevelNow()">
+                  {{ fmt(storageUsageNow()!.usedBytes) }} of {{ fmt(storageUsageNow()!.maxBytes) }} used ({{ storagePctNow() }}%)
+                </div>
+              } @else {
+                <div class="storage-pop__row"><span class="dot dot--course"></span>This course<span class="num">{{ fmt(c.storage_bytes) }}</span></div>
+                <div class="storage-pop__row"><span class="dot dot--other"></span>All courses<span class="num">{{ fmt(storageUsageNow()?.usedBytes ?? c.storage_bytes) }}</span></div>
+                <div class="storage-pop__total">Your plan has no storage limit.</div>
+              }
+              <div class="storage-pop__note">All courses count, drafts and archived too. Deleted courses stop counting.</div>
+              @if (storageLevelNow() !== 'ok' && isAdmin && billingUrl(); as url) {
+                <a class="storage-pop__upgrade" [href]="url" appBillingLink>{{ storageLevelNow() === 'full' ? 'Almost full. Upgrade plan' : 'Upgrade plan' }}</a>
+              }
+            </div>
+          }
         </div>
         <button class="btn btn-secondary" type="button" disabled title="Learner preview ships with Module 8">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> Preview

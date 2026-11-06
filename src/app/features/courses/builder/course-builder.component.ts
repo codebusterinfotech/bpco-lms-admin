@@ -1,5 +1,5 @@
 // src/app/features/courses/builder/course-builder.component.ts
-import { Component, DestroyRef, HostListener, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, OnInit, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -28,6 +28,8 @@ import { CourseAnalyticsComponent } from '../analytics/course-analytics.componen
 import { UnlockFieldComponent, UnlockPatch } from '../unlock/unlock-field.component';
 import { QuillEditorComponent } from 'ngx-quill';
 import { HelpTipComponent } from '../../../shared/components/help-tip/help-tip.component';
+import { BillingLinkDirective } from '../../../shared/billing-link.directive';
+import { fmtStorage, storageLevel, storagePercent, storageSplit } from '../../../shared/storage/storage-usage';
 
 interface TreeLesson {
   id: string;
@@ -86,7 +88,7 @@ const TYPE_ICON_CLASS: Record<LessonContentType, string> = {
  */
 @Component({
   selector: 'app-course-builder',
-  imports: [SelectAutoFilterDirective, UnlockFieldComponent, QuillEditorComponent, HelpTipComponent, 
+  imports: [SelectAutoFilterDirective, UnlockFieldComponent, QuillEditorComponent, HelpTipComponent, BillingLinkDirective, 
     FormsModule,
     NgTemplateOutlet,
     Select,
@@ -879,16 +881,36 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   }
 
   // ---- display helpers ----
-  formatStorage(bytes: number | undefined): string {
-    if (!bytes) return '0 MB';
-    const mb = bytes / (1024 * 1024);
-    if (mb < 1024) return `${mb.toFixed(mb < 10 ? 1 : 0)} MB`;
-    return `${(mb / 1024).toFixed(1)} GB`;
+  // ---- LF22: storage pill (this course) with a ring and a pop-up (workspace against the plan) ----
+  readonly fmt = fmtStorage;
+  readonly storageUsageNow = computed(() => this.authSvc.workspace()?.usage?.storage ?? null);
+  readonly storagePctNow = computed(() => storagePercent(this.storageUsageNow()));
+  readonly storageLevelNow = computed(() => storageLevel(this.storagePctNow()));
+  readonly storageSplitNow = computed(() => storageSplit(this.course()?.storage_bytes ?? 0, this.storageUsageNow()));
+  /** Ring fill: the workspace's share of the plan (a sliver stays visible). */
+  readonly ringDash = computed(() => {
+    const p = this.storagePctNow() ?? 0;
+    const v = Math.min(100, Math.max(p > 0 ? 4 : 0, p));
+    return `${v} 100`;
+  });
+  readonly billingUrl = computed(() => this.authSvc.workspace()?.billingUrl ?? null);
+  readonly storageOpen = signal(false);
+  toggleStorage(ev: Event): void {
+    ev.stopPropagation();
+    this.storageOpen.update((o) => !o);
   }
-  storagePct(bytes: number | undefined): number {
-    const gb = (bytes ?? 0) / (1024 * 1024 * 1024);
-    return Math.max(2, Math.min(100, (gb / 50) * 100));
-  }
+  @HostListener('document:click')
+  closeStorageOnOutsideClick(): void { if (this.storageOpen()) this.storageOpen.set(false); }
+  @HostListener('document:keydown.escape')
+  closeStorageOnEscape(): void { if (this.storageOpen()) this.storageOpen.set(false); }
+  /** Refresh the workspace numbers when the builder opens and whenever this course's size changes (uploads, text). */
+  private lastStorageSeen: number | null = null;
+  private readonly storageRefresh = effect(() => {
+    const bytes = this.course()?.storage_bytes;
+    if (bytes === undefined || bytes === this.lastStorageSeen) return;
+    this.lastStorageSeen = bytes;
+    void untracked(() => this.authSvc.loadWorkspaceStatus());
+  });
   relativeTime(iso: string | undefined): string {
     if (!iso) return '';
     const sec = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);

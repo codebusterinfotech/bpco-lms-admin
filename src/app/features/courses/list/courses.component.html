@@ -12,6 +12,25 @@
     <div class="page-subtitle">{{ total() }} course{{ total() === 1 ? '' : 's' }} · {{ publishedCount() }} published</div>
   </div>
   <div class="header-actions">
+    <!-- LF22: workspace storage against the plan (all courses, drafts and archived too). -->
+    <div class="storage-meter" data-testid="storage-meter" [class]="'storage-meter storage-meter--' + storageLevel()">
+      <div class="storage-meter__top">
+        <span class="storage-meter__label">Storage</span>
+        <span class="storage-meter__value">
+          @if (storageMax(); as max) { {{ storageUsed() }} of {{ max }} } @else { {{ storageUsed() }} used }
+        </span>
+        <app-help-tip label="About storage" [text]="storageHelp" />
+      </div>
+      @if (storagePct() !== null) {
+        <div class="storage-meter__row">
+          <div class="storage-meter__bar"><div class="storage-meter__fill" [style.width.%]="storagePct()! > 100 ? 100 : (storagePct()! < 2 ? 2 : storagePct())"></div></div>
+          <span class="storage-meter__pct">{{ storagePct() }}%</span>
+        </div>
+        @if (storageLevel() !== 'ok' && isAdmin && billingUrl(); as url) {
+          <a class="storage-meter__upgrade" [href]="url" appBillingLink>{{ storageLevel() === 'full' ? 'Almost full. Upgrade plan' : 'Upgrade plan' }}</a>
+        }
+      }
+    </div>
     <button class="btn btn-primary" type="button" (click)="openCreate()"><span class="icon-plus"></span> New course</button>
   </div>
 </div>
