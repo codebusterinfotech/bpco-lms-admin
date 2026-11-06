@@ -2,7 +2,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Select } from 'primeng/select';
 import { MessageService } from 'primeng/api';
 import { SelectAutoFilterDirective } from '../../shared/select-auto-filter.directive';
@@ -36,6 +36,7 @@ export class CertificateIssuanceReportComponent implements OnInit {
 
   private toast = inject(MessageService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
 
   readonly loading = signal(true);
   readonly rows = signal<CertIssuanceRow[]>([]);
@@ -78,7 +79,19 @@ export class CertificateIssuanceReportComponent implements OnInit {
   readonly hasFilters = () => this.range() !== '30' || this.status() !== 'any' || this.search() !== '' || this.advancedCount() > 0;
 
   async ngOnInit(): Promise<void> {
+    // LF24: links can open this report pre-filtered. ?cert=<ID> finds that certificate and opens its
+    // preview; ?status= sets the status filter (the "Certificates expiring" alert). Both look at all
+    // time, because the date range is by issue date and a linked certificate may be older than 30 days.
+    const qp = this.route.snapshot.queryParamMap;
+    const cert = qp.get('cert');
+    const status = qp.get('status');
+    if (status && this.statusOptions.some((o) => o.value === status)) { this.status.set(status); this.range.set('all'); }
+    if (cert) { this.search.set(cert); this.range.set('all'); }
     await this.load();
+    if (cert) {
+      const hit = this.rows().find((r) => r.certificate_id_text === cert);
+      if (hit) this.openPreview(hit);
+    }
     try {
       const items = await reportCourses(this.auth, this.coursesApi, this.myTeamApi);
       this.courseOptions.set([{ label: 'All courses', value: 'all' }, ...items.map((x) => ({ label: x.title, value: x.id }))]);

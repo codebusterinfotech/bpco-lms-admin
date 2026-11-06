@@ -27,7 +27,7 @@
       } @else {
         <ul class="feed">
           @for (e of visible(); track e.id) {
-            <li class="feed-row" [class.linkable]="activityRoute(e)" [routerLink]="activityRoute(e)">
+            <li class="feed-row" [class.linkable]="activityLink(e)" [routerLink]="activityLink(e)?.route ?? null" [queryParams]="activityLink(e)?.query">
               <span class="feed-ico" [class]="'ico--' + e.type" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12" /></svg>
               </span>

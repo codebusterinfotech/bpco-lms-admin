@@ -131,7 +131,7 @@
         } @else {
           <ul class="feed">
             @for (e of s.activity_feed; track e.id) {
-              <li class="feed-row" [class.linkable]="activityRoute(e)" [routerLink]="activityRoute(e)">
+              <li class="feed-row" [class.linkable]="activityLink(e)" [routerLink]="activityLink(e)?.route ?? null" [queryParams]="activityLink(e)?.query">
                 <span class="feed-ico" [class]="'ico--' + e.type" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12" /></svg>
                 </span>
@@ -172,7 +172,12 @@
                   <div class="alert-body">
                     <span class="alert-title">{{ a.title }}</span>
                     <span class="alert-detail">{{ a.detail }}</span>
-                    <button type="button" class="alert-action" (click)="openAlert(a.action_route)">{{ a.action_label }} ›</button>
+                    @if (a.action_kind === 'billing') {
+                      <!-- LF24: billing is in the customer portal; the directive signs the owner in. -->
+                      @if (billingUrl(); as url) { <a class="alert-action" [href]="url" appBillingLink>{{ a.action_label }} ›</a> }
+                    } @else {
+                      <button type="button" class="alert-action" (click)="openAlert(a.action_route)">{{ a.action_label }} ›</button>
+                    }
                   </div>
                 </div>
               }

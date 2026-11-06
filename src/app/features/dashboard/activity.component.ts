@@ -5,6 +5,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DashboardApiService, type ActivityEvent, type ActivityType } from '../../core/api/dashboard.api.service';
+import { activityLink } from './activity-links';
 
 interface Chip {
   key: ActivityType | 'all';
@@ -75,9 +76,8 @@ export class ActivityComponent {
       default: return e.subject_title;
     }
   }
-  protected activityRoute(e: ActivityEvent): string | null {
-    return e.type === 'certificate_issued' && e.reference_id ? `/certificates/${e.reference_id}` : null;
-  }
+  /** LF24: same link as the dashboard feed (a certificate opens the report with its preview open). */
+  protected readonly activityLink = activityLink;
   protected relativeTime(iso: string): string {
     const secs = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
     if (secs < 45) return 'just now';

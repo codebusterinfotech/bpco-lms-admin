@@ -11,6 +11,9 @@ import {
   type KpiValue,
   type TrendPoint,
 } from '../../core/api/dashboard.api.service';
+import { activityLink } from './activity-links';
+import { BillingLinkDirective } from '../../shared/billing-link.directive';
+import { AuthService } from '../../core/auth/auth.service';
 
 interface KpiCard {
   key: string;
@@ -27,11 +30,12 @@ interface QuickAction {
 @Component({
   selector: 'app-dashboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, BillingLinkDirective],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
 export class DashboardComponent {
+  private readonly authSvcForBilling = inject(AuthService);
   private readonly api = inject(DashboardApiService);
   private readonly router = inject(Router);
 
@@ -172,18 +176,15 @@ export class DashboardComponent {
         return e.subject_title;
     }
   }
-  /** Deep-link route for an event, or null when the event is not linkable.
-   *  (No admin cert-preview route exists here yet, so cert events open the
-   *  certificate-issuance report filtered to the learner's cert.) */
-  protected activityRoute(e: ActivityEvent): string | null {
-    if (e.type === 'certificate_issued' && e.reference_id) return '/reports/certificate-issuance';
-    return null;
-  }
+  /** LF24: where an event links to (a certificate opens the report with its preview open). */
+  protected readonly activityLink = activityLink;
 
   /** Navigate an alert's action_route (handles query strings, unlike routerLink). */
-  protected openAlert(actionRoute: string): void {
-    void this.router.navigateByUrl(actionRoute.replace(/^\/admin/, ''));
+  protected openAlert(actionRoute: string | null): void {
+    if (actionRoute) void this.router.navigateByUrl(actionRoute.replace(/^\/admin/, ''));
   }
+  /** LF24: the customer portal address for alerts that open billing (BillingLinkDirective signs the owner in). */
+  protected readonly billingUrl = computed(() => this.authSvcForBilling.workspace()?.billingUrl ?? null);
 
   protected completionPct(rate: number | null): string {
     return rate == null ? 'No data' : `${Math.round(rate * 100)}%`;
