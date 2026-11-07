@@ -13,12 +13,15 @@ import {
 } from '../../core/api/dashboard.api.service';
 import { activityLink } from './activity-links';
 import { BillingLinkDirective } from '../../shared/billing-link.directive';
+import { HelpTipComponent } from '../../shared/components/help-tip/help-tip.component';
 import { AuthService } from '../../core/auth/auth.service';
 
 interface KpiCard {
   key: string;
   label: string;
   kpi: KpiValue;
+  /** Short help shown in a "?" tip beside the label (self-serve: say what the number counts). */
+  help?: string;
 }
 interface QuickAction {
   icon: string;
@@ -30,7 +33,7 @@ interface QuickAction {
 @Component({
   selector: 'app-dashboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, BillingLinkDirective],
+  imports: [RouterLink, BillingLinkDirective, HelpTipComponent],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
@@ -57,7 +60,12 @@ export class DashboardComponent {
     if (!k) return [];
     return [
       { key: 'learners', label: 'Learners active this month', kpi: k.learners_active_this_month },
-      { key: 'courses', label: 'Active courses', kpi: k.active_courses },
+      {
+        key: 'courses',
+        label: 'Active courses',
+        kpi: k.active_courses,
+        help: 'Published courses that are not archived or deleted.',
+      },
       { key: 'completions', label: 'Course completions this month', kpi: k.course_completions_this_month },
       { key: 'certs', label: 'Certificates issued this month', kpi: k.certificates_issued_this_month },
     ];

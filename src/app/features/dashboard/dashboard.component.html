@@ -43,7 +43,7 @@
       @if (s.kpis) {
         @for (c of kpiCards(); track c.key) {
           <div class="col-3 kpi">
-            <span class="kpi-label">{{ c.label }}</span>
+            <span class="kpi-label">{{ c.label }}@if (c.help) { <app-help-tip [label]="c.label" [text]="c.help" /> }</span>
             <div class="kpi-value-row">
               <span class="kpi-value">{{ c.kpi.value }}</span>
               <span class="kpi-delta" [class]="deltaClass(c.kpi)">

@@ -41,3 +41,20 @@ for (const width of [1280, 1366, 1440]) {
     expect(await table.locator('td.num.strong').first().evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
   });
 }
+
+// LF42 (user 2026-11-08): the "Active courses" card says what it counts, since deleted and
+// archived courses are left out of it.
+test('LF42 Active courses card explains what it counts', async ({ page }) => {
+  const A = fx.users.admin;
+  await page.goto(adminUrl('/login'));
+  await page.getByLabel('Email address').fill(A.email);
+  await page.locator('#password').fill(A.password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(adminUrl('/'));
+
+  const card = page.locator('.kpi', { hasText: 'Active courses' });
+  const tip = card.getByRole('button', { name: 'Help: Active courses' });
+  await expect(tip).toBeVisible();
+  await tip.hover();
+  await expect(card.getByRole('tooltip')).toHaveText('Published courses that are not archived or deleted.');
+});
