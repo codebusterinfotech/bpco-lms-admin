@@ -50,9 +50,8 @@
         </div>
       </div>
       <div class="field">
-        <label class="field__label">Slug</label>
+        <label class="field__label">Slug <app-help-tip label="Slug" [text]="slugHelp" /></label>
         <div class="slug-display">
-          <span class="slug-display__prefix">/c/</span>
           <input class="slug-display__input" [ngModel]="slug()" (ngModelChange)="slug.set($event)" (blur)="onSlug()" [disabled]="!isDraft()" />
         </div>
         @if (!isDraft()) {

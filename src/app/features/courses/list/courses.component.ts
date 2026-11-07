@@ -87,6 +87,10 @@ export class CoursesComponent implements OnInit {
   readonly fTitle = signal('');
   readonly fShortDesc = signal('');
   readonly fCategoryId = signal<string | null>(null);
+  // LF43: editable slug. Follows the title until the admin types in the box.
+  readonly fSlug = signal('');
+  readonly slugEdited = signal(false);
+  readonly slugError = signal<string | null>(null);
   readonly saving = signal(false);
   readonly modalError = signal<string | null>(null);
   readonly canSave = computed(
@@ -97,10 +101,22 @@ export class CoursesComponent implements OnInit {
       !this.saving(),
   );
 
-  // Live slug preview for the create modal (matches backend slugify).
-  readonly titleSlug = computed(() => this.slugify(this.fTitle()));
-  readonly tenantSubdomain =
-    (typeof location !== 'undefined' ? location.hostname.split('.')[0] : '') || 'your-tenant';
+  // Slug made from the title (matches backend slugify); what the box shows until the admin edits it.
+  readonly titleSlug = computed(() => (this.fTitle().trim() ? this.slugify(this.fTitle()) : ''));
+  readonly slugValue = computed(() => (this.slugEdited() ? this.fSlug() : this.titleSlug()));
+
+  onSlugInput(v: string): void {
+    this.fSlug.set(v);
+    this.slugEdited.set(true);
+    this.slugError.set(null);
+  }
+  /** On leaving the box: clean it like the API does; an emptied box follows the title again. */
+  cleanSlug(): void {
+    if (!this.slugEdited()) return;
+    const s = this.fSlug().trim();
+    if (!s) this.slugEdited.set(false);
+    else this.fSlug.set(this.slugify(s));
+  }
 
   private slugify(input: string): string {
     return (
@@ -222,6 +238,9 @@ export class CoursesComponent implements OnInit {
     this.fTitle.set('');
     this.fShortDesc.set('');
     this.fCategoryId.set(null);
+    this.fSlug.set('');
+    this.slugEdited.set(false);
+    this.slugError.set(null);
     this.modalError.set(null);
     this.modalOpen.set(true);
   }
@@ -230,18 +249,24 @@ export class CoursesComponent implements OnInit {
   }
   async save(): Promise<void> {
     if (!this.canSave()) return;
+    this.cleanSlug();
     this.saving.set(true);
     this.modalError.set(null);
+    this.slugError.set(null);
     try {
+      // Always send the slug shown, so a taken one is reported instead of saved as "-2".
       const created = await this.api.create({
         title: this.fTitle().trim(),
         short_description: this.fShortDesc().trim(),
         category_id: this.fCategoryId() ?? undefined,
+        slug: this.slugValue() || undefined,
       });
       this.modalOpen.set(false);
       this.router.navigate(['/courses', created.id]);
     } catch (err) {
-      this.modalError.set(apiError(err).message ?? 'Could not create the course.');
+      const e = apiError(err);
+      if (e.code === 'slug_taken') this.slugError.set('That slug is already in use. Try another.');
+      else this.modalError.set(e.message ?? 'Could not create the course.');
     } finally {
       this.saving.set(false);
     }

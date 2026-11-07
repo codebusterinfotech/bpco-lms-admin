@@ -78,6 +78,8 @@ export interface CreateCoursePayload {
   title: string;
   short_description: string;
   category_id?: string;
+  /** LF43: optional; the API makes it from the title when left out. */
+  slug?: string;
 }
 
 export interface CourseListQuery {

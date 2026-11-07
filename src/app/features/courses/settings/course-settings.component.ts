@@ -100,6 +100,8 @@ export class CourseSettingsComponent implements OnInit {
 
   /** "How drip modes work" help pop-up (LF4). */
   readonly dripHelpOpen = signal(false);
+  // LF43: the slug is a short name only; no page or link uses it yet, so no "/c/" address is shown.
+  readonly slugHelp = 'A short name for this course, made from the title. You can change it until you publish.';
   readonly granularityHelp = 'Per module: set one unlock day on each module, and all its lessons open together. Per lesson: set it on each lesson.';
   /** LF5 (DEC-106): validity counts from completion. */
   readonly validityHelp = 'How long a completion counts. When it runs out, the course shows as Expired for the learner and must be done again; their progress is kept and they can still review it. Empty means a completion never expires.';

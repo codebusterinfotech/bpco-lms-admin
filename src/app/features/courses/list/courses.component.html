@@ -185,15 +185,19 @@
           <input type="text" class="form-input" maxlength="120" placeholder="e.g. Workplace Safety Fundamentals"
             [ngModel]="fTitle()" (ngModelChange)="fTitle.set($event)" name="title" />
           <div class="char-count">{{ fTitle().length }} / 120</div>
-          @if (fTitle().trim()) {
-            <div class="slug-preview">
-              <span class="slug-preview__icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-              </span>
-              <span class="slug-preview__text">URL: {{ tenantSubdomain }}.elevityhub.com/c/<strong>{{ titleSlug() }}</strong></span>
-              <span class="slug-preview__note">editable until publish</span>
-            </div>
+        </div>
+
+        <!-- LF43: the slug as a plain, editable short name (no web address: no page uses it yet). -->
+        <div class="field">
+          <label class="field__label" for="new-course-slug">Slug</label>
+          <input id="new-course-slug" type="text" class="form-input" maxlength="150" placeholder="Made from the title"
+            [class.form-input--error]="slugError()" [attr.aria-invalid]="slugError() ? true : null"
+            aria-describedby="new-course-slug-help"
+            [ngModel]="slugValue()" (ngModelChange)="onSlugInput($event)" (blur)="cleanSlug()" name="slug" />
+          @if (slugError()) {
+            <div class="field-error" role="alert">{{ slugError() }}</div>
           }
+          <div class="field__help" id="new-course-slug-help">A short name for this course, made from the title. You can change it until you publish.</div>
         </div>
 
         <div class="field">
