@@ -31,6 +31,8 @@ import { HelpTipComponent } from '../../../shared/components/help-tip/help-tip.c
 import { BillingLinkDirective } from '../../../shared/billing-link.directive';
 import { fmtStorage, storageLevel, storagePercent, storageSplit } from '../../../shared/storage/storage-usage';
 import { formatClipLength } from '../../../shared/format/clip-length';
+import { installLinkBox } from '../../../shared/editor/quill-link';
+import type Quill from 'quill';
 
 interface TreeLesson {
   id: string;
@@ -179,6 +181,10 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   readonly bFullDesc = signal('');
   /** LF19: the Full description editor keeps to bold, italic, underline and link. */
   readonly descQuillModules = { toolbar: [['bold', 'italic', 'underline', 'link']] };
+  /** LF46: the shared Link box (opens empty, checks the address). */
+  onDescEditorCreated(q: Quill): void {
+    installLinkBox(q);
+  }
   readonly fullDescHelp = 'Shown on the course page learners see. Select text to make it bold, italic or underlined, or to add a link.';
   /** LF19: also save shortly after each change, because the link box takes focus out of the editor before the link is added. */
   private descTimer: ReturnType<typeof setTimeout> | null = null;

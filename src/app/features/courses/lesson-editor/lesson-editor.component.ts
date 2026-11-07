@@ -32,6 +32,7 @@ import {
 import { QuizEditorComponent } from '../quiz-editor/quiz-editor.component';
 import { PdfPreviewComponent } from './pdf-preview.component';
 import Quill from 'quill';
+import { installLinkBox } from '../../../shared/editor/quill-link';
 
 // Quill defaults size/align to CSS classes (ql-size-*, ql-align-*), but the
 // server sanitizer strips class="", so those get lost on save. Switch them to
@@ -209,6 +210,7 @@ export class LessonEditorComponent implements OnChanges {
   /** LF40: keep the text editor and put the help text on its image button. */
   onTextEditorCreated(q: Quill): void {
     this.textQuill = q;
+    installLinkBox(q); // LF46
     const btn = (q.getModule('toolbar') as { container: HTMLElement }).container.querySelector('button.ql-image');
     if (btn) {
       btn.setAttribute('title', this.textImageHelp);

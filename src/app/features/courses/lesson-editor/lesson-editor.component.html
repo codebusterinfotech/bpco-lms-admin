@@ -15,7 +15,7 @@
           </div>
           <quill-editor class="rte-quill" theme="snow" format="html"
             placeholder="Write the lesson content…"
-            [modules]="quillModules"
+            [modules]="quillModules" bounds="self"
             [ngModel]="html()" (ngModelChange)="html.set($event ?? '')"
             (onBlur)="save()" (onEditorCreated)="onTextEditorCreated($event)"></quill-editor>
           <div class="rte-footer">

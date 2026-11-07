@@ -231,7 +231,7 @@
                     placeholder="Describe what learners will gain, prerequisites, and who this course is for…"
                     [modules]="descQuillModules" bounds="self"
                     [ngModel]="bFullDesc()" (ngModelChange)="onFullDescChange($event)"
-                    (onBlur)="flushFullDesc()"></quill-editor>
+                    (onBlur)="flushFullDesc()" (onEditorCreated)="onDescEditorCreated($event)"></quill-editor>
                 </div>
               </div>
               @if (modules().length === 0) {
