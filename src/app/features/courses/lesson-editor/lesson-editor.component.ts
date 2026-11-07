@@ -42,6 +42,10 @@ SizeStyle.whitelist = null; // accept any font-size, including values pasted fro
 Quill.register(SizeStyle as never, true);
 Quill.register(Quill.import('attributors/style/align') as never, true);
 
+/** LF40: picture types a text lesson accepts (same as a gallery; no SVG, which can carry script). */
+const TEXT_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+const Delta = Quill.import('delta') as unknown as new () => unknown;
+
 /**
  * Per-type lesson content editor (Module 3, mockups 06-13).
  * text / youtube / external_link are fully wired; video/pdf/audio/gallery
@@ -172,18 +176,99 @@ export class LessonEditorComponent implements OnChanges {
   readonly IMAGE_MAX_BYTES = UPLOAD_LIMITS.galleryImage;
   readonly THUMB_MAX_BYTES = UPLOAD_LIMITS.lessonThumbnail;
   readonly quillModules = {
-    toolbar: [
-      [{ header: [1, 2, 3, 4, 5, 6, false] }],
-      [{ size: ['0.75em', false, '1.5em', '2.5em'] }],
-      ['bold', 'italic', 'underline'],
-      [{ color: [] }, { background: [] }],
-      [{ list: 'ordered' }, { list: 'bullet' }],
-      [{ align: [] }],
-      ['blockquote', 'code-block'],
-      ['link', 'image'],
-      ['clean'],
-    ],
+    toolbar: {
+      container: [
+        [{ header: [1, 2, 3, 4, 5, 6, false] }],
+        [{ size: ['0.75em', false, '1.5em', '2.5em'] }],
+        ['bold', 'italic', 'underline'],
+        [{ color: [] }, { background: [] }],
+        [{ list: 'ordered' }, { list: 'bullet' }],
+        [{ align: [] }],
+        ['blockquote', 'code-block'],
+        ['link', 'image'],
+        ['clean'],
+      ],
+      // LF40: the image button uploads the picture (it used to put it into the text as data:, lost on save).
+      handlers: { image: () => this.pickTextImage() },
+    },
+    // LF40: dropped or pasted picture files are uploaded the same way.
+    uploader: {
+      mimetypes: TEXT_IMAGE_TYPES,
+      handler: (range: { index: number }, files: File[]) => void this.uploadTextImages(files, range?.index),
+    },
+    // LF40: a pasted picture inside copied HTML (data: address) is uploaded too, never silently dropped.
+    clipboard: {
+      matchers: [['IMG', (node: HTMLImageElement, delta: unknown) => this.onPastedImage(node, delta)]],
+    },
   };
+  /** LF40: help text on the image button. */
+  readonly textImageHelp = `Insert an image (JPG, PNG, WebP or GIF, up to ${formatBytes(UPLOAD_LIMITS.galleryImage)})`;
+  private textQuill: Quill | null = null;
+  readonly textImageUploading = signal(false);
+
+  /** LF40: keep the text editor and put the help text on its image button. */
+  onTextEditorCreated(q: Quill): void {
+    this.textQuill = q;
+    const btn = (q.getModule('toolbar') as { container: HTMLElement }).container.querySelector('button.ql-image');
+    if (btn) {
+      btn.setAttribute('title', this.textImageHelp);
+      btn.setAttribute('aria-label', this.textImageHelp);
+    }
+  }
+
+  private pickTextImage(): void {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = TEXT_IMAGE_TYPES.join(',');
+    input.onchange = () => {
+      if (input.files?.length) void this.uploadTextImages([...input.files]);
+    };
+    input.click();
+  }
+
+  /** Upload each picture and place it at the cursor (or `at`), then save. */
+  async uploadTextImages(files: File[], at?: number): Promise<void> {
+    const q = this.textQuill;
+    if (!q || !files.length) return;
+    for (const f of files) {
+      if (!TEXT_IMAGE_TYPES.includes(f.type)) {
+        this.error.set(`"${f.name}" is not a JPG, PNG, WebP or GIF image.`);
+        continue;
+      }
+      if (!withinLimit(f, UPLOAD_LIMITS.galleryImage)) {
+        this.error.set(tooLargeMessage(f, UPLOAD_LIMITS.galleryImage, 'This image'));
+        continue;
+      }
+      this.textImageUploading.set(true);
+      this.busyChange.emit(true);
+      try {
+        const { url } = await this.contentApi.uploadTextImage(this.lessonId, f);
+        const index = at ?? q.getSelection(true)?.index ?? q.getLength();
+        q.insertEmbed(index, 'image', url, 'user');
+        q.setSelection(index + 1, 0, 'silent');
+        at = index + 1;
+        this.error.set(null);
+      } catch (err) {
+        this.error.set(apiError(err).message ?? 'Could not upload the image. Please try again.');
+      } finally {
+        this.textImageUploading.set(false);
+        this.busyChange.emit(false);
+      }
+    }
+    setTimeout(() => void this.save()); // after Quill has updated the bound HTML
+  }
+
+  /** A pasted <img>: keep our own links; upload a data: picture; drop anything else. */
+  private onPastedImage(node: HTMLImageElement, delta: unknown): unknown {
+    const src = node.getAttribute('src') ?? '';
+    if (src.startsWith('data:image/')) {
+      void fetch(src)
+        .then((r) => r.blob())
+        .then((b) => this.uploadTextImages([new File([b], 'pasted-image', { type: b.type })]));
+      return new Delta();
+    }
+    return delta;
+  }
   readonly textBytes = computed(() => new TextEncoder().encode(this.html()).length);
   /** Label for the editor footer's "/ 5 MB" ceiling — bound, never hardcoded. */
   readonly textMaxLabel = formatBytes(this.TEXT_MAX_BYTES);
@@ -1015,7 +1100,7 @@ export class LessonEditorComponent implements OnChanges {
     if (this.contentType === 'text' && this.textBytes() > this.TEXT_MAX_BYTES) {
       this.error.set(
         `Content is ${this.textSizeLabel()} — over the ${this.textMaxLabel} limit. ` +
-          `Remove large content or pasted images (use the Image button with a URL instead), then save.`,
+          `Shorten the text, then save. (Images added with the image button do not count here.)`,
       );
       return;
     }

@@ -151,6 +151,10 @@ export class LessonContentApiService {
   getPdf(lessonId: string): Promise<PdfContent | null> {
     return firstValueFrom(this.http.get<PdfContent | null>(`${this.base}/${lessonId}/pdf`));
   }
+  /** LF40: upload one image to place inside a text lesson; returns a link the editor can show. */
+  uploadTextImage(lessonId: string, file: File): Promise<{ url: string }> {
+    return this.postFile<{ url: string }>(`${this.base}/${lessonId}/text/images`, [file], 'file');
+  }
   uploadPdf(lessonId: string, file: File, onProgress?: (pct: number) => void): Promise<PdfContent> {
     return this.postFile<PdfContent>(`${this.base}/${lessonId}/pdf`, [file], 'file', onProgress);
   }

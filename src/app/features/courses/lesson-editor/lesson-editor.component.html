@@ -17,11 +17,11 @@
             placeholder="Write the lesson content…"
             [modules]="quillModules"
             [ngModel]="html()" (ngModelChange)="html.set($event ?? '')"
-            (onBlur)="save()"></quill-editor>
+            (onBlur)="save()" (onEditorCreated)="onTextEditorCreated($event)"></quill-editor>
           <div class="rte-footer">
             <span class="rte-footer__text">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-              Saves when you click outside the editor
+              {{ textImageUploading() ? 'Uploading image…' : 'Saves when you click outside the editor' }}
             </span>
             <span class="rte-footer__size" [class.rte-footer__size--over]="textBytes() > TEXT_MAX_BYTES">
               File Size : <strong>{{ textSizeLabel() }}</strong> / {{ textMaxLabel }}
