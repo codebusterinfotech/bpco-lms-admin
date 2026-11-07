@@ -4,7 +4,7 @@
     <div>
       <nav class="page-crumb"><a (click)="back()">Reports Hub</a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg><span class="page-crumb__current">Department Summary</span></nav>
       <div class="page-title">Department Summary</div>
-      <div class="page-sub">Aggregate metrics per department. Available to tenant admin only.</div>
+      <div class="page-sub">Aggregate metrics per department. Available to workspace admins only.</div>
     </div>
     <div class="page-head__actions">
       <button class="btn btn-secondary" (click)="load()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg> Refresh</button>
@@ -15,7 +15,7 @@
 
 <div class="b-body">
   @if (forbidden()) {
-    <div class="forbidden-note">Department Summary is available to tenant admins only.</div>
+    <div class="forbidden-note">Department Summary is available to workspace admins only.</div>
   } @else {
     <div class="filter-bar">
       <p-select styleClass="eh-select" [options]="courseOptions()" [ngModel]="course()" (onChange)="setCourse($event.value)" optionLabel="label" optionValue="value" [filter]="courseOptions().length > 5" appendTo="body" />

@@ -1,6 +1,6 @@
 <!-- Assign-learners wizard (mockups 02a–02d). -->
 <div class="backdrop" (click)="requestClose()">
-  <div class="modal" (click)="$event.stopPropagation()">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Assign learners" (click)="$event.stopPropagation()">
 
     <!-- Header + stepper -->
     <div class="modal__head">
@@ -202,7 +202,7 @@
 
         <div class="preflight">
           <div class="preflight__head">
-            <span class="preflight__title">Preflight check</span>
+            <span class="preflight__title">Before you assign</span>
             @if (dryRunning()) { <span class="preflight__meta">Recomputing…</span> }
           </div>
           <div class="preflight__grid">
@@ -218,7 +218,6 @@
           }
         </div>
 
-        <div class="idem-key">Idempotency key: <code>{{ idempotencyKey }}</code></div>
       }
 
       <!-- ===== STEP 4: result ===== -->

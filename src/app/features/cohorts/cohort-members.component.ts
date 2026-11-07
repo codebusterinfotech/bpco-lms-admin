@@ -24,7 +24,7 @@ interface PickDept {
 }
 
 const ROLE_LABEL: Record<string, string> = {
-  tenant_admin: 'Tenant Admin',
+  tenant_admin: 'Workspace Admin',
   instructor: 'Instructor',
   learner: 'Learner',
 };

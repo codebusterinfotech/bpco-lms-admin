@@ -1,6 +1,6 @@
-<!-- M6 mockup 01 — Tenant Settings → Certificates. -->
+<!-- M6 mockup 01 — Workspace settings → Certificates. -->
 <div class="page-head">
-  <nav class="crumbs"><span>Tenant Settings</span><span class="sep">/</span><span class="current">Certificates</span></nav>
+  <nav class="crumbs"><span>Workspace settings</span><span class="sep">/</span><span class="current">Certificates</span></nav>
   <h1>Certificates</h1>
   <p>Configure how certificates look, who signs them, and which courses issue them. Template changes apply to new certificates and regenerate cached ones on next download.</p>
 </div>
@@ -43,7 +43,7 @@
     <div class="card">
       <div class="card-body">
         <h2>Template</h2>
-        <div class="card-sub">Every certificate this tenant issues uses this template. Courses can override the title, subtitle, and signatory.</div>
+        <div class="card-sub">Every certificate this workspace issues uses this template. Courses can override the title, subtitle, and signatory.</div>
 
         <div class="field">
           <div class="label-row"><label>Certificate title</label><span class="counter">{{ title.length }} / 120</span></div>
@@ -72,10 +72,10 @@
             @else { <div class="helper">Used for the border, title, and dividers.</div> }
           </div>
           <div class="field">
-            <label>Tenant logo</label>
+            <label>Workspace logo</label>
             <div class="logo-preview">
               <div class="logo-mini">
-                @if (template()?.logo_url; as u) { <img [src]="u" alt="Tenant logo" /> } @else { A }
+                @if (template()?.logo_url; as u) { <img [src]="u" alt="Workspace logo" /> } @else { A }
               </div>
               <div class="logo-meta"><div class="name">{{ template()?.logo_url ? 'Custom logo' : 'No logo set' }}</div><div class="size">Set in Settings → Branding · rendered top-left on the certificate</div></div>
             </div>

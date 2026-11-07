@@ -618,7 +618,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
       try {
         const dataUrl = reader.result as string;
         this.course.set(await this.autosave(() => this.api.update(this.courseId(), { cover_image_url: dataUrl })));
-        this.coverInfo.set('Cover saved. (Stored inline for now; the media pipeline will move it to CDN storage.)');
+        this.coverInfo.set('Cover saved.');
         void this.refreshReadiness();
       } catch (err) {
         this.coverInfo.set(apiError(err).message ?? 'Could not save the cover image.');
@@ -648,7 +648,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
       try {
         const dataUrl = reader.result as string;
         this.course.set(await this.autosave(() => this.api.update(this.courseId(), { thumbnail_url: dataUrl })));
-        this.thumbInfo.set('Thumbnail saved. (Stored inline for now; the media pipeline will move it to CDN storage.)');
+        this.thumbInfo.set('Thumbnail saved.');
       } catch (err) {
         this.thumbInfo.set(apiError(err).message ?? 'Could not save the thumbnail.');
       }

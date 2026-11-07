@@ -125,7 +125,7 @@ export class SettingsComponent implements OnInit {
       this.toast.add({
         severity: 'success',
         summary: 'Retention updated',
-        detail: `Videos of deleted lessons are now removed from Bunny after ${days} day${days === 1 ? '' : 's'}.`,
+        detail: `Videos of deleted lessons are now removed after ${days} day${days === 1 ? '' : 's'}.`,
         life: 4000,
       });
     } catch (err) {

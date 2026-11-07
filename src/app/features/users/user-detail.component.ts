@@ -11,7 +11,7 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { ConfirmDialog } from 'primeng/confirmdialog';
 import { passwordOk } from './user-invite.component';
 
-const ROLE_LABEL: Record<AssignableRole, string> = { tenant_admin: 'Tenant Admin', manager: 'Manager', instructor: 'Instructor', learner: 'Learner' };
+const ROLE_LABEL: Record<AssignableRole, string> = { tenant_admin: 'Workspace Admin', manager: 'Manager', instructor: 'Instructor', learner: 'Learner' };
 
 /** User detail page: header + M5 §3 tabs (enrolments / quiz history / activity, via UserTabsComponent). Mockups 04–06 + off-scope 404 (mockup 17). */
 @Component({

@@ -193,7 +193,7 @@ export class CourseSettingsComponent implements OnInit {
     return d ? `${d.full_name}, ${d.designation}` : 'No default signatory set';
   }
   hasDefaultSignatory(): boolean { return !!this.certTemplate()?.default_signatory; }
-  signatoryFormOptions(): Opt[] { return [{ label: 'Use tenant default', value: '' }, ...this.sigOptions()]; }
+  signatoryFormOptions(): Opt[] { return [{ label: 'Use workspace default', value: '' }, ...this.sigOptions()]; }
 
   setDrip(value: string): void {
     this.dripMode.set(value);

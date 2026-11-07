@@ -77,7 +77,7 @@
             {{ savingOwner() ? 'Saving…' : 'Reassign' }}
           </button>
         </div>
-        <div class="field__hint">Only Tenant Admins can reassign ownership.</div>
+        <div class="field__hint">Only Workspace Admins can reassign ownership.</div>
         }
       </div>
     </section>
@@ -159,7 +159,7 @@
         <div>
           <span class="section-icon-dot icon-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg></span>
           <span class="section-title">Certificate</span>
-          <div class="section-sub">Choose whether learners get a certificate on completion. You can also override the tenant defaults for this course.</div>
+          <div class="section-sub">Choose whether learners get a certificate on completion. You can also override the workspace defaults for this course.</div>
         </div>
       </div>
 
@@ -179,17 +179,17 @@
 
         @if (advancedOpen()) {
           <div class="advanced-panel">
-            <div class="panel-intro">Fields left blank use the tenant default set in <strong>Tenant Settings → Certificates</strong>. Filling any field overrides only that field for this course.</div>
+            <div class="panel-intro">Fields left blank use the workspace default set in <strong>Workspace settings → Certificates</strong>. Filling any field overrides only that field for this course.</div>
 
             <div class="field">
               <label class="field__label">Override certificate title <span class="field__opt">Optional</span></label>
-              <input class="input" [ngModel]="ovrTitle()" (ngModelChange)="ovrTitle.set($event)" (blur)="onOvrTitle()" placeholder="Use tenant default" maxlength="120" />
+              <input class="input" [ngModel]="ovrTitle()" (ngModelChange)="ovrTitle.set($event)" (blur)="onOvrTitle()" placeholder="Use workspace default" maxlength="120" />
               <div class="fallback-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Currently: <span class="value">{{ defaultTitle() }}</span></div>
             </div>
 
             <div class="field">
               <label class="field__label">Override subtitle <span class="field__opt">Optional</span></label>
-              <input class="input" [ngModel]="ovrSubtitle()" (ngModelChange)="ovrSubtitle.set($event)" (blur)="onOvrSubtitle()" placeholder="Use tenant default" maxlength="200" />
+              <input class="input" [ngModel]="ovrSubtitle()" (ngModelChange)="ovrSubtitle.set($event)" (blur)="onOvrSubtitle()" placeholder="Use workspace default" maxlength="200" />
               <div class="fallback-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Currently: <span class="value">{{ defaultSubtitle() }}</span></div>
             </div>
 
@@ -199,7 +199,7 @@
                 (onChange)="onOvrSignatory($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
               <div class="fallback-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Currently: <span class="value">{{ defaultSignatoryLabel() }}</span></div>
               @if (!hasDefaultSignatory()) {
-                <div class="field-warn">Configure a tenant default signatory before this course can issue certificates.</div>
+                <div class="field-warn">Set a workspace default signatory before this course can issue certificates.</div>
               }
             </div>
           </div>

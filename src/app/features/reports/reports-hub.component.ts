@@ -31,7 +31,7 @@ export class ReportsHubComponent implements OnInit {
     { type: 'department-summary', title: 'Department Summary', desc: 'Aggregate metrics per department: total learners, completion %, overdue %, avg completion time.', icon: 'dp', count: null, countLabel: 'departments' },
     { type: 'overdue-at-risk', title: 'Overdue and At-Risk', desc: 'Enrolments past due, due within 7 days, or at risk of missing the deadline. Sorted by urgency.', icon: 'oa', count: null, countLabel: 'flagged' },
     { type: 'quiz-performance', title: 'Quiz Performance', desc: 'Best score per learner-quiz or all attempts. Toggle aggregate vs per-attempt on the report page.', icon: 'qp', count: null, countLabel: 'attempts' },
-    { type: 'certificate-issuance', title: 'Certificate Issuance', desc: 'Every certificate issued by your tenant, with status, expiry, and re-issue history.', icon: 'ci', count: null, countLabel: 'certificates' },
+    { type: 'certificate-issuance', title: 'Certificate Issuance', desc: 'Every certificate issued by your workspace, with status, expiry, and re-issue history.', icon: 'ci', count: null, countLabel: 'certificates' },
   ]);
 
   async ngOnInit(): Promise<void> {

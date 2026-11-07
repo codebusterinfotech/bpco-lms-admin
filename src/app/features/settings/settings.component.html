@@ -1,7 +1,7 @@
 <div class="page-head">
-  <nav class="crumbs"><span>Tenant Settings</span><span class="sep">/</span><span class="current">General</span></nav>
+  <nav class="crumbs"><span>Workspace settings</span><span class="sep">/</span><span class="current">General</span></nav>
   <h1>Settings</h1>
-  <p>Master switches for this workspace. Branding and tenant configuration will appear here as they become available.</p>
+  <p>Settings for this workspace.</p>
 </div>
 
 @if (loading()) {
@@ -16,7 +16,7 @@
 
       <div class="setting-row setting-row--static">
         <div class="setting-text">
-          <div class="setting-title">Tenant logo</div>
+          <div class="setting-title">Workspace logo</div>
           <div class="setting-desc">
             PNG or SVG, up to {{ logoMaxLabel }}. Rendered top-left on certificates — already-issued
             certificates keep their look until re-issued.
@@ -41,7 +41,7 @@
               <span class="logo-spin" aria-hidden="true"></span> Uploading…
             </span>
           } @else if (logoSrc(); as src) {
-            <img [src]="src" alt="Tenant logo" />
+            <img [src]="src" alt="Workspace logo" />
           } @else {
             <span>No logo set</span>
           }
@@ -102,11 +102,11 @@
 
       <div class="setting-row">
         <div class="setting-text">
-          <div class="setting-title">Bunny video delete after (days)</div>
+          <div class="setting-title">Keep deleted videos for (days)</div>
           <div class="setting-desc">
-            A deleted lesson keeps its video in Bunny for this long, so the deletion can be undone.
+            A deleted lesson keeps its video for this long, so the deletion can be undone.
             Restore the lesson within the window and the video is kept. Once the window passes the
-            video is <strong>permanently deleted from Bunny</strong> and the lesson can no longer be
+            video is <strong>permanently deleted</strong> and the lesson can no longer be
             restored. Between 1 and 3650 days.
           </div>
           @if (retentionError()) {
@@ -122,7 +122,7 @@
           [value]="settings()!.bunny_video_delete_after_days"
           [disabled]="saving()"
           (change)="saveRetentionDays($event)"
-          aria-label="Bunny video delete after, in days"
+          aria-label="Keep deleted videos for, in days"
         />
       </div>
     </div>

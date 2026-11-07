@@ -42,8 +42,6 @@ SizeStyle.whitelist = null; // accept any font-size, including values pasted fro
 Quill.register(SizeStyle as never, true);
 Quill.register(Quill.import('attributors/style/align') as never, true);
 
-const UPLOAD_TYPES: LessonContentType[] = [];
-
 /**
  * Per-type lesson content editor (Module 3, mockups 06-13).
  * text / youtube / external_link are fully wired; video/pdf/audio/gallery
@@ -364,11 +362,7 @@ export class LessonEditorComponent implements OnChanges {
     return this.contentType === 'quiz' ? 'Quiz builder' : 'Media upload';
   }
   stubText(): string {
-    if (this.contentType === 'quiz')
-      return 'Question and answer authoring arrives with the quiz module.';
-    if (UPLOAD_TYPES.includes(this.contentType))
-      return 'Direct upload (Bunny) for this content type arrives with the media pipeline.';
-    return 'This content type is not editable yet.';
+    return "This lesson type can't be edited here yet.";
   }
 
   async ngOnChanges(): Promise<void> {

@@ -21,7 +21,7 @@
           <div class="rte-footer">
             <span class="rte-footer__text">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-              Autosaves on blur · sanitized on save
+              Saves when you click outside the editor
             </span>
             <span class="rte-footer__size" [class.rte-footer__size--over]="textBytes() > TEXT_MAX_BYTES">
               File Size : <strong>{{ textSizeLabel() }}</strong> / {{ textMaxLabel }}
@@ -207,18 +207,18 @@
                 @if (videoEncoding()) {
                   <div class="encode-overlay">
                     <div class="encode-overlay__spin"></div>
-                    <div class="encode-overlay__text">Bunny is encoding… {{ videoEncodePct() }}%</div>
+                    <div class="encode-overlay__text">Processing video… {{ videoEncodePct() }}%</div>
                     <div class="encode-overlay__bar"><span [style.width.%]="videoEncodePct()"></span></div>
                   </div>
                 }
               </div>
               @if (videoEncodeError()) {
-                <div class="lc-field__hint lc-field__hint--error">Bunny couldn't encode this video. Try replacing it.</div>
+                <div class="lc-field__hint lc-field__hint--error">We couldn't process this video. Try replacing it.</div>
               } @else if (videoEncoding()) {
-                <div class="lc-field__hint">Encoding on Bunny — {{ videoEncodePct() }}%. It'll play automatically once ready.</div>
+                <div class="lc-field__hint">Processing video, {{ videoEncodePct() }}%. It will play once ready.</div>
               } @else {
                 <div class="lc-field__hint lc-field__hint--split">
-                  <span>Streaming from Bunny.</span>
+                  <span>Ready to play.</span>
                   @if (videoSize()) { <span>File size: {{ fmtSize(videoSize()) }}</span> }
                 </div>
               }
@@ -246,7 +246,7 @@
                   <span class="upload-bar__fill" [style.width.%]="videoUploadPct()"></span>
                 </div>
               } @else {
-                <span class="editor__dz-hint">MP4, WebM, or MOV · up to 500 MB · streamed via Bunny</span>
+                <span class="editor__dz-hint">MP4, WebM or MOV · up to 500 MB</span>
               }
             </div>
           }
@@ -533,8 +533,7 @@
             <div class="thumb-info">
               <span class="thumb-info__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
               <div class="thumb-info__text">
-                <strong>The original image is stored and served.</strong> Responsive thumbnails are generated per image by the media pipeline; the lesson player picks the right size for each viewport.
-                <div class="thumb-info__sizes"><span>200 × 200</span><span>600 × 600</span><span>1200 × 1200</span></div>
+                Each image is shown as uploaded. Images up to 1200 px wide load fastest.
               </div>
             </div>
           }
