@@ -12,7 +12,7 @@ const passwordStep = async (page: Page, email: string, password: string, tenant 
 };
 
 test.describe.serial('Two-factor in the admin app', () => {
-  // First: the main admin still has no 2FA here (a later test switches it on).
+  // The seeded admin never gets 2FA here; tests that switch it on use admins of their own.
   test('SEC54 setting 2FA up on the Security page asks for the current password first', async ({ page }) => {
     // A fresh admin of its own (no 2FA), so the test does not depend on what earlier tests switched on.
     const M = { email: `sec54-${Date.now()}@e2eco.test`, password: 'Sec54@12345' };
@@ -100,7 +100,13 @@ test.describe.serial('Two-factor in the admin app', () => {
   });
 
   test('admin sign-in with 2FA: trusted device skips the code next time', async ({ page }) => {
-    const A = fx.users.admin;
+    // An admin of its own: switching 2FA on for the seeded admin would break later spec files
+    // that sign in as that admin with only a password (CI runs every file in one database, in name order).
+    const A = { email: `twofa-admin-${Date.now()}@e2eco.test`, password: 'TwoFaAdmin@12345' };
+    const adminApi = await signedInClient(fx.users.admin.email, fx.users.admin.password);
+    const made = await adminApi.post('/api/v1/users', { data: { email: A.email, name: 'Trusted Device', roles: ['tenant_admin'], password: A.password, mustChangePassword: false } });
+    expect(made.ok()).toBe(true);
+    await adminApi.dispose();
     const { secret, recoveryCodes } = await enrolTwoFactor(A.email, A.password);
 
     // Code step, with the reset link and the trust option.

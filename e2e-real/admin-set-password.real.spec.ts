@@ -72,8 +72,13 @@ test.describe.serial('Admin-set passwords and import', () => {
   });
 
   test('user page: set a new password for a one-workspace member', async ({ page }) => {
+    // A learner of its own: changing the seeded learner's password would break later spec files
+    // that sign in as that learner (CI runs every file in one database, in name order).
+    const P = { email: `set-pw-${Date.now()}@e2eco.test`, password: 'Own@12345' };
     const adminApi = await signedInClient(fx.users.admin.email, fx.users.admin.password);
-    const id = await memberId(adminApi, fx.users.plain.email);
+    const made = await adminApi.post('/api/v1/users', { data: { email: P.email, name: 'Set Password', roles: ['learner'], password: P.password, mustChangePassword: false } });
+    expect(made.ok()).toBe(true);
+    const id = await memberId(adminApi, P.email);
     await adminApi.dispose();
 
     await adminSignIn(page);
@@ -86,8 +91,8 @@ test.describe.serial('Admin-set passwords and import', () => {
     await expect(page.getByText('Password set')).toBeVisible();
     await expect(dialog).toHaveCount(0);
 
-    expect((await apiLogin(fx.users.plain.email, fx.users.plain.password)).status).toBe(401);
-    const login = await apiLogin(fx.users.plain.email, 'Given@12345');
+    expect((await apiLogin(P.email, P.password)).status).toBe(401);
+    const login = await apiLogin(P.email, 'Given@12345');
     expect(login.body.passwordChangeRequired).toBe(true);
   });
 
