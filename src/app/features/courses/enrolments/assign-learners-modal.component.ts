@@ -207,9 +207,9 @@ export class AssignLearnersModalComponent implements OnInit {
   dueSummaryText(): string {
     switch (this.dueMode()) {
       case 'none': return 'No due date';
-      case 'relative': return `${this.relativeDays} days from enrolment`;
+      case 'relative': return `${this.relativeDays} day${this.relativeDays === 1 ? '' : 's'} from enrolment`; // LF45
       case 'absolute': return this.absoluteDate ? new Date(this.absoluteDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
-      case 'course_default': return `Course default (${this.courseDefaultDueDays} days)`;
+      case 'course_default': return `Course default (${this.courseDefaultDueDays} day${this.courseDefaultDueDays === 1 ? '' : 's'})`;
     }
   }
 

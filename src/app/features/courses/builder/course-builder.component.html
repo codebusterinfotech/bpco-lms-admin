@@ -429,7 +429,7 @@
       <app-course-enrolments
         [courseId]="c.id"
         [courseTitle]="c.title"
-        [courseSubtitle]="c.module_count + ' modules · ' + c.lesson_count + ' lessons' + (c.category ? ' · ' + c.category.name : '')"
+        [courseSubtitle]="c.module_count + (c.module_count === 1 ? ' module · ' : ' modules · ') + c.lesson_count + (c.lesson_count === 1 ? ' lesson' : ' lessons') + (c.category ? ' · ' + c.category.name : '')"
         [courseDefaultDueDays]="c.default_due_date_offset_days"
         [coursePublished]="c.status === 'published'"
         [readOnly]="!isAdmin"

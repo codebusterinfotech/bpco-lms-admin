@@ -117,7 +117,7 @@
       @if (step() === 2) {
         <div class="step-heading">
           <h3>Set a due date</h3>
-          <span class="count-pill" (click)="goStep(1)">{{ resolvedCount() }} learners</span>
+          <span class="count-pill" (click)="goStep(1)">{{ resolvedCount() }} learner{{ resolvedCount() === 1 ? '' : 's' }}</span>
         </div>
 
         <div class="due-cards">
@@ -132,7 +132,7 @@
               <span class="due-card__title">Relative to enrolment</span><span class="due-card__desc">N days from each learner's enrolment date.</span>
               @if (dueMode() === 'relative') {
                 <div class="due-reveal">
-                  In <input type="number" class="days-input" min="1" max="365" [(ngModel)]="relativeDays"> days from enrolment date
+                  In <input type="number" class="days-input" min="1" max="365" [(ngModel)]="relativeDays"> day{{ relativeDays === 1 ? '' : 's' }} from enrolment date
                   @if (!relativeValid()) { <span class="field-err">Enter 1 to 365 days</span> }
                 </div>
               }
@@ -156,7 +156,7 @@
             <label class="due-card" [class.due-card--selected]="dueMode() === 'course_default'">
               <input type="radio" name="dueMode" [checked]="dueMode() === 'course_default'" (change)="dueMode.set('course_default')">
               <div class="due-card__main">
-                <span class="due-card__title">Use course default</span><span class="due-card__desc">Course default: {{ courseDefaultDueDays }} days from enrolment.</span>
+                <span class="due-card__title">Use course default</span><span class="due-card__desc">Course default: {{ courseDefaultDueDays }} day{{ courseDefaultDueDays === 1 ? '' : 's' }} from enrolment.</span>
                 @if (dueMode() === 'course_default') {
                   <div class="due-reveal due-reveal--muted">Set in the Course Settings tab.</div>
                 }
@@ -168,9 +168,9 @@
         <div class="preview-strip" [class.preview-strip--neutral]="dueMode() === 'none'" [class.preview-strip--warn]="!dueValid()">
           @if (dueMode() === 'none') { No due date set. Learners can complete anytime. }
           @else if (!dueValid()) { Enter a valid due date to continue. }
-          @else if (dueMode() === 'relative') { Each learner will have until {{ relativeDays }} days after their enrolment date. }
-          @else if (dueMode() === 'absolute') { All {{ resolvedCount() }} learners due on {{ dueSummaryText() }}. }
-          @else { Each learner will have until {{ courseDefaultDueDays }} days after their enrolment date (course default). }
+          @else if (dueMode() === 'relative') { Each learner will have until {{ relativeDays }} day{{ relativeDays === 1 ? '' : 's' }} after their enrolment date. }
+          @else if (dueMode() === 'absolute') { @if (resolvedCount() === 1) { 1 learner due on {{ dueSummaryText() }}. } @else { All {{ resolvedCount() }} learners due on {{ dueSummaryText() }}. } }
+          @else { Each learner will have until {{ courseDefaultDueDays }} day{{ courseDefaultDueDays === 1 ? '' : 's' }} after their enrolment date (course default). }
         </div>
       }
 
@@ -188,7 +188,7 @@
         <div class="summary-grid">
           <div class="summary-card">
             <div class="summary-card__label">Targets <span class="summary-card__edit" (click)="goStep(1)">Edit</span></div>
-            <div class="summary-card__value">{{ resolvedCount() }} learners</div>
+            <div class="summary-card__value">{{ resolvedCount() }} learner{{ resolvedCount() === 1 ? '' : 's' }}</div>
             <div class="summary-mini-chips">
               @for (c of chosen().slice(0, 4); track c.kind + c.id) { <span class="mini-chip" [class]="chipClass(c.kind)">{{ c.name }}</span> }
               @if (chosen().length > 4) { <span class="mini-chip mini-chip--more">+{{ chosen().length - 4 }}</span> }
@@ -213,7 +213,7 @@
           @if (skipCount > 0) {
             <div class="preflight__skip">
               {{ dryRun()?.preview?.skipped_duplicate ?? 0 }} already enrolled with the same due date
-              @if ((dryRun()?.preview?.skipped_deactivated_user ?? 0) > 0) { · {{ dryRun()?.preview?.skipped_deactivated_user }} deactivated users excluded }
+              @if ((dryRun()?.preview?.skipped_deactivated_user ?? 0) > 0) { · {{ dryRun()?.preview?.skipped_deactivated_user }} deactivated user{{ dryRun()?.preview?.skipped_deactivated_user === 1 ? '' : 's' }} excluded }
             </div>
           }
         </div>
@@ -224,7 +224,7 @@
       @if (step() === 4 && result(); as r) {
         <div class="success-hero">
           <div class="success-hero__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
-          <div class="success-hero__title">{{ r.intent_count }} enrolments processed</div>
+          <div class="success-hero__title">{{ r.intent_count }} enrolment{{ r.intent_count === 1 ? '' : 's' }} processed</div>
           <div class="success-hero__sub">Successfully assigned to {{ courseTitle }}</div>
         </div>
         <div class="result-grid">
@@ -270,7 +270,7 @@
         <div class="foot-actions">
           <button class="btn-foot btn-foot--link" (click)="requestClose()">Cancel</button>
           <button class="btn-foot btn-foot--danger" [disabled]="submitting()" (click)="submit()">
-            {{ submitting() ? 'Assigning…' : 'Assign ' + resolvedCount() + ' learners' }}
+            {{ submitting() ? 'Assigning…' : 'Assign ' + resolvedCount() + ' learner' + (resolvedCount() === 1 ? '' : 's') }}
           </button>
         </div>
       } @else {
