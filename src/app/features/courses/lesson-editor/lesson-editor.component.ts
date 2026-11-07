@@ -211,6 +211,13 @@ export class LessonEditorComponent implements OnChanges {
   onTextEditorCreated(q: Quill): void {
     this.textQuill = q;
     installLinkBox(q); // LF46
+    // LF47: say what each picker changes (both used to read "Normal").
+    const bar = (q.getModule('toolbar') as { container: HTMLElement }).container;
+    for (const [sel, hint] of [['.ql-picker.ql-header', 'Paragraph style'], ['.ql-picker.ql-size', 'Text size']]) {
+      const picker = bar.querySelector(sel);
+      picker?.setAttribute('title', hint);
+      picker?.querySelector('.ql-picker-label')?.setAttribute('aria-label', hint);
+    }
     const btn = (q.getModule('toolbar') as { container: HTMLElement }).container.querySelector('button.ql-image');
     if (btn) {
       btn.setAttribute('title', this.textImageHelp);

@@ -226,6 +226,22 @@
 .rte-quill { display: block; }
 :host ::ng-deep .rte-quill {
   .ql-toolbar.ql-snow { border: none; border-bottom: 1px solid var(--color-border); background: var(--color-bg); }
+  /* LF47: two pickers both read "Normal", and Quill has no names for our exact sizes (0.75em …),
+     so every size row read "Normal". Each picker and each size gets its own name. */
+  .ql-snow .ql-picker.ql-header .ql-picker-label:not([data-value])::before,
+  .ql-snow .ql-picker.ql-header .ql-picker-item:not([data-value])::before { content: 'Paragraph'; }
+  .ql-snow .ql-picker.ql-size { width: 112px; }
+  .ql-snow .ql-picker.ql-size .ql-picker-label:not([data-value])::before,
+  .ql-snow .ql-picker.ql-size .ql-picker-item:not([data-value])::before { content: 'Normal size'; }
+  .ql-snow .ql-picker.ql-size .ql-picker-label[data-value='0.75em']::before,
+  .ql-snow .ql-picker.ql-size .ql-picker-item[data-value='0.75em']::before { content: 'Small'; }
+  .ql-snow .ql-picker.ql-size .ql-picker-label[data-value='1.5em']::before,
+  .ql-snow .ql-picker.ql-size .ql-picker-item[data-value='1.5em']::before { content: 'Large'; }
+  .ql-snow .ql-picker.ql-size .ql-picker-label[data-value='2.5em']::before,
+  .ql-snow .ql-picker.ql-size .ql-picker-item[data-value='2.5em']::before { content: 'Huge'; }
+  .ql-snow .ql-picker.ql-size .ql-picker-item[data-value='0.75em']::before { font-size: 11px; }
+  .ql-snow .ql-picker.ql-size .ql-picker-item[data-value='1.5em']::before { font-size: 18px; }
+  .ql-snow .ql-picker.ql-size .ql-picker-item[data-value='2.5em']::before { font-size: 26px; }
   .ql-container.ql-snow { border: none; font-family: inherit; font-size: 0.9375rem; color: var(--color-text); }
   .ql-editor { min-height: 320px; max-height: 560px; overflow-y: auto; line-height: 1.6; }
   .ql-editor.ql-blank::before { color: var(--color-text-light); font-style: normal; }
