@@ -190,7 +190,7 @@
           <div class="lc-card__head">
             <div>
               <div class="lc-card__title">Source video</div>
-              <div class="lc-card__sub">Stored on the media server. Replacing the source resets the player.</div>
+              <div class="lc-card__sub">Replacing the video resets the player.</div>
             </div>
             @if (videoUrl()) {
               <button class="btn btn-secondary" type="button" [disabled]="videoUploading()" (click)="videoInput.click()">
@@ -283,7 +283,7 @@
           <div class="lc-card__head">
             <div>
               <div class="lc-card__title">Source audio</div>
-              <div class="lc-card__sub">Stored on the media server. Duration is read from the file; waveform is decorative.</div>
+              <div class="lc-card__sub">Duration is read from the file.</div>
             </div>
             @if (audioUrl()) {
               <button class="btn btn-secondary" type="button" [disabled]="audioUploading()" (click)="audioInput.click()">
@@ -384,7 +384,7 @@
           <div class="lc-card__head">
             <div>
               <div class="lc-card__title">Source document</div>
-              <div class="lc-card__sub">Stored on the media server. Page count and thumbnail are generated after upload.</div>
+              <div class="lc-card__sub">Page count is read from the file after upload.</div>
             </div>
             @if (pdfUrl()) {
               <button class="btn btn-secondary" type="button" [disabled]="pdfUploading()" (click)="pdfInput.click()">
@@ -418,7 +418,7 @@
                 <div class="pdf-info__file">
                   <div class="pdf-info__file-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
                   <div style="flex:1; min-width:0;">
-                    <div class="pdf-info__file-name">{{ pdfName() }}</div>
+                    <div class="pdf-info__file-name" [title]="pdfName()">{{ pdfName() }}</div>
                     <div class="pdf-info__file-sub">PDF · {{ fmtSize(pdfSize()) }}</div>
                   </div>
                   <button type="button" class="pdf-info__open-btn" aria-label="Preview PDF" (click)="pdfPreviewOpen.set(true)" [disabled]="pdfPreviewOpen()">
