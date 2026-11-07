@@ -45,6 +45,10 @@ export class UserInviteComponent implements OnInit {
   readonly billingUrl = computed(() => this.auth.workspace()?.billingUrl ?? null);
 
   readonly deptOptions = signal<SelectOption[]>([]);
+  /** LF48: optional reporting manager, from people who hold the Manager role. */
+  readonly managerOptions = signal<SelectOption[]>([]);
+  readonly managerId = signal<string | null>(null);
+  readonly managerHelp = 'Who this person reports to. Their manager sees them in My Team.';
 
   readonly fullName = signal('');
   readonly email = signal('');
@@ -93,6 +97,12 @@ export class UserInviteComponent implements OnInit {
       this.deptOptions.set(res.items.map((d) => ({ label: d.name, value: d.id })));
     } catch {
       /* non-fatal */
+    }
+    try {
+      const managers = await this.api.list({ role: 'manager', pageSize: 100 });
+      this.managerOptions.set(managers.items.map((m) => ({ label: m.name, value: m.id })));
+    } catch {
+      /* non-fatal: the picker stays empty */
     }
   }
 
@@ -151,6 +161,7 @@ export class UserInviteComponent implements OnInit {
         employeeId: this.employeeId().trim() || undefined,
         mobile: this.mobile().trim() || undefined,
         setAsDepartmentHead: this.department() ? this.setAsHead() : undefined,
+        managerId: this.managerId() ?? undefined, // LF48
       });
       if (res.existingAccount) {
         this.toast.add({

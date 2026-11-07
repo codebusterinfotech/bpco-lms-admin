@@ -131,6 +131,8 @@ export type UpdateUserPayload = Partial<{
   designation: string | null;
   employeeId: string | null;
   mobile: string | null;
+  /** LF48: must hold the Manager role; null removes. */
+  managerId: string | null;
 }>;
 
 export interface UsersQuery {

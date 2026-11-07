@@ -113,16 +113,30 @@
     </div>
   </div>
 
-  <!-- Reporting (Phase 1.5 read-only) -->
+  <!-- Reporting structure (LF48: manager editable; department head still read-only) -->
   <div class="form-section">
     <div class="form-section__title">Reporting structure</div>
     <div class="form-row">
       <div class="form-group">
-        <label class="form-label">Reporting manager <span class="tag-future">Phase 1.5</span></label>
-        <div class="form-readonly">
-          <span class="form-readonly__value">{{ reportingManager() }}</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        </div>
+        <label class="form-label">Reporting manager <span class="form-label__optional">optional</span></label>
+        <!-- LF48: editable; only people with the Manager role are listed. -->
+        <p-select
+          data-testid="reporting-manager"
+          styleClass="eh-select eh-select--full"
+          [options]="managerOptions()"
+          [ngModel]="managerId()"
+          (onChange)="managerId.set($event.value ?? null)"
+          name="manager"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="None"
+          [filter]="managerOptions().length > 5"
+          [showClear]="true"
+          filterPlaceholder="Search managers…"
+          emptyMessage="No one has the Manager role yet. Give someone the Manager role first."
+          appendTo="body"
+        />
+        <span class="form-help">{{ managerHelp }}</span>
       </div>
       <div class="form-group">
         <label class="form-label">Department head <span class="tag-future">Phase 1.5</span></label>

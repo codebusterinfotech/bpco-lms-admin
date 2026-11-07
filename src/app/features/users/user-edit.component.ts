@@ -35,6 +35,10 @@ export class UserEditComponent implements OnInit {
 
   readonly userId = this.route.snapshot.paramMap.get('id') ?? '';
   readonly deptOptions = signal<SelectOption[]>([]);
+  /** LF48: people who hold the Manager role (not this person). */
+  readonly managerOptions = signal<SelectOption[]>([]);
+  readonly managerId = signal<string | null>(null);
+  readonly managerHelp = 'Who this person reports to. Their manager sees them in My Team.';
 
   readonly loading = signal(true);
   readonly submitting = signal(false);
@@ -52,8 +56,7 @@ export class UserEditComponent implements OnInit {
   readonly employeeId = signal('');
   readonly mobile = signal('');
 
-  // Phase 1.5 read-only + account metadata.
-  readonly reportingManager = signal('—');
+  // Department head stays read-only for now (LF48 part 2) + account metadata.
   readonly isDepartmentHead = signal('No');
   readonly meta = signal({ lastLogin: '—', lastLoginFrom: '—', invitedBy: '—', joined: '—' });
 
@@ -62,8 +65,17 @@ export class UserEditComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      const [u, depts] = await Promise.all([this.api.get(this.userId), this.deptApi.list()]);
+      const [u, depts, managers] = await Promise.all([
+        this.api.get(this.userId),
+        this.deptApi.list(),
+        this.api.list({ role: 'manager', pageSize: 100 }),
+      ]);
       this.deptOptions.set(depts.items.map((d) => ({ label: d.name, value: d.id })));
+      const opts = managers.items.filter((m) => m.id !== this.userId).map((m) => ({ label: m.name, value: m.id }));
+      // Keep the current manager visible even if they no longer hold the role.
+      if (u.manager && !opts.some((o) => o.value === u.manager!.id)) opts.unshift({ label: u.manager.name, value: u.manager.id });
+      this.managerOptions.set(opts);
+      this.managerId.set(u.manager?.id ?? null);
       this.status.set(u.status);
       this.fullName.set(u.name);
       this.email.set(u.email);
@@ -75,7 +87,6 @@ export class UserEditComponent implements OnInit {
       this.designation.set(u.designation ?? '');
       this.employeeId.set(u.employeeId ?? '');
       this.mobile.set(u.mobile ?? '');
-      this.reportingManager.set(u.manager?.name ?? 'None');
       this.isDepartmentHead.set(u.isDepartmentHead ? 'Yes' : 'No');
       this.meta.set({
         lastLogin: dates.formatDateTime(u.lastLoginAt, 'Never'), // LF44
@@ -120,6 +131,7 @@ export class UserEditComponent implements OnInit {
         designation: this.designation().trim() || null,
         employeeId: this.employeeId().trim() || null,
         mobile: this.mobile().trim() || null,
+        managerId: this.managerId(), // LF48
       });
       void this.router.navigate(['/users']);
     } catch (err) {
