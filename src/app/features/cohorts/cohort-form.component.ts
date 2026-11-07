@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CohortsApiService } from '../../core/api/cohorts.api.service';
 import { apiError } from '../../core/api/api-error';
+import * as dates from '../../shared/format/dates';
 
 /**
  * Create / edit a cohort (Module 2). Matches admin-ui-packet/mockups/cohort-form-desktop.html.
@@ -47,9 +48,9 @@ export class CohortFormComponent implements OnInit {
       this.status.set(c.status);
       this.meta.set({
         createdBy: c.createdBy.name,
-        created: new Date(c.createdAt).toLocaleDateString(),
+        created: dates.formatDate(c.createdAt), // LF44
         members: c.memberCount,
-        archived: c.archivedAt ? `${new Date(c.archivedAt).toLocaleDateString()}${c.archivedBy ? ' by ' + c.archivedBy.name : ''}` : null,
+        archived: c.archivedAt ? `${dates.formatDate(c.archivedAt)}${c.archivedBy ? ' by ' + c.archivedBy.name : ''}` : null,
       });
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not load the cohort.');

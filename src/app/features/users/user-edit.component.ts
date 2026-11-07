@@ -10,6 +10,7 @@ import { DepartmentsApiService } from '../../core/api/departments.api.service';
 import { AssignableRole, UserStatus } from '../../core/api/org.types';
 import { apiError } from '../../core/api/api-error';
 import { UserTabsComponent } from './user-tabs.component';
+import * as dates from '../../shared/format/dates';
 
 interface SelectOption {
   label: string;
@@ -77,10 +78,10 @@ export class UserEditComponent implements OnInit {
       this.reportingManager.set(u.manager?.name ?? 'None');
       this.isDepartmentHead.set(u.isDepartmentHead ? 'Yes' : 'No');
       this.meta.set({
-        lastLogin: u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString() : 'Never',
+        lastLogin: dates.formatDateTime(u.lastLoginAt, 'Never'), // LF44
         lastLoginFrom: u.lastLoginCountry ?? '—',
         invitedBy: u.invitedBy?.name ?? '—',
-        joined: u.joiningDate ? new Date(u.joiningDate).toLocaleDateString() : '—',
+        joined: dates.formatDate(u.joiningDate, '—'),
       });
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not load the user.');

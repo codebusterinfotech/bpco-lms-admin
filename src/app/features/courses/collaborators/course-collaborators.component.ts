@@ -8,6 +8,7 @@ import { UsersApiService } from '../../../core/api/users.api.service';
 import { AuthorRef, CollaboratorDto } from '../../../core/api/course.types';
 import { apiError } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
+import * as dates from '../../../shared/format/dates';
 
 interface Opt { label: string; value: string; }
 
@@ -102,6 +103,6 @@ export class CourseCollaboratorsComponent implements OnInit {
     if (d < 7) return `${d}d ago`;
     const w = Math.floor(d / 7);
     if (w < 5) return `${w} week${w === 1 ? '' : 's'} ago`;
-    return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    return dates.formatDate(iso); // LF44
   }
 }

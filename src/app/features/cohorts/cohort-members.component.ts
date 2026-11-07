@@ -10,6 +10,7 @@ import {
 import { UsersApiService } from '../../core/api/users.api.service';
 import { DepartmentsApiService } from '../../core/api/departments.api.service';
 import { apiError } from '../../core/api/api-error';
+import * as dates from '../../shared/format/dates';
 
 interface PickUser {
   id: string;
@@ -123,7 +124,7 @@ export class CohortMembersComponent implements OnInit {
   }
 
   formatDate(iso: string): string {
-    return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    return dates.formatDate(iso); // LF44
   }
 
   // ---- modal interactions ----

@@ -13,6 +13,7 @@ import { CoursesApiService } from '../../core/api/courses.api.service';
 import { AssignableRole, UserDto, BulkAction } from '../../core/api/org.types';
 import { BulkUserModalComponent } from './bulk-user-modal.component';
 import { apiError } from '../../core/api/api-error';
+import * as dates from '../../shared/format/dates';
 
 type SortKey = 'name' | 'status' | 'lastLogin';
 type SortDir = 'asc' | 'desc';
@@ -294,7 +295,7 @@ export class UsersComponent {
     if (hrs < 24) return `${hrs} hour${hrs > 1 ? 's' : ''} ago`;
     const days = Math.floor(hrs / 24);
     if (days < 30) return `${days} day${days > 1 ? 's' : ''} ago`;
-    return new Date(iso).toLocaleDateString();
+    return dates.formatDate(iso); // LF44
   }
   isStale(iso: string | null | undefined): boolean {
     if (!iso) return false;

@@ -7,6 +7,7 @@ import { ConfirmDialog } from 'primeng/confirmdialog';
 import { ConfirmationService } from 'primeng/api';
 import { SelectAutoFilterDirective } from '../../shared/select-auto-filter.directive';
 import { CohortDto, CohortsApiService } from '../../core/api/cohorts.api.service';
+import * as dates from '../../shared/format/dates';
 
 type SortKey = 'name' | 'memberCount' | 'createdAt';
 type SortDir = 'asc' | 'desc';
@@ -93,7 +94,7 @@ export class CohortsComponent {
   }
 
   formatDate(iso: string): string {
-    return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    return dates.formatDate(iso); // LF44
   }
 
   onSearch(v: string): void { this.search.set(v); this.page.set(1); }

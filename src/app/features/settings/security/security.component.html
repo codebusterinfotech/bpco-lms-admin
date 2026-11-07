@@ -92,7 +92,7 @@
         <div class="setting-row setting-row--static">
           <div class="setting-text">
             <div class="setting-title">
-              Enabled {{ status()!.enabledAt | date: 'mediumDate' }}
+              Enabled {{ status()!.enabledAt | date: 'd MMM y' }}
             </div>
             <div class="setting-desc">
               {{ status()!.recoveryCodesRemaining }} recovery code(s) left. Generating a new
