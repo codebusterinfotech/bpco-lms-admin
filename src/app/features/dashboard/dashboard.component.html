@@ -103,7 +103,7 @@
           <div class="widget-empty">No enrolments this month yet.</div>
         } @else {
           <table class="top-table">
-            <thead><tr><th>#</th><th>Course</th><th class="num">Enrol.</th><th class="num">Compl.</th></tr></thead>
+            <thead><tr><th class="rank">#</th><th>Course</th><th class="num">Enrol.</th><th class="num">Compl.</th></tr></thead>
             <tbody>
               @for (c of s.top_courses; track c.course_id; let i = $index) {
                 <tr [routerLink]="['/courses', c.course_id]">

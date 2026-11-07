@@ -75,18 +75,18 @@ $danger: var(--color-danger, #dc2626);
 .trend-axis { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; color: $slate-500; }
 
 // ---- Top courses table (§5) ------------------------------------------------
-.top-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.top-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; } // LF41: always fits its card
 .top-table thead th {
   text-align: left; padding: 8px 6px; background: $slate-50; color: $slate-500;
-  font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+  font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap;
   border-bottom: 1px solid $slate-200;
   &.num { text-align: right; }
 }
 .top-table tbody tr { cursor: pointer; border-bottom: 1px solid $slate-100; &:hover { background: $slate-50; } }
 .top-table td { padding: 12px 6px; color: $slate-900; }
-.top-table .rank { width: 22px; font-weight: 600; color: $slate-500; }
-.top-table .tt { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-.top-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.top-table .rank { width: 28px; font-weight: 600; color: $slate-500; }
+.top-table .tt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.top-table .num { width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
 .top-table .strong { font-weight: 600; }
 .top-table .muted { color: $slate-500; font-size: 12px; }
 
