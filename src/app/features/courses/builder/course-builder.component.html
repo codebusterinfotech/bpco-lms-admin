@@ -111,7 +111,7 @@
             <span class="basics-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
             <span class="basics-row__label">Course basics</span>
             @if (courseIncomplete()) {
-              <span class="basics-row__warn" title="Cover image or full description missing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+              <span class="basics-row__warn" title="Cover image missing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
             }
           </div>
 
@@ -224,7 +224,7 @@
                   <textarea class="textarea" maxlength="240" [ngModel]="bShortDesc()" (ngModelChange)="bShortDesc.set($event)" (blur)="saveBasics('short_description')"></textarea>
                 </div>
                 <div class="field" data-testid="full-description">
-                  <label class="field__label">Full description <span class="field__opt">— shown on the course detail page</span>
+                  <label class="field__label">Full description <span class="field__opt">optional — shown on the course page learners see</span>
                     <app-help-tip label="About the full description" [text]="fullDescHelp" /></label>
                   <!-- LF19: a real editor with only bold, italic, underline and link (the API keeps only safe tags). -->
                   <quill-editor class="rte rte-desc" theme="snow" format="html"

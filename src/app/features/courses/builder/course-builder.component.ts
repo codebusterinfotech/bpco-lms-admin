@@ -223,7 +223,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   );
   readonly courseIncomplete = computed(() => {
     const c = this.course();
-    return !!c && (!c.cover_image_url || !c.full_description);
+    return !!c && !c.cover_image_url; // LF25: the full description is optional
   });
 
   // add-module modal
