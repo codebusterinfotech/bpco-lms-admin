@@ -56,8 +56,10 @@ export class UserEditComponent implements OnInit {
   readonly employeeId = signal('');
   readonly mobile = signal('');
 
-  // Department head stays read-only for now (LF48 part 2) + account metadata.
-  readonly isDepartmentHead = signal('No');
+  // Account metadata.
+  /** LF48 part 2: read-only; the head is set per department on the Departments page. */
+  readonly departmentHeadText = signal('Not a department head');
+  readonly departmentHeadHelp = 'Each department has one head, chosen on the Departments page.';
   readonly meta = signal({ lastLogin: '—', lastLoginFrom: '—', invitedBy: '—', joined: '—' });
 
   readonly emailValid = computed(() => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email().trim()));
@@ -87,7 +89,8 @@ export class UserEditComponent implements OnInit {
       this.designation.set(u.designation ?? '');
       this.employeeId.set(u.employeeId ?? '');
       this.mobile.set(u.mobile ?? '');
-      this.isDepartmentHead.set(u.isDepartmentHead ? 'Yes' : 'No');
+      const heads = (u.headOfDepartments ?? []).map((d) => d.name);
+      this.departmentHeadText.set(heads.length ? `Head of ${heads.join(', ')}` : 'Not a department head');
       this.meta.set({
         lastLogin: dates.formatDateTime(u.lastLoginAt, 'Never'), // LF44
         lastLoginFrom: u.lastLoginCountry ?? '—',

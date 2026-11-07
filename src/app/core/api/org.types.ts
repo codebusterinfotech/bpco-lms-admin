@@ -21,6 +21,8 @@ export interface UserDto {
   mobile: string | null;
   manager: Ref | null;
   isDepartmentHead: boolean;
+  /** LF48: the departments this person heads (set on the Departments page). */
+  headOfDepartments?: Array<{ id: string; name: string }>;
   invitedAt: string | null;
   inviteAcceptedAt: string | null;
   lastLoginAt: string | null;

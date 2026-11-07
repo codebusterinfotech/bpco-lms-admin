@@ -409,3 +409,8 @@
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
 }
+
+/* LF48 part 2: department head line (read-only, with a link to where it is set). */
+.dept-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; min-height: 2.5rem; padding-top: 0.5rem; }
+.dept-head__value { font-size: 0.9375rem; color: var(--color-text); }
+.dept-head__link { font-size: 0.8125rem; color: var(--color-accent); text-decoration: none; &:hover { text-decoration: underline; } }

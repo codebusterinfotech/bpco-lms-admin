@@ -113,7 +113,7 @@
     </div>
   </div>
 
-  <!-- Reporting structure (LF48: manager editable; department head still read-only) -->
+  <!-- Reporting structure (LF48: manager editable; department head shown, set on the Departments page) -->
   <div class="form-section">
     <div class="form-section__title">Reporting structure</div>
     <div class="form-row">
@@ -139,11 +139,13 @@
         <span class="form-help">{{ managerHelp }}</span>
       </div>
       <div class="form-group">
-        <label class="form-label">Department head <span class="tag-future">Phase 1.5</span></label>
-        <div class="form-readonly">
-          <span class="form-readonly__value">{{ isDepartmentHead() }}</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <label class="form-label">Department head</label>
+        <!-- LF48 part 2: a clear read-only line; the head is chosen per department on the Departments page. -->
+        <div class="dept-head" data-testid="department-head">
+          <span class="dept-head__value">{{ departmentHeadText() }}</span>
+          <a class="dept-head__link" routerLink="/departments">Change on the Departments page</a>
         </div>
+        <span class="form-help">{{ departmentHeadHelp }}</span>
       </div>
     </div>
   </div>

@@ -43,7 +43,7 @@ test('LF48 reporting manager can be set and removed on Edit user, and set on Inv
   await page.goto(adminUrl(`/users/${person.id}/edit`));
   await expect(page.getByTestId('reporting-manager')).toContainText('None');
   await expect(page.getByText(HELP)).toBeVisible();
-  await expect(page.locator('.tag-future', { hasText: 'Phase 1.5' })).toHaveCount(1); // only Department head is left for later
+  await expect(page.locator('.tag-future')).toHaveCount(0); // no "Phase 1.5" badges left
   await pick(page, mgrName);
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page).toHaveURL(adminUrl('/users'));
@@ -57,6 +57,17 @@ test('LF48 reporting manager can be set and removed on Edit user, and set on Inv
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page).toHaveURL(adminUrl('/users'));
   expect(await managerOf(person.id)).toBeNull();
+
+  // LF48 part 2: department head is a clear read-only line with a link to the Departments page.
+  await page.goto(adminUrl(`/users/${person.id}/edit`));
+  const head = page.getByTestId('department-head');
+  await expect(head).toContainText('Not a department head');
+  const dept = await (await api.post('/api/v1/departments', { data: { name: `Dept ${run}`, departmentHeadId: person.id } })).json();
+  expect(dept.id).toBeTruthy();
+  await page.goto(adminUrl(`/users/${person.id}/edit`));
+  await expect(head).toContainText(`Head of Dept ${run}`);
+  await head.getByRole('link', { name: 'Change on the Departments page' }).click();
+  await expect(page).toHaveURL(adminUrl('/departments'));
 
   // Invite: set at the start.
   await page.goto(adminUrl('/users/invite'));
