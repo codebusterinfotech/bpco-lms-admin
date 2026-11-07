@@ -84,6 +84,6 @@ td.col-c { text-align: center; }
 .pagination { padding: 0.875rem 1rem; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #E2E8F0; }
 .pagination-info { font-size: 0.75rem; color: #64748B; }
 .pagination-controls { display: inline-flex; gap: 0.25rem; }
-.page-btn { min-width: 28px; height: 28px; border: 1px solid #E2E8F0; border-radius: 6px; background: #FFF; color: #475569; font-weight: 600; cursor: pointer; }
+.page-btn { min-width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; /* LF39: the page-number span centres like the buttons */ border: 1px solid #E2E8F0; border-radius: 6px; background: #FFF; color: #475569; font-weight: 600; cursor: pointer; }
 .page-btn--active { background: #1E2A4A; color: #FFF; border-color: #1E2A4A; }
 .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
