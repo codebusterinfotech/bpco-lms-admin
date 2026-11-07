@@ -61,6 +61,8 @@ export class LessonEditorComponent implements OnChanges {
   @Output() busyChange = new EventEmitter<boolean>();
   /** Whole-minute duration read from an uploaded video/audio — auto-fills the lesson's estimated time. */
   @Output() durationDetected = new EventEmitter<number>();
+  /** LF28: the real clip length (seconds) of this video/audio lesson, or null while not known. */
+  @Output() mediaLength = new EventEmitter<number | null>();
 
   private contentApi = inject(LessonContentApiService);
   private auth = inject(AuthService);
@@ -144,7 +146,7 @@ export class LessonEditorComponent implements OnChanges {
       };
       el.onloadedmetadata = () => {
         const secs = el.duration;
-        finish(isFinite(secs) && secs > 0 ? Math.max(1, Math.ceil(secs / 60)) : null);
+        finish(isFinite(secs) && secs > 0 ? Math.max(1, Math.round(secs / 60)) : null); // LF28: nearest minute, not up
       };
       el.onerror = () => finish(null);
       el.src = url;
@@ -315,6 +317,11 @@ export class LessonEditorComponent implements OnChanges {
   readonly audioSize = signal(0);
   readonly audioFormat = signal('');
   readonly audioDuration = signal<number | null>(null);
+  /** LF28: tell the builder the clip length whenever it is known (saved data or the player). */
+  private readonly reportLength = effect(() => {
+    const secs = this.contentType === 'video' ? this.videoDuration() : this.contentType === 'audio' ? this.audioDuration() : null;
+    if (this.contentType === 'video' || this.contentType === 'audio') this.mediaLength.emit(secs && secs > 0 ? secs : null);
+  });
   readonly audioMinListen = signal(90);
   /** Optional cover/thumbnail for the audio track (shown after upload). */
   readonly audioThumb = signal<string | null>(null);

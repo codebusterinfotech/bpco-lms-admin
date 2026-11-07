@@ -275,8 +275,8 @@
                       <div class="lesson-card__name">{{ l.title }}</div>
                       <div class="lesson-card__meta">
                         <span class="lesson-card__meta-item">{{ lessonTypeLabel(l.content_type) }}</span>
-                        @if (l.estimated_duration_minutes) {
-                          <span class="lesson-card__meta-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> {{ l.estimated_duration_minutes }} min</span>
+                        @if (l.media_duration_seconds || l.estimated_duration_minutes) {
+                          <span class="lesson-card__meta-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> {{ l.media_duration_seconds ? clipLength(l.media_duration_seconds) : l.estimated_duration_minutes + " min" }}</span>
                         }
                       </div>
                     </div>
@@ -345,7 +345,7 @@
                 <!-- content — every editable type provides its own cards -->
                 <app-lesson-editor class="bare-editor" [lessonId]="lid" [contentType]="selType()!"
                   (busyChange)="editorBusy.set($event)" (changed)="onLessonChanged()"
-                  (durationDetected)="onMediaDuration($event)" />
+                  (durationDetected)="onMediaDuration($event)" (mediaLength)="lMediaSecs.set($event)" />
 
                 <!-- lesson settings -->
                 <div class="editor-card">
@@ -366,10 +366,16 @@
                     </div>
                     <div class="settings-tile">
                       <div class="settings-tile__label">Estimated time</div>
-                      <div class="settings-tile__value">
-                        <input class="input-mini" type="number" min="0" [ngModel]="lEstTime()" (ngModelChange)="lEstTime.set($event)" (blur)="saveEstTime()" />
-                        <span class="unit">min</span>
-                      </div>
+                      @if (isMediaLesson()) {
+                        <!-- LF28: video/audio length comes from the file, shown read-only. -->
+                        <div class="settings-tile__value" data-testid="media-length">{{ clipLength(lMediaSecs()) || 'Shown once the file is processed' }}</div>
+                        <div class="settings-tile__hint">Taken from the {{ selType() === 'audio' ? "audio's" : "video's" }} length.</div>
+                      } @else {
+                        <div class="settings-tile__value">
+                          <input class="input-mini" type="number" min="0" [ngModel]="lEstTime()" (ngModelChange)="lEstTime.set($event)" (blur)="saveEstTime()" />
+                          <span class="unit">min</span>
+                        </div>
+                      }
                     </div>
                     <div class="settings-tile">
                       <div class="settings-tile__label">Completion mode</div>

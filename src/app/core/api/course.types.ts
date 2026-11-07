@@ -376,6 +376,8 @@ export interface PreviewLesson {
   title: string;
   sort_order: number;
   estimated_duration_minutes: number | null;
+  /** LF28: real clip length of a video/audio lesson (null for other types or not known yet). */
+  media_duration_seconds?: number | null;
   is_required: boolean;
   /** LF4: saved unlock day (scheduled courses). */
   unlock_offset_days?: number | null;

@@ -30,6 +30,7 @@ import { QuillEditorComponent } from 'ngx-quill';
 import { HelpTipComponent } from '../../../shared/components/help-tip/help-tip.component';
 import { BillingLinkDirective } from '../../../shared/billing-link.directive';
 import { fmtStorage, storageLevel, storagePercent, storageSplit } from '../../../shared/storage/storage-usage';
+import { formatClipLength } from '../../../shared/format/clip-length';
 
 interface TreeLesson {
   id: string;
@@ -38,6 +39,8 @@ interface TreeLesson {
   sort_order: number;
   is_required: boolean;
   estimated_duration_minutes: number | null;
+  /** LF28: real clip length of a video/audio lesson. */
+  media_duration_seconds?: number | null;
   /** LF4: saved unlock day (scheduled courses). */
   unlock_offset_days?: number | null;
   unlock_absolute_at?: string | null;
@@ -157,6 +160,10 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   readonly lDesc = signal('');
   readonly lRequired = signal(true);
   readonly lEstTime = signal<number | null>(null);
+  /** LF28: real clip length (seconds) of the selected video/audio lesson, from the editor. */
+  readonly lMediaSecs = signal<number | null>(null);
+  readonly isMediaLesson = computed(() => this.selType() === 'video' || this.selType() === 'audio');
+  readonly clipLength = formatClipLength;
   readonly lCompletion = signal<'mark_complete' | 'quiz_passed'>('mark_complete');
 
   readonly lessonIndex = computed(() => {
@@ -297,6 +304,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
                 sort_order: l.sort_order,
                 is_required: l.is_required,
                 estimated_duration_minutes: l.estimated_duration_minutes,
+                media_duration_seconds: l.media_duration_seconds ?? null,
                 unlock_offset_days: l.unlock_offset_days ?? null,
                 unlock_absolute_at: l.unlock_absolute_at ?? null,
               })),
@@ -387,6 +395,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     this.lDesc.set('');
     this.lRequired.set(l.is_required);
     this.lEstTime.set(l.estimated_duration_minutes);
+    this.lMediaSecs.set(l.media_duration_seconds ?? null);
     void this.loadLessonDetail(l.id);
   }
 
@@ -736,6 +745,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
         sort_order: l.sort_order,
         is_required: l.is_required,
         estimated_duration_minutes: l.estimated_duration_minutes,
+        media_duration_seconds: null, // LF28: a new lesson has no file yet
       };
       this.modules.update((ms) =>
         ms.map((m) => (m.id === moduleId ? { ...m, lessons: [...m.lessons, node] } : m)),
@@ -861,10 +871,13 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     void this.refreshReadiness();
   }
 
-  /** Auto-fill estimated time from an uploaded video/audio — only if the admin hasn't set one. */
+  /**
+   * Estimated time from an uploaded file. LF28: for video/audio it always follows the file (the
+   * field is read-only there); for a PDF it only fills an empty field.
+   */
   onMediaDuration(minutes: number): void {
     const cur = this.lEstTime();
-    if (cur !== null && (cur as unknown as string) !== '') return;
+    if (!this.isMediaLesson() && cur !== null && (cur as unknown as string) !== '') return;
     this.lEstTime.set(minutes);
     this.saveEstTime();
   }
