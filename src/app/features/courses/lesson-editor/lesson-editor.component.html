@@ -207,20 +207,49 @@
                 @if (videoEncoding()) {
                   <div class="encode-overlay">
                     <div class="encode-overlay__spin"></div>
-                    <div class="encode-overlay__text">Processing video… {{ videoEncodePct() }}%</div>
-                    <div class="encode-overlay__bar"><span [style.width.%]="videoEncodePct()"></span></div>
+                    @switch (videoEncodePhase()) {
+                      @case ('queued') { <div class="encode-overlay__text">Waiting in Bunny's queue…</div> }
+                      @case ('check_failed') { <div class="encode-overlay__text">Checking the video status…</div> }
+                      @default {
+                        <div class="encode-overlay__text">Processing video… {{ videoEncodePct() }}%</div>
+                        <div class="encode-overlay__bar"><span [style.width.%]="videoEncodePct()"></span></div>
+                      }
+                    }
                   </div>
                 }
               </div>
-              @if (videoEncodeError()) {
-                <div class="lc-field__hint lc-field__hint--error">We couldn't process this video. Try replacing it.</div>
-              } @else if (videoEncoding()) {
-                <div class="lc-field__hint">Processing video, {{ videoEncodePct() }}%. It will play once ready.</div>
-              } @else {
-                <div class="lc-field__hint lc-field__hint--split">
-                  <span>Ready to play.</span>
-                  @if (videoSize()) { <span>File size: {{ fmtSize(videoSize()) }}</span> }
-                </div>
+              <!-- LF36: the real Bunny state, never a silent "0%". -->
+              @switch (videoEncodePhase()) {
+                @case ('error') {
+                  <div class="lc-field__hint lc-field__hint--error">We couldn't process this video. Try replacing it.</div>
+                }
+                @case ('queued') {
+                  <div class="lc-field__hint" data-testid="encode-hint">Waiting in Bunny's queue. It usually starts within a minute. You can leave this page; it carries on.</div>
+                }
+                @case ('processing') {
+                  <div class="lc-field__hint" data-testid="encode-hint">Processing video, {{ videoEncodePct() }}%. It will play once ready. You can leave this page; it carries on.</div>
+                }
+                @case ('check_failed') {
+                  <div class="lc-field__hint lc-field__hint--error" data-testid="encode-hint">
+                    We could not reach Bunny to check this video. It may still be processing.
+                    <button type="button" class="encode-again" (click)="checkEncodeAgain()">Check again</button>
+                  </div>
+                }
+                @case ('timed_out') {
+                  <div class="lc-field__hint" data-testid="encode-hint">
+                    Still not ready after 20 minutes. Long videos can take longer; check again later.
+                    <button type="button" class="encode-again" (click)="checkEncodeAgain()">Check again</button>
+                  </div>
+                }
+                @case ('checking') {
+                  <div class="lc-field__hint">Checking the video status…</div>
+                }
+                @default {
+                  <div class="lc-field__hint lc-field__hint--split">
+                    <span>Ready to play.</span>
+                    @if (videoSize()) { <span>File size: {{ fmtSize(videoSize()) }}</span> }
+                  </div>
+                }
               }
             } @else {
               <video class="editor__video" [src]="videoUrl()" controls preload="metadata" (loadedmetadata)="onVideoMeta($event)"></video>

@@ -246,3 +246,16 @@
   .ql-editor { min-height: 320px; max-height: 560px; overflow-y: auto; line-height: 1.6; }
   .ql-editor.ql-blank::before { color: var(--color-text-light); font-style: normal; }
 }
+
+/* LF36: "Check again" after a failed status check or the 20-minute limit. */
+.encode-again {
+  margin-left: 0.375rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  &:hover { text-decoration: underline; }
+}

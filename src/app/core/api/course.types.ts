@@ -400,3 +400,10 @@ export interface PreviewTree {
   course: CourseDetail;
   modules: PreviewModule[];
 }
+
+/** What the API answers for a Bunny video's encoding (LF36). */
+export interface EncodeStatus {
+  encoding: boolean;
+  progress: number;
+  state: 'queued' | 'processing' | 'ready' | 'error' | 'check_failed';
+}

@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   AudioContent,
+  EncodeStatus,
   ExternalLinkContent,
   GalleryContent,
   PdfContent,
@@ -108,9 +109,9 @@ export class LessonContentApiService {
   /** Poll Bunny Stream transcode progress after upload. */
   getVideoEncodeStatus(
     lessonId: string,
-  ): Promise<{ encoding: boolean; progress: number; state: 'ready' | 'processing' | 'error' }> {
+  ): Promise<EncodeStatus> {
     return firstValueFrom(
-      this.http.get<{ encoding: boolean; progress: number; state: 'ready' | 'processing' | 'error' }>(
+      this.http.get<EncodeStatus>(
         `${this.base}/${lessonId}/video/encode-status`,
       ),
     );

@@ -7,6 +7,7 @@ import {
   EventEmitter,
   Input,
   OnChanges,
+  OnDestroy,
   Output,
   ViewChild,
   computed,
@@ -31,6 +32,7 @@ import {
 } from '../../../core/upload/upload-limits';
 import { QuizEditorComponent } from '../quiz-editor/quiz-editor.component';
 import { PdfPreviewComponent } from './pdf-preview.component';
+import { EncodeWatcher } from './encode-watcher';
 import Quill from 'quill';
 import { installLinkBox } from '../../../shared/editor/quill-link';
 
@@ -58,7 +60,7 @@ const Delta = Quill.import('delta') as unknown as new () => unknown;
   templateUrl: './lesson-editor.component.html',
   styleUrl: './lesson-editor.component.scss',
 })
-export class LessonEditorComponent implements OnChanges {
+export class LessonEditorComponent implements OnChanges, OnDestroy {
   @Input({ required: true }) lessonId!: string;
   @Input({ required: true }) contentType!: LessonContentType;
   @Output() changed = new EventEmitter<void>();
@@ -392,10 +394,17 @@ export class LessonEditorComponent implements OnChanges {
   readonly videoUrl = signal<string | null>(null);
   readonly videoUploading = signal(false);
   readonly videoUploadPct = signal<number | null>(null);
-  readonly videoEncoding = signal(false);
-  readonly videoEncodePct = signal(0);
-  readonly videoEncodeError = signal(false);
-  private videoPollTimer: ReturnType<typeof setTimeout> | null = null;
+  /** LF36: Bunny encode status for this lesson's video (one polling loop, real state). */
+  readonly encode = new EncodeWatcher(
+    () => this.contentApi.getVideoEncodeStatus(this.lessonId),
+    // The iframe loaded Bunny's "Processing video" placeholder during transcode
+    // and won't refresh itself — reload it now that the video is ready to play.
+    (wasEncoding) => { if (wasEncoding) this.videoReloadKey.update((k) => k + 1); },
+  );
+  readonly videoEncodePhase = computed(() => this.encode.view().phase);
+  readonly videoEncodePct = computed(() => this.encode.view().progress);
+  /** Bunny is working on it: the player shows the overlay. */
+  readonly videoEncoding = computed(() => ['queued', 'processing', 'check_failed'].includes(this.videoEncodePhase()));
   readonly videoIsEmbed = computed(() => (this.videoUrl() ?? '').includes('mediadelivery.net'));
   readonly videoSize = signal(0);
   readonly videoDuration = signal<number | null>(null);
@@ -471,7 +480,8 @@ export class LessonEditorComponent implements OnChanges {
     this.savedAt.set(null);
     this.videoUrl.set(null);
     this.audioUrl.set(null);
-    this.stopEncodePolling();
+    this.encode.stop();
+    this.encode.view.set({ phase: 'idle', progress: 0 });
     if (this.contentType === 'video') {
       this.loading.set(true);
       try {
@@ -483,7 +493,7 @@ export class LessonEditorComponent implements OnChanges {
         this.videoRequireWatch.set((c?.min_watch_percent ?? 0) > 0);
         this.videoMinWatch.set(c?.min_watch_percent && c.min_watch_percent > 0 ? c.min_watch_percent : 90);
         // A Bunny video may still be transcoding when re-opened — resume polling.
-        if (this.videoIsEmbed()) this.startEncodePolling();
+        if (this.videoIsEmbed()) this.encode.start(false);
       } finally {
         this.loading.set(false);
       }
@@ -600,7 +610,7 @@ export class LessonEditorComponent implements OnChanges {
         this.videoSize.set(c.file_size_bytes);
         this.videoMinWatch.set(c.min_watch_percent > 0 ? c.min_watch_percent : 90);
         this.videoRequireWatch.set(c.min_watch_percent > 0);
-        this.startEncodePolling(); // show Bunny transcode progress
+        this.encode.start(true); // show Bunny transcode progress
       } else {
         const c = await this.contentApi.uploadVideo(this.lessonId, file);
         this.videoUrl.set(c.video_url);
@@ -642,45 +652,13 @@ export class LessonEditorComponent implements OnChanges {
     });
   }
 
-  /** Poll Bunny for transcode progress until the video is playable (or errors). */
-  startEncodePolling(): void {
-    this.stopEncodePolling();
-    this.videoEncoding.set(true);
-    this.videoEncodeError.set(false);
-    this.videoEncodePct.set(0);
-    const lessonAtStart = this.lessonId;
-    let sawEncoding = false;
-    const tick = async (): Promise<void> => {
-      if (lessonAtStart !== this.lessonId) return; // switched lessons — abort
-      try {
-        const s = await this.contentApi.getVideoEncodeStatus(this.lessonId);
-        this.videoEncodePct.set(s.progress);
-        if (s.state === 'error') {
-          this.videoEncoding.set(false);
-          this.videoEncodeError.set(true);
-          return;
-        }
-        if (!s.encoding) {
-          this.videoEncoding.set(false);
-          // The iframe loaded Bunny's "Processing video" placeholder during transcode
-          // and won't refresh itself — reload it now that the video is ready to play.
-          if (sawEncoding) this.videoReloadKey.update((k) => k + 1);
-          return;
-        }
-        sawEncoding = true;
-        this.videoPollTimer = setTimeout(() => void tick(), 3000);
-      } catch {
-        this.videoPollTimer = setTimeout(() => void tick(), 5000);
-      }
-    };
-    void tick();
+  /** LF36 "Check again": a fresh round of status checks after a failed check or the time limit. */
+  checkEncodeAgain(): void {
+    this.encode.start(false);
   }
-  private stopEncodePolling(): void {
-    if (this.videoPollTimer) {
-      clearTimeout(this.videoPollTimer);
-      this.videoPollTimer = null;
-    }
-    this.videoEncoding.set(false);
+
+  ngOnDestroy(): void {
+    this.encode.stop(); // no polling after the editor closes
   }
   /** Read duration + resolution from the player once metadata loads (no transcoding). */
   onVideoMeta(ev: Event): void {
