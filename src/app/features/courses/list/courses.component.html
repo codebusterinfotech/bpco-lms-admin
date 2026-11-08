@@ -214,7 +214,7 @@
             <span class="field__hint">you can change it anytime</span>
           </label>
           <p-select styleClass="eh-select-full" [options]="categoryFormOptions()" [ngModel]="fCategoryId() ?? ''"
-            (onChange)="fCategoryId.set($event.value || null)" optionLabel="label" optionValue="value"
+            (onChange)="fCategoryId.set($event.value || null)" name="category" optionLabel="label" optionValue="value"
             placeholder="Select a category" appendTo="body" />
         </div>
 
