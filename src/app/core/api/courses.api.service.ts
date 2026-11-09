@@ -1,5 +1,6 @@
 // src/app/core/api/courses.api.service.ts
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
+import { SKIP_ERROR_TOAST } from './error.interceptor';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -11,6 +12,7 @@ import {
   CourseListQuery,
   CreateCoursePayload,
   CursorPage,
+  DeletedCoursesResponse,
   DestructiveImpact,
   PreviewTree,
   PublishReadiness,
@@ -66,6 +68,24 @@ export class CoursesApiService {
     return firstValueFrom(
       this.http.post<CourseDetail>(`${this.base}/${id}/archive`, reason ? { reason } : {}),
     );
+  }
+
+  /**
+   * LF35: delete a course. `confirm=delete` is what the admin typed (the API checks it too);
+   * `force` is the "I understand" tick when learners are enrolled. The delete window shows its
+   * own error, so no global toast.
+   */
+  deleteCourse(id: string, force: boolean): Promise<void> {
+    let params = new HttpParams().set('confirm', 'delete');
+    if (force) params = params.set('force', 'true');
+    return firstValueFrom(
+      this.http.delete<void>(`${this.base}/${id}`, { params, context: new HttpContext().set(SKIP_ERROR_TOAST, true) }),
+    );
+  }
+
+  /** LF35: deleted courses for the read-only Deleted tab (admins only). */
+  listDeleted(): Promise<DeletedCoursesResponse> {
+    return firstValueFrom(this.http.get<DeletedCoursesResponse>(`${this.base}/deleted`));
   }
 
   publishReadiness(id: string): Promise<PublishReadiness> {

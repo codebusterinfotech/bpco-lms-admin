@@ -407,3 +407,22 @@ export interface EncodeStatus {
   progress: number;
   state: 'queued' | 'processing' | 'ready' | 'error' | 'check_failed';
 }
+
+/** LF35: one row of the read-only Deleted tab. */
+export interface DeletedCourse {
+  id: string;
+  title: string;
+  lesson_count: number;
+  deleted_at: string;
+  deleted_by_name: string | null;
+  /** When the nightly job removes its videos and files (deleted_at + retention days). */
+  files_remove_on: string;
+  /** Set once its files were removed. */
+  files_removed_at: string | null;
+}
+
+export interface DeletedCoursesResponse {
+  /** The workspace's retention days for deleted content (default 30). */
+  retention_days: number;
+  courses: DeletedCourse[];
+}

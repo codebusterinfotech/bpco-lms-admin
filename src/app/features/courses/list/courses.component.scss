@@ -138,3 +138,13 @@ tbody tr.drop-target td { box-shadow: inset 0 2px 0 var(--color-primary); }
 .storage-meter__upgrade { font-size: 0.6875rem; font-weight: 600; color: var(--color-primary); text-decoration: none; &:hover { text-decoration: underline; } }
 .storage-meter--full .storage-meter__upgrade { color: #b91c1c; }
 @media (max-width: 720px) { .page-header { flex-wrap: wrap; gap: 0.75rem; } .storage-meter { min-width: 0; flex: 1; } }
+
+// ---- LF35: delete window and the read-only Deleted tab ----
+.btn-danger { background: var(--color-danger); color: #fff; border-color: var(--color-danger); &:hover:not(:disabled) { filter: brightness(0.92); } &:disabled { opacity: .5; cursor: not-allowed; } }
+.modal--narrow { max-width: 460px; }
+.delete-help { margin: 0 0 1rem; font-size: 0.875rem; line-height: 1.5; color: var(--color-text-muted); }
+.delete-warning { margin-bottom: 1rem; padding: 0.75rem 0.875rem; border-radius: 8px; background: var(--color-danger-soft, #fef2f2); color: var(--color-danger); font-size: 0.8125rem; font-weight: 500; line-height: 1.45; }
+.delete-ack { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; color: var(--color-text); font-weight: 500; cursor: pointer; }
+.deleted-help { margin: 0 2rem 0.75rem; font-size: 0.8125rem; color: var(--color-text-muted); }
+.deleted-row td { color: var(--color-text-muted); }
+.deleted-title { color: var(--color-text); font-weight: 500; }

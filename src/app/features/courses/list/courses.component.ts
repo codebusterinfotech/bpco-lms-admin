@@ -5,14 +5,15 @@ import { Select } from 'primeng/select';
 import { SelectAutoFilterDirective } from '../../../shared/select-auto-filter.directive';
 import { Router } from '@angular/router';
 import { CoursesApiService } from '../../../core/api/courses.api.service';
-import { CourseListItem, CourseStatus } from '../../../core/api/course.types';
+import { CourseListItem, CourseStatus, DeletedCourse } from '../../../core/api/course.types';
+import { MessageService } from 'primeng/api';
 import { apiError } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { HelpTipComponent } from '../../../shared/components/help-tip/help-tip.component';
 import { BillingLinkDirective } from '../../../shared/billing-link.directive';
 import { fmtStorage, storageLevel, storagePercent } from '../../../shared/storage/storage-usage';
 
-type StatusFilter = 'all' | CourseStatus;
+type StatusFilter = 'all' | CourseStatus | 'deleted';
 type SortValue = 'created_at_desc' | 'updated_at_desc' | 'title_asc' | 'sort_order_asc';
 
 interface SelectOption {
@@ -37,6 +38,7 @@ export class CoursesComponent implements OnInit {
   private api = inject(CoursesApiService);
   private router = inject(Router);
   private auth = inject(AuthService);
+  private toast = inject(MessageService);
 
   // ---- LF22: workspace storage against the plan (all courses that are not deleted) ----
   private readonly storage = computed(() => this.auth.workspace()?.usage?.storage ?? null);
@@ -62,7 +64,31 @@ export class CoursesComponent implements OnInit {
     { label: 'Draft', value: 'draft' },
     { label: 'Published', value: 'published' },
     { label: 'Archived', value: 'archived' },
+    // LF35: read-only list of deleted courses, admins only.
+    ...(this.isAdmin ? [{ label: 'Deleted', value: 'deleted' as StatusFilter }] : []),
   ];
+  readonly showingDeleted = computed(() => this.statusFilter() === 'deleted');
+
+  // ---- LF35: Deleted tab (read-only) and the delete window ----
+  readonly deleted = signal<DeletedCourse[]>([]);
+  /** The workspace's retention days for deleted content (from the API; 30 by default). */
+  readonly retentionDays = signal(30);
+  readonly deletedHelp = computed(
+    () => `Deleted courses are kept for ${this.retentionDays()} days. After that, their videos and files are removed from storage. This can't be undone.`,
+  );
+  readonly deleteTarget = signal<CourseListItem | null>(null);
+  readonly deleteWord = signal('');
+  readonly deleteAck = signal(false);
+  /** Learners enrolled, from the list or from the API's answer if more enrolled since. */
+  readonly deleteEnrolled = signal(0);
+  readonly deleting = signal(false);
+  readonly deleteError = signal<string | null>(null);
+  readonly deleteHelp = computed(
+    () => `It is removed from the course list and from learners, and stops counting towards your storage at once. You can't restore it yourself. After ${this.retentionDays()} days its videos and files are removed from storage.`,
+  );
+  readonly canDelete = computed(
+    () => this.deleteWord() === 'delete' && (this.deleteEnrolled() === 0 || this.deleteAck()) && !this.deleting(),
+  );
   readonly sortOptions: SelectOption[] = [
     { label: 'Newest first', value: 'created_at_desc' },
     { label: 'Recently updated', value: 'updated_at_desc' },
@@ -138,6 +164,7 @@ export class CoursesComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     void this.auth.loadWorkspaceStatus(); // LF22: fresh storage numbers for the meter
+    if (this.isAdmin) void this.loadDeleted(); // LF35: the retention days for the delete window
     await this.reload();
     try {
       const cats = await this.api.listCategories();
@@ -148,10 +175,11 @@ export class CoursesComponent implements OnInit {
   }
 
   private async reload(): Promise<void> {
+    if (this.showingDeleted()) return this.loadDeleted(true);
     this.loading.set(true);
     try {
       const res = await this.api.list({
-        status: this.statusFilter(),
+        status: this.statusFilter() as Exclude<StatusFilter, 'deleted'>,
         sort: this.sort(),
         category_id: this.categoryFilter() || undefined,
         limit: 100,
@@ -288,6 +316,63 @@ export class CoursesComponent implements OnInit {
       this.error.set(apiError(err).message ?? 'Could not archive the course.');
     }
   }
+  /** LF35: the Deleted tab's rows and the workspace's retention days. */
+  private async loadDeleted(showLoading = false): Promise<void> {
+    if (showLoading) this.loading.set(true);
+    try {
+      const res = await this.api.listDeleted();
+      this.deleted.set(res.courses);
+      this.retentionDays.set(res.retention_days || 30);
+      if (showLoading) this.error.set(null);
+    } catch {
+      if (showLoading) this.error.set('Could not load deleted courses.');
+    } finally {
+      if (showLoading) this.loading.set(false);
+    }
+  }
+
+  openDelete(c: CourseListItem, ev: Event): void {
+    ev.stopPropagation();
+    this.openMenuId.set(null);
+    this.deleteTarget.set(c);
+    this.deleteWord.set('');
+    this.deleteAck.set(false);
+    this.deleteEnrolled.set(c.enrolment_count ?? 0);
+    this.deleteError.set(null);
+  }
+  closeDelete(): void {
+    if (this.deleting()) return;
+    this.deleteTarget.set(null);
+  }
+  async confirmDelete(): Promise<void> {
+    const c = this.deleteTarget();
+    if (!c || !this.canDelete()) return;
+    this.deleting.set(true);
+    this.deleteError.set(null);
+    try {
+      await this.api.deleteCourse(c.id, this.deleteEnrolled() > 0 && this.deleteAck());
+      this.deleting.set(false);
+      this.deleteTarget.set(null);
+      this.toast.add({ severity: 'success', summary: 'Course deleted', detail: `${c.title} was deleted.`, life: 4000 });
+      void this.auth.loadWorkspaceStatus(); // storage drops at once
+      void this.loadDeleted();
+      await this.reload();
+    } catch (err) {
+      const e = apiError(err);
+      if (e.code === 'course_has_enrolments') {
+        // Learners enrolled since the list loaded: show the warning and ask for the tick.
+        this.deleteEnrolled.set(Number(e.details?.['enrolment_count']) || 1);
+        this.deleteAck.set(false);
+      }
+      this.deleteError.set(e.message ?? 'Could not delete the course.');
+      this.deleting.set(false);
+    }
+  }
+  /** "9 Nov 2026" */
+  dayMonthYear(iso: string): string {
+    return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
   notYet(ev: Event): void {
     ev.stopPropagation();
     this.openMenuId.set(null);
