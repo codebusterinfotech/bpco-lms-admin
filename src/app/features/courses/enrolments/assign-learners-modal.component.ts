@@ -71,6 +71,8 @@ export class AssignLearnersModalComponent implements OnInit {
     department: this.chosen().filter((c) => c.kind === 'department'),
   }));
   readonly resolvedCount = computed(() => this.dryRun()?.resolved_target_size ?? 0);
+  /** LF55: learners are picked but their count has not come back yet (shown as "Counting…", never 0). */
+  readonly counting = computed(() => this.chosen().length > 0 && (this.dryRun() === null || this.dryRunning()));
   // Plain methods: read ngModel-bound plain props (relativeDays/absoluteDate),
   // so they must re-run each CD cycle rather than only on signal changes.
   relativeValid(): boolean { return this.relativeDays >= 1 && this.relativeDays <= 365; }
@@ -194,7 +196,11 @@ export class AssignLearnersModalComponent implements OnInit {
     if (s === 3) void this.runDryRun(); // refresh preflight with full payload
   }
   next(): void {
-    if (this.step() === 1 && this.chosen().length) this.goStep(2);
+    if (this.step() === 1 && this.chosen().length) {
+      // LF55: fetch the count now instead of after the 400 ms wait, so step 2 shows it at once.
+      if (this.dryTimer) { clearTimeout(this.dryTimer); this.dryTimer = null; void this.runDryRun(); }
+      this.goStep(2);
+    }
     else if (this.step() === 2 && this.dueValid()) this.goStep(3);
   }
   back(): void {

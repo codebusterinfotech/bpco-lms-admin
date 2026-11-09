@@ -117,7 +117,7 @@
       @if (step() === 2) {
         <div class="step-heading">
           <h3>Set a due date</h3>
-          <span class="count-pill" (click)="goStep(1)">{{ resolvedCount() }} learner{{ resolvedCount() === 1 ? '' : 's' }}</span>
+          <span class="count-pill" (click)="goStep(1)">@if (counting()) { Counting… } @else { {{ resolvedCount() }} learner{{ resolvedCount() === 1 ? '' : 's' }} }</span>
         </div>
 
         <div class="due-cards">
