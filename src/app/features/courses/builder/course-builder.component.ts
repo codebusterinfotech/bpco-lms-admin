@@ -185,6 +185,9 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   onDescEditorCreated(q: Quill): void {
     installLinkBox(q);
   }
+  // LF50: how learners really see each image (measured on the learner app, desktop / tablet / phone).
+  readonly coverHelp = 'Learners see the cover cropped: a wide strip on course cards and a small square on Home and on phones. Keep the main subject and any text in the centre. For the small squares, add a square thumbnail below.';
+  readonly thumbHelp = 'Used in the small square tiles on the learner Home page and on the course page on phones. If empty, the cover is cut to a square.';
   readonly fullDescHelp = 'Shown on the course page learners see. Select text to make it bold, italic or underlined, or to add a link.';
   /** LF19: also save shortly after each change, because the link box takes focus out of the editor before the link is added. */
   private descTimer: ReturnType<typeof setTimeout> | null = null;

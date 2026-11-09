@@ -360,7 +360,7 @@
                   @if (audioThumb() || audioThumbPreview()) {
                     <button class="audio-thumb__remove" type="button" (click)="removeAudioThumb()">Remove</button>
                   }
-                  <span class="audio-thumb__hint">Square image · JPG or PNG · up to 5 MB · shown on the player.</span>
+                  <span class="audio-thumb__hint">Square · at least 400 × 400 px · JPG or PNG · up to 5 MB · shown as a small square on the player, on computers and phones.</span>
                 </div>
               </div>
               @if (audioThumbInfo()) { <div class="audio-thumb__info">{{ audioThumbInfo() }}</div> }
@@ -503,7 +503,7 @@
         <div class="lc-card">
           <div class="lc-card__head">
             <div>
-              <div class="lc-card__title">Images</div>
+              <div class="lc-card__title">Images <app-help-tip label="How gallery images show" [text]="galleryHelp" /></div>
               <div class="lc-card__sub">Up to {{ galMax() }} images per gallery. Drag to reorder. Click a caption to edit.</div>
             </div>
             <span class="gallery-count"><strong>{{ galImages().length }}</strong> / {{ galMax() }}</span>
@@ -552,7 +552,7 @@
                     <span class="upload-bar__fill" [style.width.%]="galUploadPct()"></span>
                   </div>
                 } @else {
-                  <span class="img-add__hint">JPG, PNG, WebP or GIF · up to 10 MB each</span>
+                  <span class="img-add__hint">JPG, PNG, WebP or GIF · up to 10 MB each · best 4:3, at least 1200 × 900 px</span>
                 }
               </div>
             }
@@ -562,7 +562,7 @@
             <div class="thumb-info">
               <span class="thumb-info__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
               <div class="thumb-info__text">
-                Each image is shown as uploaded. Images up to 1200 px wide load fastest.
+                {{ galleryHelp }}
               </div>
             </div>
           }

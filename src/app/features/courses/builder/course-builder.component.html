@@ -184,7 +184,8 @@
               <div class="canvas-card">
                 <div class="canvas-card__head"><span class="step-dot">1</span><h2>Course basics</h2></div>
                 <div class="field">
-                  <label class="field__label">Cover image <span class="req">*</span></label>
+                  <label class="field__label">Cover image <span class="req">*</span>
+                    <app-help-tip label="About the cover image" [text]="coverHelp" /></label>
                   <input #coverInput type="file" accept="image/png,image/jpeg,image/webp" hidden (change)="onCoverSelected($event)" />
                   <div class="cover-zone" (click)="coverInput.click()">
                     @if (coverPreview()) {
@@ -194,13 +195,15 @@
                     } @else {
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
                       <span class="cover-zone__text">Click to upload or drag an image</span>
-                      <span class="cover-zone__hint">16:9 recommended · JPG or PNG · up to 5 MB</span>
                     }
                   </div>
+                  <!-- LF50: always shown, also when replacing an image. -->
+                  <div class="image-size-hint">16:9 · at least 1280 × 720 px · JPG or PNG · up to 5 MB</div>
                   @if (coverInfo()) { <div class="field-info">{{ coverInfo() }}</div> }
                 </div>
                 <div class="field">
-                  <label class="field__label">Square thumbnail <span class="field__hint">optional — used in cards, lists &amp; certificates</span></label>
+                  <label class="field__label">Square thumbnail <span class="field__hint">optional — used in the small square tiles</span>
+                    <app-help-tip label="About the square thumbnail" [text]="thumbHelp" /></label>
                   <input #thumbInput type="file" accept="image/png,image/jpeg,image/webp" hidden (change)="onThumbSelected($event)" />
                   <div class="thumb-zone" (click)="thumbInput.click()">
                     @if (thumbPreview()) {
@@ -210,9 +213,9 @@
                     } @else {
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
                       <span class="cover-zone__text">Click to upload</span>
-                      <span class="cover-zone__hint">1:1 square · JPG or PNG · up to 5 MB</span>
                     }
                   </div>
+                  <div class="image-size-hint">1:1 square · at least 400 × 400 px · JPG or PNG · up to 5 MB</div>
                   @if (thumbInfo()) { <div class="field-info">{{ thumbInfo() }}</div> }
                 </div>
                 <div class="field">

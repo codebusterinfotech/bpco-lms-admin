@@ -35,6 +35,7 @@ import { PdfPreviewComponent } from './pdf-preview.component';
 import { EncodeWatcher } from './encode-watcher';
 import Quill from 'quill';
 import { installLinkBox } from '../../../shared/editor/quill-link';
+import { HelpTipComponent } from '../../../shared/components/help-tip/help-tip.component';
 
 // Quill defaults size/align to CSS classes (ql-size-*, ql-align-*), but the
 // server sanitizer strips class="", so those get lost on save. Switch them to
@@ -56,7 +57,7 @@ const Delta = Quill.import('delta') as unknown as new () => unknown;
  */
 @Component({
   selector: 'app-lesson-editor',
-  imports: [FormsModule, QuillEditorComponent, QuizEditorComponent, PdfPreviewComponent],
+  imports: [FormsModule, QuillEditorComponent, QuizEditorComponent, PdfPreviewComponent, HelpTipComponent],
   templateUrl: './lesson-editor.component.html',
   styleUrl: './lesson-editor.component.scss',
 })
@@ -413,6 +414,8 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
   /** Whether a minimum-watch requirement is enforced (toggle gates the % slider). */
   readonly videoRequireWatch = signal(true);
   // audio
+  /** LF50: learners see gallery images in a 4:3 frame (cropped); tapping shows the whole image. */
+  readonly galleryHelp = 'Learners see each image in a 4:3 frame, so the edges of wider or taller images are cut off. They can tap an image to see all of it.';
   readonly audioUrl = signal<string | null>(null);
   readonly audioUploading = signal(false);
   readonly audioUploadPct = signal<number | null>(null);
