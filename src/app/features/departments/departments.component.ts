@@ -1,5 +1,5 @@
 // src/app/features/departments/departments.component.ts
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Select } from 'primeng/select';
 import { SelectAutoFilterDirective } from '../../shared/select-auto-filter.directive';
@@ -119,6 +119,14 @@ export class DepartmentsComponent implements OnInit {
     else { this.sortKey.set(key); this.sortDir.set(key === 'users' ? 'desc' : 'asc'); }
   }
   toggleMenu(id: string): void { this.openMenuId.update((c) => (c === id ? null : id)); }
+
+  /** LF56: a click outside the ⋮ button and its menu, or Escape, closes the menu. */
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(ev: MouseEvent): void {
+    if (this.openMenuId() && !(ev.target as HTMLElement | null)?.closest('.row-actions')) this.openMenuId.set(null);
+  }
+  @HostListener('document:keydown.escape')
+  onEscape(): void { this.openMenuId.set(null); }
 
   // ---- modal ----
   openCreate(): void {

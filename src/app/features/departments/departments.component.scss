@@ -123,16 +123,20 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   margin: 0 2rem 2rem;
-  overflow: hidden;
+  // LF56: let the row ⋮ menu show outside the card (it was cut off on the last rows), like the
+  // Courses list. The header keeps the card's rounded top corners itself.
+  overflow: visible;
 }
+thead th:first-child { border-top-left-radius: var(--radius-lg); }
+thead th:last-child { border-top-right-radius: var(--radius-lg); }
 table {
   width: 100%;
   border-collapse: collapse;
 }
 thead {
-  background: #f9fafb;
   border-bottom: 1px solid var(--color-border);
 }
+thead th { background: #f9fafb; } // LF56: on the cells, so the rounded top corners stay clean
 th {
   text-align: left;
   padding: 0.75rem 1rem;
