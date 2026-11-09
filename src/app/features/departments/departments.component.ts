@@ -1,4 +1,5 @@
 // src/app/features/departments/departments.component.ts
+import { MessageService } from 'primeng/api';
 import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Select } from 'primeng/select';
@@ -38,6 +39,7 @@ interface SelectOption {
 export class DepartmentsComponent implements OnInit {
   private api = inject(DepartmentsApiService);
   private usersApi = inject(UsersApiService);
+  private toast = inject(MessageService);
 
   private readonly all = signal<DepartmentRow[]>([]);
   readonly loading = signal(true);
@@ -118,6 +120,56 @@ export class DepartmentsComponent implements OnInit {
     if (this.sortKey() === key) this.sortDir.update((d) => (d === 'asc' ? 'desc' : 'asc'));
     else { this.sortKey.set(key); this.sortDir.set(key === 'users' ? 'desc' : 'asc'); }
   }
+  // ---- LF69: delete a department, moving its people ----
+  readonly deleteTarget = signal<DepartmentRow | null>(null);
+  readonly deletePeople = signal(0);
+  readonly deleteMoveTo = signal<string | null>(null);
+  readonly deleting = signal(false);
+  readonly deleteError = signal<string | null>(null);
+  readonly deleteHelp = 'The department is removed from lists and pickers. Past enrolments keep its name, marked as deleted. This can\'t be undone.';
+  /** Where the people can go: every other department, or No department. */
+  readonly moveOptions = computed<SelectOption[]>(() => [
+    ...this.all().filter((d) => d.id !== this.deleteTarget()?.id).map((d) => ({ label: d.name, value: d.id })),
+    { label: 'No department', value: 'none' },
+  ]);
+  readonly canDelete = computed(() => !this.deleting() && (this.deletePeople() === 0 || !!this.deleteMoveTo()));
+
+  openDelete(d: DepartmentRow): void {
+    this.openMenuId.set(null);
+    this.deleteTarget.set(d);
+    this.deletePeople.set(d.userCount);
+    this.deleteMoveTo.set(null);
+    this.deleteError.set(null);
+  }
+  closeDelete(): void {
+    if (!this.deleting()) this.deleteTarget.set(null);
+  }
+  async confirmDelete(): Promise<void> {
+    const d = this.deleteTarget();
+    if (!d || !this.canDelete()) return;
+    this.deleting.set(true);
+    this.deleteError.set(null);
+    const moveTo = this.deletePeople() > 0 ? this.deleteMoveTo() : null;
+    try {
+      await this.api.remove(d.id, moveTo);
+      const people = this.deletePeople();
+      const where = moveTo === 'none' ? 'No department' : this.all().find((x) => x.id === moveTo)?.name;
+      const moved = people > 0 && where ? ` ${people} ${people === 1 ? 'person' : 'people'} moved to ${where}.` : '';
+      this.toast.add({ severity: 'success', summary: 'Department deleted', detail: `${d.name} deleted.${moved}`, life: 5000 });
+      this.deleting.set(false);
+      this.deleteTarget.set(null);
+      await this.reload();
+    } catch (err) {
+      const e = apiError(err);
+      if (e.code === 'department_has_people') {
+        // People joined since the list loaded: ask where they go.
+        this.deletePeople.set(Number(e.details?.['people']) || 1);
+      }
+      this.deleteError.set(e.message ?? 'Could not delete the department.');
+      this.deleting.set(false);
+    }
+  }
+
   toggleMenu(id: string): void { this.openMenuId.update((c) => (c === id ? null : id)); }
 
   /** LF56: a click outside the ⋮ button and its menu, or Escape, closes the menu. */

@@ -1,5 +1,6 @@
 // src/app/core/api/departments.api.service.ts
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { SKIP_ERROR_TOAST } from './error.interceptor';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -39,6 +40,15 @@ export class DepartmentsApiService {
 
   create(payload: CreateDepartmentPayload): Promise<DepartmentDto> {
     return firstValueFrom(this.http.post<DepartmentDto>(this.base, payload));
+  }
+
+  /**
+   * LF69: delete a department; its people move to `moveTo` (a department id, or 'none').
+   * The delete window shows its own error, so no global toast.
+   */
+  remove(id: string, moveTo: string | null): Promise<void> {
+    const params = moveTo ? new HttpParams().set('move_to', moveTo) : new HttpParams();
+    return firstValueFrom(this.http.delete<void>(`${this.base}/${id}`, { params, context: new HttpContext().set(SKIP_ERROR_TOAST, true) }));
   }
 
   update(id: string, payload: UpdateDepartmentPayload): Promise<DepartmentDto> {
