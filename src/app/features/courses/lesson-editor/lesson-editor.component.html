@@ -195,11 +195,18 @@
             @if (videoUrl()) {
               <button class="btn btn-secondary" type="button" [disabled]="videoUploading()" (click)="videoInput.click()">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                {{ videoUploading() ? 'Uploading…' : 'Replace…' }}
+                {{ videoUploading() ? 'Uploading' + (videoUploadPct() !== null ? ' ' + videoUploadPct() + '%' : '') : 'Replace…' }}
               </button>
             }
           </div>
 
+          <!-- LF62: replacing shows the upload; the current video stays until the new one has uploaded. -->
+          @if (videoUrl() && videoUploading()) {
+            <div class="replace-progress" role="status" data-testid="replace-progress">
+              <div class="replace-progress__text">Uploading new video@if (videoUploadPct() !== null) {, {{ videoUploadPct() }}%}. The current video stays until the new one has uploaded.</div>
+              <div class="upload-bar" [class.upload-bar--indeterminate]="videoUploadPct() === null"><span class="upload-bar__fill" [style.width.%]="videoUploadPct()"></span></div>
+            </div>
+          }
           @if (videoUrl()) {
             @if (videoIsEmbed()) {
               <div class="editor__embed">
@@ -245,10 +252,12 @@
                   <div class="lc-field__hint">Checking the video status…</div>
                 }
                 @default {
+                  @if (!videoUploading()) {
                   <div class="lc-field__hint lc-field__hint--split">
                     <span>Ready to play.</span>
                     @if (videoSize()) { <span>File size: {{ fmtSize(videoSize()) }}</span> }
                   </div>
+                  }
                 }
               }
             } @else {
@@ -317,11 +326,18 @@
             @if (audioUrl()) {
               <button class="btn btn-secondary" type="button" [disabled]="audioUploading()" (click)="audioInput.click()">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                {{ audioUploading() ? 'Uploading…' : 'Replace…' }}
+                {{ audioUploading() ? 'Uploading' + (audioUploadPct() !== null ? ' ' + audioUploadPct() + '%' : '') : 'Replace…' }}
               </button>
             }
           </div>
 
+          <!-- LF62: replacing shows the upload; the current audio stays until the new one has uploaded. -->
+          @if (audioUrl() && audioUploading()) {
+            <div class="replace-progress" role="status" data-testid="replace-progress">
+              <div class="replace-progress__text">Uploading new audio@if (audioUploadPct() !== null) {, {{ audioUploadPct() }}%}. The current audio stays until the new one has uploaded.</div>
+              <div class="upload-bar" [class.upload-bar--indeterminate]="audioUploadPct() === null"><span class="upload-bar__fill" [style.width.%]="audioUploadPct()"></span></div>
+            </div>
+          }
           @if (audioUrl()) {
             <div class="audio-player">
               <div class="audio-player__top">
@@ -418,11 +434,18 @@
             @if (pdfUrl()) {
               <button class="btn btn-secondary" type="button" [disabled]="pdfUploading()" (click)="pdfInput.click()">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                {{ pdfUploading() ? 'Uploading…' : 'Replace…' }}
+                {{ pdfUploading() ? 'Uploading' + (pdfUploadPct() !== null ? ' ' + pdfUploadPct() + '%' : '') : 'Replace…' }}
               </button>
             }
           </div>
 
+          <!-- LF62: replacing shows the upload; the current PDF stays until the new one has uploaded. -->
+          @if (pdfUrl() && pdfUploading()) {
+            <div class="replace-progress" role="status" data-testid="replace-progress">
+              <div class="replace-progress__text">Uploading new PDF@if (pdfUploadPct() !== null) {, {{ pdfUploadPct() }}%}. The current PDF stays until the new one has uploaded.</div>
+              <div class="upload-bar" [class.upload-bar--indeterminate]="pdfUploadPct() === null"><span class="upload-bar__fill" [style.width.%]="pdfUploadPct()"></span></div>
+            </div>
+          }
           @if (pdfUrl()) {
             <div class="pdf-source">
               <!-- Thumbnail preview -->
