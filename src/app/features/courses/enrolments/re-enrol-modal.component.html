@@ -40,7 +40,7 @@
           <input type="radio" name="preserve" [checked]="preserve()" (change)="preserve.set(true)">
           <div class="preserve-card__main">
             <span class="preserve-card__title">Preserve completed lessons <span class="pill-reco">Recommended</span></span>
-            <span class="preserve-card__desc">{{ prevLessonsCompleted }} lessons stay done. Learner resumes where they left off. Quizzes must be retaken.</span>
+            <span class="preserve-card__desc">{{ prevLessonsCompleted | plural:'lesson' }} {{ prevLessonsCompleted === 1 ? 'stays' : 'stay' }} done. Learner resumes where they left off. Quizzes must be retaken.</span>
           </div>
         </label>
         <label class="preserve-card" [class.preserve-card--selected]="!preserve()">

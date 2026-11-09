@@ -1,4 +1,5 @@
 // src/app/features/users/bulk-user-modal.component.ts
+import { PluralPipe } from '../../shared/pipes/plural.pipe';
 import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { UsersApiService } from '../../core/api/users.api.service';
@@ -58,7 +59,7 @@ export class BulkUserModalComponent implements OnInit {
         const items = (res as { items?: { id: string; title: string; status?: string; category?: { name?: string } | null; lesson_count?: number }[] }).items ?? [];
         this.options.set(items
           .filter((c) => c.status === 'published')
-          .map((c) => ({ id: c.id, name: c.title, meta: c.category?.name ?? `${c.lesson_count ?? 0} lessons` })));
+          .map((c) => ({ id: c.id, name: c.title, meta: c.category?.name ?? new PluralPipe().transform(c.lesson_count, 'lesson') })));
       } else {
         const res = await this.api.list({ role: 'manager', pageSize: 100 });
         this.options.set(res.items.map((u) => ({ id: u.id, name: u.name, meta: u.designation ?? u.email })));

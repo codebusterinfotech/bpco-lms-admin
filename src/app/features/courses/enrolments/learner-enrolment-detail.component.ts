@@ -1,4 +1,5 @@
 // src/app/features/courses/enrolments/learner-enrolment-detail.component.ts
+import { PluralPipe } from '../../../shared/pipes/plural.pipe';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { TitleCasePipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -21,7 +22,7 @@ import { HelpTipComponent } from '../../../shared/components/help-tip/help-tip.c
 /** Learner enrolment detail (mockup 03). Full-page route. */
 @Component({
   selector: 'app-learner-enrolment-detail',
-  imports: [TitleCasePipe, DueDateModalComponent, CancelModalComponent, ReEnrolModalComponent, AttemptDetailModalComponent, HelpTipComponent],
+  imports: [PluralPipe, TitleCasePipe, DueDateModalComponent, CancelModalComponent, ReEnrolModalComponent, AttemptDetailModalComponent, HelpTipComponent],
   templateUrl: './learner-enrolment-detail.component.html',
   styleUrl: './learner-enrolment-detail.component.scss',
 })

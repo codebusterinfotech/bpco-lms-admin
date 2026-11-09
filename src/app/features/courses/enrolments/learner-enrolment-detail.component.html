@@ -110,7 +110,7 @@
                 <svg class="mod__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
                 <span class="mod__num">M{{ mi + 1 }}</span>
                 <span class="mod__title">{{ mod.title }}</span>
-                <span class="mod__meta">{{ mod.lessons_completed }} / {{ mod.total_required_lessons }} lessons</span>
+                <span class="mod__meta">{{ mod.lessons_completed }} / {{ mod.total_required_lessons | plural:'lesson' }}</span>
                 <div class="mod__prog"><div class="mini-bar"><div class="mini-bar__fill"
                      [class.mini-bar__fill--done]="mod.status === 'completed'"
                      [class.mini-bar__fill--zero]="mod.lessons_completed === 0"
@@ -206,7 +206,7 @@
           <div class="timestat__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
           <div>
             <div class="timestat__big">{{ fmtClock(totalTimeSeconds()) }}</div>
-            <div class="timestat__sub">Across {{ d.enrolment.lessons_completed_count }} completed lessons</div>
+            <div class="timestat__sub">Across {{ d.enrolment.lessons_completed_count | plural:'completed lesson' }}</div>
           </div>
         </div>
         <div class="timestat__grid">

@@ -1,4 +1,5 @@
 // src/app/features/courses/enrolments/re-enrol-modal.component.ts
+import { PluralPipe } from '../../../shared/pipes/plural.pipe';
 import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { EnrolmentsApiService, DueDateMode } from '../../../core/api/enrolments.api.service';
@@ -7,7 +8,7 @@ import { apiError } from '../../../core/api/api-error';
 /** Re-enrol modal (07). Opened for cancelled / expired enrolments. */
 @Component({
   selector: 'app-re-enrol-modal',
-  imports: [FormsModule],
+  imports: [PluralPipe, FormsModule],
   templateUrl: './re-enrol-modal.component.html',
   styleUrl: './re-enrol-modal.component.scss',
 })

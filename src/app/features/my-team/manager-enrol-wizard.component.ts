@@ -1,4 +1,5 @@
 // src/app/features/my-team/manager-enrol-wizard.component.ts
+import { PluralPipe } from '../../shared/pipes/plural.pipe';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -16,7 +17,7 @@ type DueMode = 'course_default' | 'absolute' | 'relative' | 'none';
 /** Manager enrol wizard (M5 mockups 18–21). 4 steps: course → reports → review → done. */
 @Component({
   selector: 'app-manager-enrol-wizard',
-  imports: [FormsModule, Select, SelectAutoFilterDirective],
+  imports: [PluralPipe, FormsModule, Select, SelectAutoFilterDirective],
   templateUrl: './manager-enrol-wizard.component.html',
   styleUrl: './manager-enrol-wizard.component.scss',
 })
