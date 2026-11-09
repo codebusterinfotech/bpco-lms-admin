@@ -60,11 +60,17 @@ export class CertificatesApiService {
     const qs = includeArchived ? '?include_archived=true' : '';
     return firstValueFrom(this.http.get<{ signatories: Signatory[] }>(`${this.base}/certificate-signatories${qs}`));
   }
+  /** The signatory window shows its own "Save failed" message (LF30), so no global toast. */
   createSignatory(body: { full_name: string; designation: string; is_default?: boolean }): Promise<Signatory> {
-    return firstValueFrom(this.http.post<Signatory>(`${this.base}/certificate-signatories`, body));
+    return firstValueFrom(this.http.post<Signatory>(`${this.base}/certificate-signatories`, body, {
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    }));
   }
-  patchSignatory(id: string, body: Record<string, unknown>): Promise<Signatory> {
-    return firstValueFrom(this.http.patch<Signatory>(`${this.base}/certificate-signatories/${id}`, body));
+  /** `ownMessage`: the caller shows its own error, so no global toast (LF30). */
+  patchSignatory(id: string, body: Record<string, unknown>, opts: { ownMessage?: boolean } = {}): Promise<Signatory> {
+    return firstValueFrom(this.http.patch<Signatory>(`${this.base}/certificate-signatories/${id}`, body, {
+      context: new HttpContext().set(SKIP_ERROR_TOAST, !!opts.ownMessage),
+    }));
   }
   /** The signatory window shows its own message when this fails (LF6), so no global toast. */
   uploadSignature(id: string, file: File): Promise<{ id: string; signature_url: string; uploaded_at: string }> {

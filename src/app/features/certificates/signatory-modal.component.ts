@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { CertificatesApiService, Signatory } from '../../core/api/certificates.api.service';
 import { UPLOAD_LIMITS, tooLargeMessage, withinLimit } from '../../core/upload/upload-limits';
+import { apiError } from '../../core/api/api-error';
 
 /** M6 mockup 02 — add / edit signatory modal (name, designation, default, signature PNG). */
 @Component({
@@ -95,7 +96,7 @@ export class SignatoryModalComponent implements OnInit {
     try {
       let id = this.editing?.id;
       if (this.editing) {
-        await this.api.patchSignatory(id!, { full_name: this.fullName.trim(), designation: this.designation.trim(), ...(this.isDefault && !this.editing.is_default ? { is_default: true } : {}) });
+        await this.api.patchSignatory(id!, { full_name: this.fullName.trim(), designation: this.designation.trim(), ...(this.isDefault && !this.editing.is_default ? { is_default: true } : {}) }, { ownMessage: true });
       } else {
         const created = await this.api.createSignatory({ full_name: this.fullName.trim(), designation: this.designation.trim(), is_default: this.isDefault });
         id = created.id;
@@ -106,7 +107,7 @@ export class SignatoryModalComponent implements OnInit {
         try {
           await this.api.uploadSignature(id, this.file);
         } catch (e) {
-          const reason = (e as { error?: { error?: { message?: string } } })?.error?.error?.message ?? 'Something went wrong.';
+          const reason = apiError(e).message ?? 'Something went wrong.';
           this.partialError.set(`Signatory added, but the signature image could not be uploaded: ${reason} Try again or close.`);
           this.changed.emit();
           return;
@@ -116,7 +117,7 @@ export class SignatoryModalComponent implements OnInit {
       this.toast.add({ severity: 'success', summary: isNew ? 'Signatory added' : 'Signatory updated', life: 3000 });
       this.saved.emit();
     } catch (e) {
-      this.toast.add({ severity: 'error', summary: 'Save failed', detail: (e as { error?: { error?: { message?: string } } })?.error?.error?.message ?? 'Could not save.', life: 4000 });
+      this.toast.add({ severity: 'error', summary: 'Save failed', detail: apiError(e).message ?? 'Could not save.', life: 6000 });
     } finally { this.saving.set(false); }
   }
 
