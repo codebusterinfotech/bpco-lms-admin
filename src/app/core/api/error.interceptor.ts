@@ -1,4 +1,5 @@
 // src/app/core/api/error.interceptor.ts
+import { rememberReturnTo } from '../auth/return-to';
 import { goToChoosePassword } from '../auth/role.guard';
 import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
@@ -49,6 +50,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
     catchError((err: HttpErrorResponse) => {
       if (err.status === 401 && !isAuthEndpoint) {
         auth.clearSession();
+        rememberReturnTo(router.url); // LF61: back to this page after signing in again
         void router.navigate(['/login']);
         toast.add({
           severity: 'warn',

@@ -1,4 +1,5 @@
 // src/app/features/auth/login/login.component.ts
+import { takeReturnTo } from '../../../core/auth/return-to';
 import { goToChoosePassword } from '../../../core/auth/role.guard';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -165,7 +166,9 @@ export class LoginComponent {
       goToChoosePassword();
       return;
     }
-    await this.router.navigateByUrl(res.twoFactorSetupRequired ? '/settings/security' : '/');
+    // LF61: the page a link pointed to (used once); two-factor setup still comes first.
+    const back = takeReturnTo();
+    await this.router.navigateByUrl(res.twoFactorSetupRequired ? '/settings/security' : (back ?? '/'));
   }
 
   backToPassword(): void {

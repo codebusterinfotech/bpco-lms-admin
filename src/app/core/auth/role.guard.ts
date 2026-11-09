@@ -1,4 +1,5 @@
 // src/app/core/auth/role.guard.ts
+import { rememberReturnTo, takeReturnTo } from './return-to';
 import { MessageService } from 'primeng/api';
 import { noticeTwoFactorBlock, pageNameOf } from './two-factor-notice';
 import { inject } from '@angular/core';
@@ -60,6 +61,7 @@ export const adminRoleGuard: CanActivateFn = (_route, state) => {
   const router = inject(Router);
 
   if (!auth.isAuthenticated) {
+    rememberReturnTo(state.url); // LF61: back here after signing in
     router.navigate(['/login']);
     return false;
   }
@@ -79,6 +81,11 @@ export const adminRoleGuard: CanActivateFn = (_route, state) => {
     noticeTwoFactorBlock(router, inject(MessageService), pageNameOf(state.root)); // LF68: say why
     return router.parseUrl(TWO_FACTOR_SETUP_PATH);
   }
+  // LF61: back from "Continue with Google" the app opens at its root; open the linked page instead.
+  if (state.url === '/') {
+    const back = takeReturnTo();
+    if (back) return router.parseUrl(back);
+  }
   return true;
 };
 
@@ -93,11 +100,12 @@ function landingFor(auth: AuthService): string[] {
  * Admin-only surfaces (Dashboard, Users, Departments, Cohorts, Settings, Categories).
  * Manager accounts are redirected to My Team, instructors to Courses.
  */
-export const adminOnlyGuard: CanActivateFn = () => {
+export const adminOnlyGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
   if (!auth.isAuthenticated) {
+    rememberReturnTo(state.url); // LF61: back here after signing in
     router.navigate(['/login']);
     return false;
   }
@@ -112,11 +120,12 @@ export const adminOnlyGuard: CanActivateFn = () => {
  * Course list, course builder and enrolment detail (LF3): admins and instructors.
  * The API limits an instructor to the courses they own or share.
  */
-export const courseAuthorGuard: CanActivateFn = () => {
+export const courseAuthorGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
   if (!auth.isAuthenticated) {
+    rememberReturnTo(state.url); // LF61: back here after signing in
     router.navigate(['/login']);
     return false;
   }
