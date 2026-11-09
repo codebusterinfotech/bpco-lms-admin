@@ -1,4 +1,5 @@
 // Unit tests for the admin shell guard, incl. "Require 2FA for admins" (DEC-24).
+import { MessageService } from 'primeng/api';
 import { TestBed } from '@angular/core/testing';
 import { Router, UrlTree, convertToParamMap, provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
@@ -70,6 +71,7 @@ describe('adminRoleGuard', () => {
     auth.canAccessApp = true;
     TestBed.configureTestingModule({
       providers: [
+        MessageService, // LF68: the guard says why it sends an admin to Security
         // Stub targets the guard may navigate to.
         provideRouter([
           { path: 'login', children: [] },

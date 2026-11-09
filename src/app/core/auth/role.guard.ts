@@ -1,4 +1,6 @@
 // src/app/core/auth/role.guard.ts
+import { MessageService } from 'primeng/api';
+import { noticeTwoFactorBlock, pageNameOf } from './two-factor-notice';
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from './auth.service';
@@ -74,6 +76,7 @@ export const adminRoleGuard: CanActivateFn = (_route, state) => {
     return router.parseUrl(PAUSED_PATH);
   }
   if (auth.twoFactorSetupRequired() && !state.url.startsWith(TWO_FACTOR_SETUP_PATH)) {
+    noticeTwoFactorBlock(router, inject(MessageService), pageNameOf(state.root)); // LF68: say why
     return router.parseUrl(TWO_FACTOR_SETUP_PATH);
   }
   return true;

@@ -7,6 +7,7 @@ import { MessageService } from 'primeng/api';
 import { catchError, throwError } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { apiError } from './api-error';
+import { currentPageName, noticeTwoFactorBlock } from '../auth/two-factor-notice';
 
 /** Set on a request whose screen shows its own error message, so no second (global) toast appears. */
 export const SKIP_ERROR_TOAST = new HttpContextToken<boolean>(() => false);
@@ -72,6 +73,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         goToChoosePassword();
       } else if (err.status === 403 && apiError(err).code === 'AUTH_2FA_SETUP_REQUIRED') {
         // Workspace requires 2FA for admins and this admin hasn't enrolled (DEC-24).
+        noticeTwoFactorBlock(router, toast, currentPageName(router)); // LF68: say why
         void router.navigate(['/settings/security']);
       } else if (!isAuthEndpoint && !req.context.get(SKIP_ERROR_TOAST)) {
         const body = apiError(err);
