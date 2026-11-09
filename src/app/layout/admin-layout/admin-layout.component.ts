@@ -8,6 +8,7 @@ import {
   RouterLink,
   RouterLinkActive,
   RouterOutlet,
+  IsActiveMatchOptions,
 } from '@angular/router';
 import { TenantContextService } from '../../core/tenant/tenant-context.service';
 import { AuthService } from '../../core/auth/auth.service';
@@ -85,6 +86,19 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
   private readonly INSTRUCTOR_KEYS = new Set(['courses', 'reports', 'security']);
 
   // Mirrors admin-ui-packet/mockups/departments-list-desktop.html sidebar.
+  /**
+   * LF57: an item whose route starts another item's route (`/` and `/settings`) lights up only on
+   * its own page, so on Settings > Security only "Security" is lit. Others light up on their
+   * sub-pages too (Courses on a course's pages). Query parameters and #parts never matter.
+   */
+  private readonly exactRoutes = computed(() => {
+    const routes = this.navGroups().flatMap((g) => g.items.map((i) => i.route));
+    return new Set(routes.filter((r) => routes.some((o) => o !== r && o.startsWith(r === '/' ? '/' : `${r}/`))));
+  });
+  activeOptions(route: string): IsActiveMatchOptions {
+    return { paths: this.exactRoutes().has(route) ? 'exact' : 'subset', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' };
+  }
+
   readonly navGroups = computed<NavGroup[]>(() => {
     const full: NavGroup[] = [
       {
@@ -106,16 +120,19 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
       },
       {
         label: 'Reports',
-        items: [{ label: 'Reports Hub', key: 'reports', route: '/reports' }],
+        items: [
+          { label: 'Reports Hub', key: 'reports', route: '/reports' },
+          // LF57: a record of who did what, not a setting.
+          { label: 'Audit log', key: 'audit', route: '/audit' },
+        ],
       },
       {
         label: 'Settings',
         items: [
-          { label: 'Workspace settings', key: 'settings', route: '/settings' },
+          { label: 'General', key: 'settings', route: '/settings' }, // LF57: same name as its breadcrumb
           { label: 'Certificates', key: 'certificates', route: '/settings/certificates' },
           { label: 'Notifications', key: 'notifsettings', route: '/notifications-settings' }, // LF15
           { label: 'Security', key: 'security', route: '/settings/security' },
-          { label: 'Audit log', key: 'audit', route: '/audit' },
         ],
       },
     ];

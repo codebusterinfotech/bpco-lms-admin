@@ -250,7 +250,7 @@ export const routes: Routes = [
       },
       {
         path: 'settings',
-        title: 'Workspace settings · ElevityHub Admin',
+        title: 'General settings · ElevityHub Admin',
         canActivate: [adminOnlyGuard],
         loadComponent: () =>
           import('./features/settings/settings.component').then(

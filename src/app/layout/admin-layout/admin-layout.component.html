@@ -27,7 +27,7 @@
               class="nav-item"
               [routerLink]="item.route"
               routerLinkActive="active"
-              [routerLinkActiveOptions]="{ exact: item.route === '/' }"
+              [routerLinkActiveOptions]="activeOptions(item.route)"
             >
               <svg
                 class="nav-icon"

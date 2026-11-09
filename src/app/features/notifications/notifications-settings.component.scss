@@ -1,6 +1,10 @@
 /* LF15 notification settings */
 .ns { padding: 1.5rem 2rem 2.5rem; max-width: 880px; }
 .ns-head { margin-bottom: 1.25rem; }
+/* LF57: same breadcrumb as the other settings pages. */
+.crumbs { font-size: 0.75rem; color: #64748B; margin-bottom: 0.5rem; }
+.crumbs .sep { margin: 0 0.375rem; color: #CBD5E1; }
+.crumbs .current { color: #0F172A; font-weight: 600; }
 .ns-title { font-size: 1.5rem; font-weight: 700; color: #0F172A; margin: 0 0 0.375rem; }
 .ns-sub { margin: 0; color: #64748B; font-size: 0.875rem; line-height: 1.5; }
 .ns-card { background: #FFF; border: 1px solid #E2E8F0; border-radius: 12px; padding: 0.5rem 1.25rem; margin-bottom: 1rem; }
