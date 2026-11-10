@@ -2,22 +2,9 @@
 // with "…" (full name on hover) and never pushes the open button, Pages or File size out of
 // the panel. Measured on a 1280 px wide window (the user's laptop size).
 import { expect, test } from '@playwright/test';
-import { adminUrl, fx, signedInClient } from './fixtures';
+import { adminUrl, fx, makePdf, signedInClient } from './fixtures';
 
 const LONG = `Employee Handbook ${'and Code of Conduct for every department '.repeat(3)}final version 2026.pdf`;
-
-/** A small valid one-page PDF (offsets computed, so pdf.js needs no repair). */
-function makePdf(): Buffer {
-  const objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>', '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>'];
-  let out = '%PDF-1.4\n';
-  const offsets: number[] = [];
-  objs.forEach((o, i) => { offsets.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
-  const xref = out.length;
-  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
-  for (const off of offsets) out += `${String(off).padStart(10, '0')} 00000 n \n`;
-  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-  return Buffer.from(out, 'latin1');
-}
 
 test.use({ viewport: { width: 1280, height: 800 } });
 

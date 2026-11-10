@@ -4,11 +4,9 @@
 // real; the video lesson's "ready" state is faked (local video uploads go to Bunny), and both
 // uploads are held back so the in-between state can be seen.
 import { expect, Page, test } from '@playwright/test';
-import { readFileSync } from 'fs';
-import { adminUrl, fx, signedInClient } from './fixtures';
+import { adminUrl, fx, makePdf, signedInClient } from './fixtures';
 
 const A = fx.users.admin;
-const PDF = 'E:/Projects/Elevityhub/Sample data/SV2 Group-2 Prashno Eng Most IMP Practice Paper - Question.pdf';
 const hold = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const signIn = async (page: Page) => {
@@ -25,7 +23,7 @@ const lessonOf = async (type: 'pdf' | 'video') => {
   const lesson = await (await api.post(`/api/v1/admin/modules/${mod.id}/lessons`, { data: { title: 'Media', content_type: type } })).json();
   if (type === 'pdf') {
     const up = await api.post(`/api/v1/admin/lessons/${lesson.id}/pdf`, {
-      multipart: { file: { name: 'first.pdf', mimeType: 'application/pdf', buffer: readFileSync(PDF) } },
+      multipart: { file: { name: 'first.pdf', mimeType: 'application/pdf', buffer: makePdf() } },
     });
     expect(up.ok()).toBe(true);
   }
@@ -48,7 +46,7 @@ test.describe('Replacing a file shows the upload (LF62)', () => {
     await signIn(page);
     await openLesson(page, courseId);
     await expect(page.getByRole('button', { name: /Replace…/ })).toBeVisible();
-    await page.locator('input[type=file][accept*="pdf"]').setInputFiles(PDF);
+    await page.locator('input[type=file][accept*="pdf"]').setInputFiles({ name: 'new.pdf', mimeType: 'application/pdf', buffer: makePdf(2) });
 
     const line = page.getByTestId('replace-progress');
     await expect(line).toContainText(/Uploading new PDF(, \d+%)?\. The current PDF stays until the new one has uploaded\./);
