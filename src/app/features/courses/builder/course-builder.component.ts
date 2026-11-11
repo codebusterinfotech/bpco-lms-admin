@@ -18,7 +18,8 @@ import {
 } from '../../../core/api/course.types';
 import { apiError } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
-import { UPLOAD_LIMITS, tooLargeMessage, withinLimit } from '../../../core/upload/upload-limits';
+import { formatBytes, tooLargeMessage, withinLimit } from '../../../core/upload/upload-limits';
+import { UploadLimitsStore } from '../../../core/upload/upload-limits.store';
 import { HasPendingChanges } from '../../../core/guards/pending-changes.guard';
 import { LessonEditorComponent } from '../lesson-editor/lesson-editor.component';
 import { CourseSettingsComponent } from '../settings/course-settings.component';
@@ -111,6 +112,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   private router = inject(Router);
   private toast = inject(MessageService);
   private api = inject(CoursesApiService);
+  private uploadLimits = inject(UploadLimitsStore);
   private authSvc = inject(AuthService);
   /** Assigning learners and enrolment changes are admin-only; an instructor sees enrolments read-only (LF3). */
   get isAdmin(): boolean { return this.authSvc.isAdminRole; }
@@ -265,6 +267,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   private pendingDelete: { kind: 'module' | 'lesson'; id: string; moduleId?: string } | null = null;
 
   async ngOnInit(): Promise<void> {
+    void this.uploadLimits.load(); // LF83: live upload limits
     const id = this.route.snapshot.paramMap.get('id')!;
     this.courseId.set(id);
     // Restore the tab from ?tab= so a refresh doesn't drop you back on Content.
@@ -613,8 +616,14 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
    * Inline (data-URL) image cap. Base64 inflates bytes ~4/3, so 5 MB is the
    * largest file that still fits the API's 12 MB JSON body limit.
    */
-  // Mirrors the API cap on inline data-URL course art (common/upload-limits.ts).
-  readonly IMAGE_MAX_BYTES = UPLOAD_LIMITS.courseImage;
+  // The live cap on inline data-URL course art (LF83, platform settings).
+  get IMAGE_MAX_BYTES(): number {
+    return this.uploadLimits.limits().courseImage;
+  }
+  /** Help text under the cover and thumbnail pickers (LF83: the live limit). */
+  get imageMaxLabel(): string {
+    return formatBytes(this.IMAGE_MAX_BYTES);
+  }
 
   onCoverSelected(ev: Event): void {
     const input = ev.target as HTMLInputElement;

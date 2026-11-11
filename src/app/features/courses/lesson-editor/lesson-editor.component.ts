@@ -23,13 +23,8 @@ import * as tus from 'tus-js-client';
 import { LessonContentApiService } from '../../../core/api/lesson-content.api.service';
 import { GalleryImage, LessonContentType } from '../../../core/api/course.types';
 import { apiError } from '../../../core/api/api-error';
-import {
-  MAX_GALLERY_UPLOAD,
-  UPLOAD_LIMITS,
-  formatBytes,
-  tooLargeMessage,
-  withinLimit,
-} from '../../../core/upload/upload-limits';
+import { formatBytes, tooLargeMessage, withinLimit } from '../../../core/upload/upload-limits';
+import { UploadLimitsStore } from '../../../core/upload/upload-limits.store';
 import { QuizEditorComponent } from '../quiz-editor/quiz-editor.component';
 import { PdfPreviewComponent } from './pdf-preview.component';
 import { EncodeWatcher } from './encode-watcher';
@@ -76,6 +71,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
   private auth = inject(AuthService);
   private sanitizer = inject(DomSanitizer);
   private toast = inject(MessageService);
+  private uploadLimits = inject(UploadLimitsStore);
 
   /** Any in-flight save or media upload (video/audio/pdf/gallery/YouTube/external). */
   readonly busy = computed(() =>
@@ -89,6 +85,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
   );
 
   constructor() {
+    void this.uploadLimits.load(); // LF83: live upload limits
     // Mirror upload/save activity up to the builder header status pill.
     effect(() => this.busyChange.emit(this.busy()));
   }
@@ -170,15 +167,14 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
   @ViewChild('rteCanvas') rteCanvas?: ElementRef<HTMLDivElement>;
   readonly html = signal('');
   readonly autoComplete = signal(true);
-  readonly TEXT_MAX_BYTES = UPLOAD_LIMITS.lessonTextHtml;
-  // Upload caps — kept in step with the API's multer limits.
-  // Caps come from core/upload/upload-limits.ts, which mirrors the API's
-  // common/upload-limits.ts — don't hardcode them here.
-  readonly VIDEO_MAX_BYTES = UPLOAD_LIMITS.video;
-  readonly AUDIO_MAX_BYTES = UPLOAD_LIMITS.audio;
-  readonly PDF_MAX_BYTES = UPLOAD_LIMITS.pdf;
-  readonly IMAGE_MAX_BYTES = UPLOAD_LIMITS.galleryImage;
-  readonly THUMB_MAX_BYTES = UPLOAD_LIMITS.lessonThumbnail;
+  // Upload caps: the live limits from the platform settings (LF83, UploadLimitsStore);
+  // don't hardcode them here.
+  get TEXT_MAX_BYTES(): number { return this.uploadLimits.limits().lessonTextHtml; }
+  get VIDEO_MAX_BYTES(): number { return this.uploadLimits.limits().video; }
+  get AUDIO_MAX_BYTES(): number { return this.uploadLimits.limits().audio; }
+  get PDF_MAX_BYTES(): number { return this.uploadLimits.limits().pdf; }
+  get IMAGE_MAX_BYTES(): number { return this.uploadLimits.limits().galleryImage; }
+  get THUMB_MAX_BYTES(): number { return this.uploadLimits.limits().lessonThumbnail; }
   readonly quillModules = {
     toolbar: {
       container: [
@@ -206,7 +202,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
     },
   };
   /** LF40: help text on the image button. */
-  readonly textImageHelp = `Insert an image (JPG, PNG, WebP or GIF, up to ${formatBytes(UPLOAD_LIMITS.galleryImage)})`;
+  get textImageHelp(): string { return `Insert an image (JPG, PNG, WebP or GIF, up to ${formatBytes(this.IMAGE_MAX_BYTES)})`; }
   private textQuill: Quill | null = null;
   readonly textImageUploading = signal(false);
 
@@ -247,8 +243,8 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
         this.error.set(`"${f.name}" is not a JPG, PNG, WebP or GIF image.`);
         continue;
       }
-      if (!withinLimit(f, UPLOAD_LIMITS.galleryImage)) {
-        this.error.set(tooLargeMessage(f, UPLOAD_LIMITS.galleryImage, 'This image'));
+      if (!withinLimit(f, this.IMAGE_MAX_BYTES)) {
+        this.error.set(tooLargeMessage(f, this.IMAGE_MAX_BYTES, 'This image'));
         continue;
       }
       this.textImageUploading.set(true);
@@ -283,7 +279,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
   }
   readonly textBytes = computed(() => new TextEncoder().encode(this.html()).length);
   /** Label for the editor footer's "/ 5 MB" ceiling — bound, never hardcoded. */
-  readonly textMaxLabel = formatBytes(this.TEXT_MAX_BYTES);
+  get textMaxLabel(): string { return formatBytes(this.TEXT_MAX_BYTES); }
   /** Human-readable current size: KB under 1 MB, else MB. */
   readonly textSizeLabel = computed(() => {
     const b = this.textBytes();
@@ -599,10 +595,11 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
       // multipart upload through the API when Stream isn't configured.
       let ticket = null;
       try {
-        ticket = await this.contentApi.getVideoTusTicket(this.lessonId, file.size);
+        ticket = await this.contentApi.getVideoTusTicket(this.lessonId, file.size, file.type);
       } catch (err) {
-        // Storage full (BP-1.8) is final; anything else (stream_not_configured…) → fallback.
-        if (apiError(err).code === 'STORAGE_FULL') throw err;
+        // Only a server without Bunny Stream uses the upload through the API; any other
+        // refusal (storage full, over the limit, wrong type) is final (BP-1.8, LF72).
+        if (apiError(err).code !== 'stream_not_configured') throw err;
         ticket = null;
       }
 
@@ -865,7 +862,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
     try {
       // The backend accepts a bounded number of files per request, so upload in
       // sequential batches and report combined progress across all of them.
-      const BATCH = MAX_GALLERY_UPLOAD;
+      const BATCH = this.uploadLimits.limits().galleryFiles;
       const total = queued.length;
       let done = 0;
       let latest = null as Awaited<ReturnType<typeof this.contentApi.uploadGallery>> | null;

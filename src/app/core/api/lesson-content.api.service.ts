@@ -100,10 +100,11 @@ export class LessonContentApiService {
     );
   }
   /** Create a Bunny Stream video + signed TUS ticket for a direct browser upload. */
-  getVideoTusTicket(lessonId: string, sizeBytes: number): Promise<TusTicket> {
-    // size_bytes: checked against the storage limit before the browser uploads to Bunny (BP-1.8).
+  getVideoTusTicket(lessonId: string, sizeBytes: number, contentType: string): Promise<TusTicket> {
+    // size_bytes and content_type: checked against the storage room, the video limit and
+    // the video type before the browser uploads to Bunny (BP-1.8, LF72).
     return firstValueFrom(
-      this.http.post<TusTicket>(`${this.base}/${lessonId}/video/tus-ticket`, { size_bytes: sizeBytes }),
+      this.http.post<TusTicket>(`${this.base}/${lessonId}/video/tus-ticket`, { size_bytes: sizeBytes, content_type: contentType }),
     );
   }
   /** Poll Bunny Stream transcode progress after upload. */

@@ -2,12 +2,8 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { TenantSettingsApiService, TenantSettings } from '../../core/api/tenant-settings.api.service';
-import {
-  UPLOAD_LIMITS,
-  formatBytes,
-  tooLargeMessage,
-  withinLimit,
-} from '../../core/upload/upload-limits';
+import { formatBytes, tooLargeMessage, withinLimit } from '../../core/upload/upload-limits';
+import { UploadLimitsStore } from '../../core/upload/upload-limits.store';
 
 /**
  * Tenant Settings — master switches. Starts with course-content policies;
@@ -22,6 +18,7 @@ import {
 export class SettingsComponent implements OnInit {
   private api = inject(TenantSettingsApiService);
   private toast = inject(MessageService);
+  private uploadLimits = inject(UploadLimitsStore);
 
   readonly loading = signal(true);
   readonly saving = signal(false);
@@ -38,6 +35,7 @@ export class SettingsComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
+    void this.uploadLimits.load(); // LF83: live upload limits
     try {
       this.settings.set(await this.api.get());
     } catch {
@@ -48,7 +46,7 @@ export class SettingsComponent implements OnInit {
   }
 
   /** Cap shown in the help text — bound so the copy tracks the constant. */
-  readonly logoMaxLabel = formatBytes(UPLOAD_LIMITS.tenantLogo);
+  get logoMaxLabel(): string { return formatBytes(this.uploadLimits.limits().tenantLogo); }
 
   async onLogoInput(e: Event): Promise<void> {
     const input = e.target as HTMLInputElement;
@@ -59,11 +57,12 @@ export class SettingsComponent implements OnInit {
       this.toast.add({ severity: 'error', summary: 'Invalid logo', detail: 'The logo must be a PNG or SVG file.', life: 4000 });
       return;
     }
-    if (!withinLimit(file, UPLOAD_LIMITS.tenantLogo)) {
+    const max = this.uploadLimits.limits().tenantLogo;
+    if (!withinLimit(file, max)) {
       this.toast.add({
         severity: 'error',
         summary: 'Logo too large',
-        detail: tooLargeMessage(file, UPLOAD_LIMITS.tenantLogo, 'The logo'),
+        detail: tooLargeMessage(file, max, 'The logo'),
         life: 5000,
       });
       return;

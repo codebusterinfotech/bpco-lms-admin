@@ -284,7 +284,7 @@
                   <span class="upload-bar__fill" [style.width.%]="videoUploadPct()"></span>
                 </div>
               } @else {
-                <span class="editor__dz-hint">MP4, WebM or MOV · up to 500 MB</span>
+                <span class="editor__dz-hint">MP4, WebM or MOV · up to {{ fmtSize(VIDEO_MAX_BYTES) }}</span>
               }
             </div>
           }
@@ -376,7 +376,7 @@
                   @if (audioThumb() || audioThumbPreview()) {
                     <button class="audio-thumb__remove" type="button" (click)="removeAudioThumb()">Remove</button>
                   }
-                  <span class="audio-thumb__hint">Square · at least 400 × 400 px · JPG or PNG · up to 5 MB · shown as a small square on the player, on computers and phones.</span>
+                  <span class="audio-thumb__hint">Square · at least 400 × 400 px · JPG or PNG · up to {{ fmtSize(THUMB_MAX_BYTES) }} · shown as a small square on the player, on computers and phones.</span>
                 </div>
               </div>
               @if (audioThumbInfo()) { <div class="audio-thumb__info">{{ audioThumbInfo() }}</div> }
@@ -393,7 +393,7 @@
                   <span class="upload-bar__fill" [style.width.%]="audioUploadPct()"></span>
                 </div>
               } @else {
-                <span class="editor__dz-hint">MP3 or M4A · up to 100 MB</span>
+                <span class="editor__dz-hint">MP3 or M4A · up to {{ fmtSize(AUDIO_MAX_BYTES) }}</span>
               }
             </div>
           }
@@ -491,7 +491,7 @@
                 @if (pdfUploading()) { Uploading…@if (pdfUploadPct() !== null) { {{ ' ' + pdfUploadPct() + '%' }} } }
                 @else { Click to upload a PDF }
               </span>
-              <span class="editor__dz-hint">PDF · up to 50 MB</span>
+              <span class="editor__dz-hint">PDF · up to {{ fmtSize(PDF_MAX_BYTES) }}</span>
             </div>
           }
         </div>
@@ -575,7 +575,7 @@
                     <span class="upload-bar__fill" [style.width.%]="galUploadPct()"></span>
                   </div>
                 } @else {
-                  <span class="img-add__hint">JPG, PNG, WebP or GIF · up to 10 MB each · best 4:3, at least 1200 × 900 px</span>
+                  <span class="img-add__hint">JPG, PNG, WebP or GIF · up to {{ fmtSize(IMAGE_MAX_BYTES) }} each · best 4:3, at least 1200 × 900 px</span>
                 }
               </div>
             }

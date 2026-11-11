@@ -1,17 +1,17 @@
 // src/app/core/upload/upload-limits.ts
 
 /**
- * Client-side mirror of the API's upload caps
- * (`elevity-hub-api/src/common/upload-limits.ts`). Keep the two in sync — if
- * they drift, the UI either blocks a file the server would accept or lets a
- * doomed upload run to completion before the server rejects it.
+ * BACKUP upload caps. LF83: the live limits are in the platform settings
+ * (`system_config`); UploadLimitsStore reads them from GET /admin/upload-limits
+ * and screens use `store.limits()`. These numbers apply only until that answer
+ * arrives or when it fails, and match the API's own backups.
  *
  * This check is a courtesy, not a control: it fails fast and explains the limit
  * in the picker. The server is what actually enforces.
  */
 export const UPLOAD_LIMITS = {
-  /** Video lesson source file. */
-  video: 500 * 1024 * 1024,
+  /** Video lesson source file (2 GB, LF83). */
+  video: 2 * 1024 * 1024 * 1024,
   /** Audio lesson source file (mp3/m4a). */
   audio: 100 * 1024 * 1024,
   /** PDF lesson document. */
@@ -32,6 +32,43 @@ export const UPLOAD_LIMITS = {
 
 /** Images accepted in a single gallery-lesson upload request. */
 export const MAX_GALLERY_UPLOAD = 20;
+
+/** Every limit a screen needs (LF83). */
+export interface UploadLimitValues {
+  video: number;
+  audio: number;
+  pdf: number;
+  galleryImage: number;
+  galleryFiles: number;
+  courseImage: number;
+  lessonThumbnail: number;
+  tenantLogo: number;
+  signature: number;
+  lessonTextHtml: number;
+}
+
+export const BACKUP_LIMITS: UploadLimitValues = { ...UPLOAD_LIMITS, galleryFiles: MAX_GALLERY_UPLOAD };
+
+/** The API's answer to GET /admin/upload-limits; any missing or wrong number keeps its backup. */
+export function limitsFromApi(body: unknown): UploadLimitValues {
+  const b = (body ?? {}) as Record<string, unknown>;
+  const pick = (key: string, backup: number): number => {
+    const n = b[key];
+    return typeof n === 'number' && Number.isSafeInteger(n) && n > 0 ? n : backup;
+  };
+  return {
+    video: pick('video_bytes', BACKUP_LIMITS.video),
+    audio: pick('audio_bytes', BACKUP_LIMITS.audio),
+    pdf: pick('pdf_bytes', BACKUP_LIMITS.pdf),
+    galleryImage: pick('gallery_image_bytes', BACKUP_LIMITS.galleryImage),
+    galleryFiles: pick('gallery_files_per_upload', BACKUP_LIMITS.galleryFiles),
+    courseImage: pick('course_image_bytes', BACKUP_LIMITS.courseImage),
+    lessonThumbnail: pick('lesson_thumbnail_bytes', BACKUP_LIMITS.lessonThumbnail),
+    tenantLogo: pick('tenant_logo_bytes', BACKUP_LIMITS.tenantLogo),
+    signature: pick('signature_bytes', BACKUP_LIMITS.signature),
+    lessonTextHtml: pick('lesson_text_bytes', BACKUP_LIMITS.lessonTextHtml),
+  };
+}
 
 /** Human-readable size for error copy: 524288 → "512 KB", 5242880 → "5 MB". */
 export function formatBytes(bytes: number): string {

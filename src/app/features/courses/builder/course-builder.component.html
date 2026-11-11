@@ -198,7 +198,7 @@
                     }
                   </div>
                   <!-- LF50: always shown, also when replacing an image. -->
-                  <div class="image-size-hint">16:9 · at least 1280 × 720 px · JPG or PNG · up to 5 MB</div>
+                  <div class="image-size-hint">16:9 · at least 1280 × 720 px · JPG or PNG · up to {{ imageMaxLabel }}</div>
                   @if (coverInfo()) { <div class="field-info">{{ coverInfo() }}</div> }
                 </div>
                 <div class="field">
@@ -215,7 +215,7 @@
                       <span class="cover-zone__text">Click to upload</span>
                     }
                   </div>
-                  <div class="image-size-hint">1:1 square · at least 400 × 400 px · JPG or PNG · up to 5 MB</div>
+                  <div class="image-size-hint">1:1 square · at least 400 × 400 px · JPG or PNG · up to {{ imageMaxLabel }}</div>
                   @if (thumbInfo()) { <div class="field-info">{{ thumbInfo() }}</div> }
                 </div>
                 <div class="field">

@@ -3,7 +3,8 @@ import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { CertificatesApiService, Signatory } from '../../core/api/certificates.api.service';
-import { UPLOAD_LIMITS, tooLargeMessage, withinLimit } from '../../core/upload/upload-limits';
+import { formatBytes, tooLargeMessage, withinLimit } from '../../core/upload/upload-limits';
+import { UploadLimitsStore } from '../../core/upload/upload-limits.store';
 import { apiError } from '../../core/api/api-error';
 
 /** M6 mockup 02 — add / edit signatory modal (name, designation, default, signature PNG). */
@@ -16,6 +17,11 @@ import { apiError } from '../../core/api/api-error';
 export class SignatoryModalComponent implements OnInit {
   private api = inject(CertificatesApiService);
   private toast = inject(MessageService);
+  private uploadLimits = inject(UploadLimitsStore);
+  /** Help text under the signature picker (LF83: the live limit). */
+  get signatureMaxLabel(): string {
+    return formatBytes(this.uploadLimits.limits().signature);
+  }
 
   @Input() set signatory(s: Signatory | null) {
     this.editing = s;
@@ -37,6 +43,7 @@ export class SignatoryModalComponent implements OnInit {
 
   /** LF6: with no default yet, a new signatory starts as the default, so adding one releases the waiting certificates. */
   ngOnInit(): void {
+    void this.uploadLimits.load(); // LF83: live upload limits
     if (!this.editing && !this.currentDefaultName) this.isDefault = true;
   }
 
@@ -64,8 +71,9 @@ export class SignatoryModalComponent implements OnInit {
     this.uploadError.set(null);
     if (!f) return;
     if (f.type !== 'image/png') { this.fail('The signature must be a PNG file.'); return; }
-    if (!withinLimit(f, UPLOAD_LIMITS.signature)) {
-      this.fail(tooLargeMessage(f, UPLOAD_LIMITS.signature, 'The signature image'));
+    const max = this.uploadLimits.limits().signature;
+    if (!withinLimit(f, max)) {
+      this.fail(tooLargeMessage(f, max, 'The signature image'));
       return;
     }
     const url = URL.createObjectURL(f);
