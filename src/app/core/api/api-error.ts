@@ -48,3 +48,14 @@ function unwrap(body: Record<string, unknown>, status?: number): ApiErrorBody {
   }
   return body as ApiErrorBody;
 }
+
+/**
+ * LF64: the reason to show for a failed call: the API's own message when it sent one
+ * (errors come flat: { code, message }), otherwise the screen's `fallback` (for example
+ * a network failure, where there is no message).
+ */
+export function reasonOf(err: unknown, fallback: string): string {
+  if (!(err instanceof HttpErrorResponse)) return fallback;
+  const m = apiError(err).message;
+  return typeof m === 'string' && m.trim() ? m : fallback;
+}

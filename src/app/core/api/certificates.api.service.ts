@@ -48,7 +48,8 @@ export class CertificatesApiService {
     return firstValueFrom(this.http.get<CertTemplate>(`${this.base}/certificate-templates`));
   }
   patchTemplate(body: Record<string, unknown>): Promise<CertTemplate> {
-    return firstValueFrom(this.http.patch<CertTemplate>(`${this.base}/certificate-templates`, body));
+    // LF64: the settings page shows its own "Save failed" with the reason, so no global toast.
+    return firstValueFrom(this.http.patch<CertTemplate>(`${this.base}/certificate-templates`, body, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) }));
   }
   /** Preview PNG URL (cache-busted). Query params override sample data. */
   previewUrl(q: Record<string, string> = {}): string {
@@ -80,8 +81,9 @@ export class CertificatesApiService {
       context: new HttpContext().set(SKIP_ERROR_TOAST, true),
     }));
   }
+  /** LF64: the settings page shows its own "Cannot archive" with the reason, so no global toast. */
   archiveSignatory(id: string): Promise<{ id: string; archived_at: string; affected_course_overrides: string[] }> {
-    return firstValueFrom(this.http.delete<{ id: string; archived_at: string; affected_course_overrides: string[] }>(`${this.base}/certificate-signatories/${id}`));
+    return firstValueFrom(this.http.delete<{ id: string; archived_at: string; affected_course_overrides: string[] }>(`${this.base}/certificate-signatories/${id}`, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) }));
   }
 
   // ---- §4 issuance report + §3 per-cert actions ----
@@ -95,11 +97,12 @@ export class CertificatesApiService {
   exportIssuance(filters: Record<string, unknown>): Promise<{ export_id: string; status: string }> {
     return firstValueFrom(this.http.post<{ export_id: string; status: string }>(`${this.base}/reports/certificate-issuance/exports`, { filters }));
   }
+  /** LF64: re-issue and revoke: the window shows its own message with the reason, so no global toast. */
   reissue(id: string, body: { reason: string; notify_learner?: boolean }): Promise<{ reissue_count: number }> {
-    return firstValueFrom(this.http.post<{ reissue_count: number }>(`${this.base}/certificates/${id}/reissue`, body));
+    return firstValueFrom(this.http.post<{ reissue_count: number }>(`${this.base}/certificates/${id}/reissue`, body, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) }));
   }
   revoke(id: string, body: { reason: string }): Promise<{ status: string }> {
-    return firstValueFrom(this.http.post<{ status: string }>(`${this.base}/certificates/${id}/revoke`, body));
+    return firstValueFrom(this.http.post<{ status: string }>(`${this.base}/certificates/${id}/revoke`, body, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) }));
   }
   /** Learner download endpoint (admin allowed) — fetch as blob + save. */
   async downloadCert(certIdText: string): Promise<void> {

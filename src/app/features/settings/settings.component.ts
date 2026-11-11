@@ -1,5 +1,6 @@
 // src/app/features/settings/settings.component.ts
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { reasonOf } from '../../core/api/api-error';
 import { MessageService } from 'primeng/api';
 import { TenantSettingsApiService, TenantSettings } from '../../core/api/tenant-settings.api.service';
 import { formatBytes, tooLargeMessage, withinLimit } from '../../core/upload/upload-limits';
@@ -74,7 +75,7 @@ export class SettingsComponent implements OnInit {
       this.logoTs.set(Date.now());
       this.toast.add({ severity: 'success', summary: 'Logo updated', detail: 'New certificates will render it top-left. Re-issue older ones to refresh them.', life: 4500 });
     } catch (err) {
-      const msg = (err as { error?: { message?: string } })?.error?.message ?? 'Could not upload the logo.';
+      const msg = reasonOf(err, 'Could not upload the logo.');
       this.toast.add({ severity: 'error', summary: 'Upload failed', detail: msg, life: 4000 });
     } finally {
       this.logoBusy.set(false);
@@ -130,10 +131,7 @@ export class SettingsComponent implements OnInit {
     } catch (err) {
       this.settings.set(prev);
       input.value = String(prev.bunny_video_delete_after_days);
-      this.retentionError.set(
-        (err as { error?: { error?: { message?: string } } })?.error?.error?.message ??
-          'Could not save the retention period.',
-      );
+      this.retentionError.set(reasonOf(err, 'Could not save the retention period.'));
     } finally {
       this.saving.set(false);
     }
@@ -158,7 +156,7 @@ export class SettingsComponent implements OnInit {
       });
     } catch (err) {
       this.settings.set(prev);
-      const msg = (err as { error?: { message?: string } })?.error?.message ?? 'Could not save the setting.';
+      const msg = reasonOf(err, 'Could not save the setting.');
       this.toast.add({ severity: 'error', summary: 'Save failed', detail: msg, life: 4000 });
     } finally {
       this.saving.set(false);
@@ -184,7 +182,7 @@ export class SettingsComponent implements OnInit {
       });
     } catch (err) {
       this.settings.set(prev);
-      const msg = (err as { error?: { message?: string } })?.error?.message ?? 'Could not save the setting.';
+      const msg = reasonOf(err, 'Could not save the setting.');
       this.toast.add({ severity: 'error', summary: 'Save failed', detail: msg, life: 4000 });
     } finally {
       this.saving.set(false);

@@ -1,5 +1,6 @@
 // src/app/core/api/tenant-settings.api.service.ts
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
+import { SKIP_ERROR_TOAST } from './error.interceptor';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -28,13 +29,14 @@ export class TenantSettingsApiService {
   }
 
   patch(body: Partial<TenantSettings>): Promise<TenantSettings> {
-    return firstValueFrom(this.http.patch<TenantSettings>(this.base, body));
+    // LF64: the settings page shows its own message with the reason, so no global toast.
+    return firstValueFrom(this.http.patch<TenantSettings>(this.base, body, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) }));
   }
 
   uploadLogo(file: File): Promise<{ logo_url: string; uploaded_at: string }> {
     const form = new FormData();
     form.append('file', file);
-    return firstValueFrom(this.http.post<{ logo_url: string; uploaded_at: string }>(`${this.base}/logo`, form));
+    return firstValueFrom(this.http.post<{ logo_url: string; uploaded_at: string }>(`${this.base}/logo`, form, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) }));
   }
 
   removeLogo(): Promise<void> {

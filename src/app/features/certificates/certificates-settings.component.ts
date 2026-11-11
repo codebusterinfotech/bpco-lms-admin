@@ -1,5 +1,6 @@
 // src/app/features/certificates/certificates-settings.component.ts
 import { Component, DestroyRef, ElementRef, OnInit, inject, signal, viewChild } from '@angular/core';
+import { reasonOf } from '../../core/api/api-error';
 import { FormsModule } from '@angular/forms';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { ConfirmDialog } from 'primeng/confirmdialog';
@@ -150,7 +151,7 @@ export class CertificatesSettingsComponent implements OnInit {
       this.previewTs.set(Date.now());
       this.toast.add({ severity: 'success', summary: 'Template saved', detail: `Version ${t.version}`, life: 3000 });
     } catch (e) {
-      this.toast.add({ severity: 'error', summary: 'Save failed', detail: (e as { error?: { error?: { message?: string } } })?.error?.error?.message ?? 'Could not save.', life: 4000 });
+      this.toast.add({ severity: 'error', summary: 'Save failed', detail: this.err(e, 'Could not save.'), life: 4000 });
     } finally { this.saving.set(false); }
   }
 
@@ -176,7 +177,7 @@ export class CertificatesSettingsComponent implements OnInit {
 
   async makeDefault(s: Signatory): Promise<void> {
     this.menuFor.set(null);
-    try { await this.api.patchSignatory(s.id, { is_default: true }); await Promise.all([this.loadSignatories(), this.loadTemplate()]); this.previewTs.set(Date.now()); void this.afterFix(); }
+    try { await this.api.patchSignatory(s.id, { is_default: true }, { ownMessage: true }); await Promise.all([this.loadSignatories(), this.loadTemplate()]); this.previewTs.set(Date.now()); void this.afterFix(); }
     catch (e) { this.toast.add({ severity: 'error', summary: 'Failed', detail: this.err(e), life: 4000 }); }
   }
 
@@ -200,5 +201,6 @@ export class CertificatesSettingsComponent implements OnInit {
   // ---- display helpers ----
   initials(n: string): string { return n.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase(); }
   avatarVariant(id: string): string { return ['', 'avatar-2', 'avatar-3'][(id.charCodeAt(0) + id.charCodeAt(id.length - 1)) % 3]; }
-  private err(e: unknown): string { return (e as { error?: { error?: { message?: string } } })?.error?.error?.message ?? 'Something went wrong.'; }
+  /** LF64: the API's real reason (errors come flat: { code, message }), else the fallback. */
+  private err(e: unknown, fallback = 'Something went wrong.'): string { return reasonOf(e, fallback); }
 }

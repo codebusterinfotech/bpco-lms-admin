@@ -1,5 +1,6 @@
 // src/app/features/certificates/cert-action-modal.component.ts
 import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
+import { reasonOf } from '../../core/api/api-error';
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { CertificatesApiService, CertIssuanceRow } from '../../core/api/certificates.api.service';
@@ -43,7 +44,7 @@ export class CertActionModalComponent {
       }
       this.done.emit();
     } catch (e) {
-      this.toast.add({ severity: 'error', summary: this.isRevoke ? 'Revoke failed' : 'Re-issue failed', detail: (e as { error?: { error?: { message?: string } } })?.error?.error?.message ?? 'Something went wrong.', life: 4000 });
+      this.toast.add({ severity: 'error', summary: this.isRevoke ? 'Revoke failed' : 'Re-issue failed', detail: reasonOf(e, 'Something went wrong.'), life: 4000 });
     } finally { this.submitting.set(false); }
   }
 
