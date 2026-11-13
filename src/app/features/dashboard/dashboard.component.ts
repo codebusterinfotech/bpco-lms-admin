@@ -125,6 +125,43 @@ export class DashboardComponent {
     }
     return tiles;
   });
+  /** One neutral icon per tile (user 2026-11-14: sleek, no colour per tile). */
+  protected readonly tileIcon: Record<string, string> = {
+    signed_in: 'pi-sign-in', courses: 'pi-book', completions: 'pi-check-circle', certs: 'pi-verified', on_time: 'pi-clock', hours: 'pi-hourglass',
+  };
+  /** Top strip (user 2026-11-14, DEV style): the four monthly numbers. */
+  protected readonly topTiles = computed(() => this.tiles().filter((t) => t.key !== 'on_time' && t.key !== 'hours'));
+  /** On-time rate and Learning hours sit beside Progress by department (user 2026-11-14, 1b). */
+  protected readonly sideTiles = computed(() => this.tiles().filter((t) => t.key === 'on_time' || t.key === 'hours'));
+
+  /** Quick links as icon action cards (user 2026-11-14, 2a). `main` = brand colour. */
+  protected readonly quickLinks: { route: string; icon: string; title: string; line: string; main?: boolean }[] = [
+    { route: '/users/invite', icon: 'pi-user-plus', title: 'Invite users', line: 'Add people by email', main: true },
+    { route: '/courses', icon: 'pi-plus-circle', title: 'Create course', line: 'Start a new course', main: true },
+    { route: '/departments', icon: 'pi-sitemap', title: 'Departments', line: 'Group people by team' },
+    { route: '/cohorts', icon: 'pi-users', title: 'Cohorts', line: 'Batches across teams' },
+    { route: '/course-categories', icon: 'pi-tags', title: 'Categories', line: 'Sort your courses' },
+    { route: '/reports', icon: 'pi-chart-bar', title: 'Reports Hub', line: 'Progress and exports' },
+    { route: '/audit', icon: 'pi-history', title: 'Audit log', line: 'Who changed what' },
+    { route: '/settings', icon: 'pi-cog', title: 'General', line: 'Branding and security' },
+    { route: '/settings/certificates', icon: 'pi-verified', title: 'Certificates', line: 'Template and signatories' },
+    { route: '/notifications-settings', icon: 'pi-bell', title: 'Notifications', line: 'Bell notices on or off' },
+  ];
+
+  /** Overall line on Progress by department (user 2026-11-14: the card looked empty with one department). */
+  protected readonly deptTotals = computed(() => {
+    const ds = this.summary()?.departments ?? [];
+    const t = ds.reduce((a, d) => ({ done: a.done + d.done, prog: a.prog + d.in_progress, ns: a.ns + d.not_started, od: a.od + d.overdue }),
+      { done: 0, prog: 0, ns: 0, od: 0 });
+    const total = t.done + t.prog + t.ns + t.od;
+    const donePct = total ? Math.round((t.done / total) * 100) : 0;
+    return { ...t, total, donePct, ringOffset: 263.89 * (1 - donePct / 100) }; // r=42 circumference
+  });
+
+  /** Header line "1 thing needs you" jumps down to Waiting for you (row 4). */
+  protected scrollToWaiting(): void {
+    document.getElementById('waiting')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
   // ---- Learning trend (inline SVG, two series) ---------------------------------
   protected readonly VW = 640;

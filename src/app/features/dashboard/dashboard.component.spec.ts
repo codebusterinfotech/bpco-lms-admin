@@ -88,7 +88,8 @@ describe('DashboardComponent (LF49 states)', () => {
     expect(el(f, '[data-testid="busiest"]')?.textContent).toContain('No courses yet.');
     expect(el(f, '[data-testid="departments"]')?.textContent).toContain('Add departments to see progress by team.');
     expect(el(f, '[data-testid="new-joiners"]')?.textContent).toContain('No one joined in the last 30 days.');
-    expect(el(f, '[data-testid="due-ahead"]')?.textContent).toContain('No due dates in the next 4 weeks.');
+    expect(el(f, '[data-testid="due-ahead"]')).toBeNull(); // hidden (user 2026-11-14)
+    expect(el(f, '[data-testid="new-joiners"].slimbar')).not.toBeNull(); // nobody new: one slim line, no empty card
   });
 
   it('A3 half way: 3 of 5, next open step highlighted, "Hide this" hides it (button off while sending)', async () => {
@@ -116,13 +117,22 @@ describe('DashboardComponent (LF49 states)', () => {
     expect(el(f, '[data-testid="get-started"]')).toBeNull();
     expect(el(f, '[data-type="learners_overdue"] .age--red')?.textContent).toContain('Overdue 12 days');
     expect(f.nativeElement.querySelectorAll('.tile').length).toBe(6);
+    // 1b (user 2026-11-14): four monthly tiles on top, On-time rate and Learning hours beside departments
+    expect(f.nativeElement.querySelectorAll('[data-testid="key-numbers"] .tile').length).toBe(4);
+    expect(f.nativeElement.querySelectorAll('[data-testid="side-numbers"] .tile').length).toBe(2);
     expect(el(f, '[data-kpi="on_time"]')?.textContent).toContain('82%');
     expect(el(f, '[data-kpi="hours"]')?.textContent).toContain('1,264 h');
     expect(el(f, '[data-testid="trend"] svg')).not.toBeNull();
     expect(el(f, '[data-testid="departments"]')?.textContent).toContain('2 overdue');
     expect(el(f, '[data-testid="plan"]')).toBeNull(); // Plan and usage waits for Phase 1.5 (LF85)
     expect(el(f, '[data-testid="new-joiners"]')?.textContent).toContain('Behind');
-    expect(el(f, '[data-testid="due-ahead"]')?.textContent).toContain('this week');
+    expect(el(f, '[data-testid="due-ahead"]')).toBeNull(); // hidden (user 2026-11-14)
+    expect(el(f, '[data-testid="dept-overall"]')?.textContent).toContain('Overdue');
+    // 2a: ten icon action cards; 3a: Waiting for you comes after Quick links
+    expect(f.nativeElement.querySelectorAll('[data-testid="quick-links"] .qa').length).toBe(10);
+    const order = Array.from(f.nativeElement.querySelectorAll('[data-testid]') as NodeListOf<HTMLElement>).map((e) => e.dataset['testid']);
+    expect(order.indexOf('quick-links')).toBeLessThan(order.indexOf('waiting'));
+    expect(order.indexOf('trend')).toBeLessThan(order.indexOf('quick-links'));
     expect(f.nativeElement.textContent).not.toContain('Refresh'); // Q1 a: no Refresh button
   });
 

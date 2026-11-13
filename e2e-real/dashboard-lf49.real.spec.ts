@@ -20,7 +20,7 @@ test('LF49 A4 running workspace: every section loads, six tiles, no Refresh butt
 
   await expect(page.getByTestId('header-line')).toBeVisible();
   await expect(page.getByText(/^Updated /)).toHaveCount(0); // removed from the header (user 2026-11-14)
-  for (const id of ['waiting', 'key-numbers', 'trend', 'busiest', 'departments', 'new-joiners', 'due-ahead', 'activity', 'quick-links']) {
+  for (const id of ['waiting', 'key-numbers', 'trend', 'busiest', 'departments', 'side-numbers', 'new-joiners', 'activity', 'quick-links']) {
     await expect(page.getByTestId(id), id).toBeVisible();
   }
   await expect(page.getByText('Could not load this part.')).toHaveCount(0);
@@ -34,10 +34,29 @@ test('LF49 A4 running workspace: every section loads, six tiles, no Refresh butt
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('help-panel')).toHaveCount(0);
 
-  // Five rows of 8 + 4 columns at 1440: the right cards sit beside the left ones.
-  const left = (await page.getByTestId('waiting').boundingBox())!;
-  const right = (await page.getByTestId('key-numbers').boundingBox())!;
-  expect(right.x).toBeGreaterThan(left.x + left.width - 1);
+  await expect(page.getByTestId('due-ahead')).toHaveCount(0); // hidden (user 2026-11-14)
+
+  // Order (user 2026-11-14): 4 key numbers, then charts, then quick links (10 cards), then Waiting for you.
+  await expect(page.getByTestId('key-numbers').locator('.tile')).toHaveCount(4);
+  await expect(page.getByTestId('quick-links').locator('.qa')).toHaveCount(10);
+  const y = async (id: string) => (await page.getByTestId(id).boundingBox())!.y;
+  expect(await y('key-numbers')).toBeLessThan(await y('trend'));
+  expect(await y('trend')).toBeLessThan(await y('quick-links'));
+  expect(await y('quick-links')).toBeLessThan(await y('waiting'));
+  const trend = (await page.getByTestId('trend').boundingBox())!;
+  const busiest = (await page.getByTestId('busiest').boundingBox())!;
+  expect(busiest.x).toBeGreaterThan(trend.x + trend.width - 1);
+
+  // Help "?" inside a tile (user 2026-11-14): opens the bubble on top of everything, inside the window,
+  // and does not follow the tile link.
+  await page.getByTestId('key-numbers').locator('[data-kpi="signed_in"]').getByRole('button', { name: /^Help:/ }).click();
+  const bubble = page.getByRole('tooltip');
+  await expect(bubble).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/?$/);
+  const b = (await bubble.boundingBox())!;
+  expect(b.x).toBeGreaterThanOrEqual(0);
+  const topEl = await bubble.evaluate((el) => { const r = el.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + 4, r.top + r.height / 2); return el.contains(hit); });
+  expect(topEl, 'bubble is not covered by the sidebar').toBe(true);
 });
 
 test('LF49 A2 workspace with no courses: Get started and empty sections say what to do', async ({ page }) => {
@@ -50,7 +69,7 @@ test('LF49 A2 workspace with no courses: Get started and empty sections say what
   await expect(gs.getByRole('link', { name: 'Create course' })).toBeVisible();
   await expect(page.getByTestId('busiest')).toContainText('No courses yet.');
   await expect(page.getByTestId('trend')).toContainText('Your chart starts with the first enrolment.');
-  await expect(page.getByTestId('due-ahead')).toContainText('No due dates in the next 4 weeks.');
+  await expect(page.getByTestId('due-ahead')).toHaveCount(0); // hidden (user 2026-11-14)
   await expect(page.getByText('Could not load this part.')).toHaveCount(0);
 });
 
@@ -59,7 +78,7 @@ test('LF49 phone (390 px): nothing is cut off inside any card', async ({ page })
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page, fx.users.admin);
   await expect(page.getByTestId('waiting')).toBeVisible();
-  const cut = await page.locator('.card, .gs').evaluateAll((cards) =>
+  const cut = await page.locator('.card, .gs, .tile, .qa, .slimbar').evaluateAll((cards) =>
     cards.filter((c) => c.scrollWidth > c.clientWidth + 1).map((c) => c.getAttribute('data-testid') ?? c.className));
   expect(cut, 'cards whose content is wider than the card').toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
