@@ -23,11 +23,11 @@ const signIn = async (page: Page) => {
   await expect(page).not.toHaveURL(/\/login/);
 };
 
-/** The real summary, plus a storage alert that opens billing and a certificate event. */
+/** The real summary, plus a storage row that opens billing (LF49 "Waiting for you") and a certificate event. */
 const withAlertAndCertEvent = async (route: Route) => {
   const res = await route.fetch();
   const body = await res.json();
-  body.alerts = [{ type: 'storage_quota_warning', severity: 'warning', title: 'Storage 85% used', detail: '0.9 GB of 1 GB', action_label: 'Upgrade plan', action_kind: 'billing', action_route: null }];
+  body.waiting = [{ type: 'storage_quota_warning', severity: 'warning', count: 85, oldest_at: null, ratio: 0.85, action_label: 'Upgrade plan', action_kind: 'billing', action_route: null }];
   body.activity_feed = [{ id: 'ci:1', type: 'certificate_issued', occurred_at: new Date().toISOString(), actor_display_name: 'Asha Learner', subject_title: 'Fire safety', reference_id: CERT }];
   await route.fulfill({ response: res, json: body });
 };
@@ -38,9 +38,9 @@ test.describe('LF24 links go to real places', () => {
     await signIn(page);
   });
 
-  test('dashboard storage alert opens the billing portal link, not a missing page', async ({ page }) => {
+  test('dashboard storage row opens the billing portal link, not a missing page', async ({ page }) => {
     await page.goto(adminUrl('/'));
-    const action = page.locator('.alert-action', { hasText: 'Upgrade plan' });
+    const action = page.locator('[data-type="storage_quota_warning"] a', { hasText: 'Upgrade plan' });
     await expect(action).toBeVisible();
     await expect(action).toHaveAttribute('href', /^https?:\/\//);
     await expect(action).not.toHaveAttribute('href', /settings\/billing/);

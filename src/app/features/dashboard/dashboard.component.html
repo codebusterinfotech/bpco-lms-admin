@@ -1,205 +1,416 @@
 @let s = summary();
 
 <div class="dash">
-  <!-- ============ Header (design-tokens §10) ============ -->
-  <header class="dash-header">
-    <h1 class="dash-title">Dashboard</h1>
-    <div class="dash-header-right">
-      @if (s && !loading()) {
-        <span class="dash-refreshed">Refreshed {{ relativeTime(s.generated_at) }}</span>
+  <!-- ============ Header ============ -->
+  <header class="hd">
+    <div>
+      <h1 class="hd-title">{{ hello() }}, {{ name() }}</h1>
+      @if (line(); as l) {
+        <p class="hd-line" [class.calm]="l.calm" data-testid="header-line"><b>{{ l.lead }}</b> {{ l.rest }}</p>
       }
-      <button
-        type="button"
-        class="dash-refresh"
-        [disabled]="refreshing() || rateLimited() || loading()"
-        [title]="rateLimited() ? 'Please wait a few seconds before refreshing again' : 'Refresh dashboard'"
-        (click)="onRefresh()"
-      >
-        <svg class="dash-refresh-ico" [class.spin]="refreshing()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" /><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" /></svg>
-        {{ refreshing() ? 'Refreshing' : 'Refresh' }}
-      </button>
     </div>
+    @if (s) {
+      <div class="hd-meta">
+        <!-- "Updated … ago" removed (user 2026-11-14); the page still updates itself every 5 minutes. -->
+        <button type="button" class="ibtn" aria-label="How these numbers work" title="How these numbers work" (click)="helpOpen.set(true)">i</button>
+      </div>
+    }
   </header>
 
   @if (error() && !s) {
-    <!-- Whole-page error (backend api-spec §1 500 / admin-ui flows §7) -->
-    <div class="dash-error-page">
-      <p class="dash-error-title">The dashboard is temporarily unavailable</p>
-      <p class="dash-error-sub">Please try again in a few minutes.</p>
-      <button type="button" class="dash-btn" (click)="retry()">Try again</button>
+    <!-- A7: whole summary failed -->
+    <div class="bigerr" data-testid="dash-error">
+      <div class="bigerr-ico" aria-hidden="true">⚠</div>
+      <h2>The dashboard could not load</h2>
+      <p>This is usually short. Your courses and learners are not affected.</p>
+      <button type="button" class="btn pri" [disabled]="loading()" (click)="retry()">{{ loading() ? 'Trying again…' : 'Try again' }}</button>
     </div>
   } @else if (loading() && !s) {
-    <!-- Loading skeletons (design-tokens §9) -->
-    <div class="grid">
-      @for (i of [0,1,2,3]; track i) { <div class="col-3 sk sk--kpi"></div> }
-      <div class="col-8 sk sk--chart"></div>
-      <div class="col-4 sk sk--panel"></div>
-      <div class="col-8 sk sk--panel"></div>
-      <div class="col-4 sk sk--panel"></div>
-    </div>
+    <!-- A1 / A9: skeletons in the shape of the rows -->
+    @if (slow()) { <p class="slow" data-testid="slow">Still loading. This can take a few seconds on big workspaces.</p> }
+    <div class="row"><div class="sk" style="height:250px"></div><div class="sk" style="height:250px"></div></div>
+    <div class="row"><div class="sk" style="height:270px"></div><div class="sk" style="height:270px"></div></div>
+    <div class="row"><div class="sk" style="height:260px"></div><div class="sk" style="height:260px"></div></div>
   } @else if (s) {
-    <div class="grid">
-      <!-- ===== Row 1: KPI cards (design-tokens §3) ===== -->
-      @if (s.kpis) {
-        @for (c of kpiCards(); track c.key) {
-          <div class="col-3 kpi">
-            <span class="kpi-label">{{ c.label }}@if (c.help) { <app-help-tip [label]="c.label" [text]="c.help" /> }</span>
-            <div class="kpi-value-row">
-              <span class="kpi-value">{{ c.kpi.value }}</span>
-              <span class="kpi-delta" [class]="deltaClass(c.kpi)">
-                <span class="kpi-arrow">{{ deltaArrow(c.kpi) }}</span>
-                @if (c.kpi.direction !== 'flat') { {{ c.kpi.delta_percent }}% }
-              </span>
-            </div>
-            <span class="kpi-vs">vs last month</span>
-          </div>
-        }
-      } @else {
-        <div class="col-12 widget widget--error">KPIs are temporarily unavailable.</div>
-      }
-
-      <!-- ===== Row 2a: Trend chart (design-tokens §4) ===== -->
-      <div class="col-8 widget">
-        <div class="widget-head">
-          <div><h2 class="widget-title">Enrolments over time</h2><span class="widget-sub">Last 6 weeks</span></div>
-        </div>
-        @if (widgetFailed('trend_chart') || !s.trend_chart) {
-          <div class="widget-empty">Trend data is temporarily unavailable.</div>
-        } @else if (!trendHasData()) {
-          <div class="widget-empty">No enrolments in the last 6 weeks yet.</div>
-        } @else {
-          <div class="trend">
-            <svg class="trend-svg" [attr.viewBox]="'0 0 ' + VW + ' ' + VH" preserveAspectRatio="none" aria-hidden="true">
-              <defs>
-                <linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="var(--color-tenant-brand, #1D4ED8)" stop-opacity="0.16" />
-                  <stop offset="100%" stop-color="var(--color-tenant-brand, #1D4ED8)" stop-opacity="0" />
-                </linearGradient>
-              </defs>
-              <path [attr.d]="trendArea()" fill="url(#trendFill)" />
-              <path [attr.d]="trendLine()" fill="none" stroke="var(--color-tenant-brand, #1D4ED8)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
-              @for (d of trendDots(); track $index) {
-                <circle [attr.cx]="d.x" [attr.cy]="d.y" r="3" fill="var(--color-tenant-brand, #1D4ED8)"
-                        [attr.opacity]="$index === trendDots().length - 1 ? 0.5 : 1">
-                  <title>Week of {{ d.p.week_start }}: {{ d.p.value }} enrolments{{ $index === trendDots().length - 1 ? ' (partial week)' : '' }}</title>
-                </circle>
-              }
-            </svg>
-            <div class="trend-axis">
-              @for (p of s.trend_chart.points; track p.week_start) { <span>{{ weekLabel(p) }}</span> }
-            </div>
-          </div>
-        }
+    @if (updateFailed()) {
+      <!-- A8: an automatic update failed; the older numbers stay -->
+      <div class="banner" role="status" data-testid="stale-banner">
+        <span>Showing numbers from {{ updatedAgo() }}. We could not update them.</span>
+        <button type="button" class="btn" [disabled]="loading()" (click)="retry()">{{ loading() ? 'Trying again…' : 'Try again' }}</button>
       </div>
+    }
 
-      <!-- ===== Row 2b: Top courses (design-tokens §5) ===== -->
-      <div class="col-4 widget">
-        <div class="widget-head">
-          <div><h2 class="widget-title">Top courses</h2><span class="widget-sub">By enrolment this month</span></div>
+    <!-- ============ Get started (A2 / A3) ============ -->
+    @if (showSetup()) {
+      <section class="gs" data-testid="get-started" aria-label="Get started">
+        <div class="gs-ring">
+          <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
+            <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="10" />
+            <circle cx="60" cy="60" r="50" fill="none" stroke="var(--color-success)" stroke-width="10" stroke-linecap="round"
+                    stroke-dasharray="314.16" [attr.stroke-dashoffset]="ringOffset()" transform="rotate(-90 60 60)" />
+          </svg>
+          <b>{{ stepsDone() }} of 5<br /><span>done</span></b>
         </div>
-        @if (widgetFailed('top_courses') || !s.top_courses) {
-          <div class="widget-empty">Top courses are temporarily unavailable.</div>
-        } @else if (s.top_courses.length === 0) {
-          <div class="widget-empty">No enrolments this month yet.</div>
+        <div>
+          <h2 class="gs-title">Get started</h2>
+          <p class="gs-sub">Five steps to your first learner finishing a course.
+            <button type="button" class="gs-hide" [disabled]="hiding()" (click)="hideSetup()">Hide this</button>
+          </p>
+          <ol class="steps">
+            @for (st of steps(); track st.key; let i = $index) {
+              <li class="step" [class.done]="st.done" [class.next]="st.key === nextStep()">
+                <span class="step-num" aria-hidden="true">{{ st.done ? '✓' : i + 1 }}</span>
+                <span class="step-t">{{ st.title }}</span>
+                @if (st.done) { <span class="step-d">Done</span> }
+                @else {
+                  <span class="step-d">{{ st.detail }}</span>
+                  <a class="step-go" [routerLink]="st.route">{{ st.action }}</a>
+                }
+              </li>
+            }
+          </ol>
+        </div>
+      </section>
+    }
+
+    <!-- ============ Row 1: Waiting for you + Key numbers ============ -->
+    <div class="row">
+      <section class="card" aria-labelledby="h-waiting" data-testid="waiting">
+        <div class="ch"><h2 id="h-waiting">Waiting for you</h2><span class="sub">Oldest first in each row</span></div>
+        @if (failed('waiting') || s.waiting === null) {
+          <div class="fail"><span>Could not load this part.</span><button type="button" class="btn" [disabled]="loading()" (click)="retry()">Try again</button></div>
+        } @else if (!s.waiting || s.waiting.length === 0) {
+          <div class="allclear" [class.quiet]="showSetup()">
+            <span class="allclear-ico" aria-hidden="true">✓</span>
+            @if (showSetup()) {
+              <div><b>Nothing waiting yet</b><span>Overdue learners, pending invites and old drafts will show here once you have them.</span></div>
+            } @else {
+              <div><b>All clear</b><span>No overdue learners, pending invites, old drafts or expiring certificates. They will show here when they come up.</span></div>
+            }
+          </div>
         } @else {
-          <table class="top-table">
-            <thead><tr><th class="rank">#</th><th>Course</th><th class="num">Enrol.</th><th class="num">Compl.</th></tr></thead>
+          <table class="wt">
+            <thead><tr><th>What</th><th class="num">Count</th><th>Oldest</th><th><span class="sr-only">Action</span></th></tr></thead>
             <tbody>
-              @for (c of s.top_courses; track c.course_id; let i = $index) {
-                <tr [routerLink]="['/courses', c.course_id]">
-                  <td class="rank">{{ i + 1 }}</td>
-                  <td class="tt" [title]="c.title">{{ c.title }}</td>
-                  <td class="num strong">{{ c.enrolment_count_this_month }}</td>
-                  <td class="num muted">{{ completionPct(c.completion_rate_this_month) }}</td>
+              @for (r of s.waiting; track r.type) {
+                @let age = v.waitingAge(r, now());
+                <tr [attr.data-type]="r.type">
+                  <td>
+                    <span class="w-ico" [class]="'w-ico w-' + r.type" aria-hidden="true"></span>
+                    <span class="w-what">{{ v.waitingTitle(r) }}<small>{{ v.waitingDetail(r) }}</small></span>
+                  </td>
+                  <td class="num w-n">{{ r.type === 'storage_quota_warning' ? '' : r.count }}</td>
+                  <td>
+                    @if (r.type === 'storage_quota_warning') {
+                      <span class="storebar" [class.red]="r.severity === 'critical'"><span [style.width.%]="r.count"></span></span>
+                    } @else if (age.tone !== 'none') {
+                      <span class="age" [class]="'age age--' + age.tone">{{ age.text }}</span>
+                    }
+                  </td>
+                  <td class="act">
+                    @if (r.action_kind === 'billing') {
+                      @if (billingUrl(); as url) { <a class="btn pri" [href]="url" appBillingLink>{{ r.action_label }}</a> }
+                    } @else {
+                      <button type="button" class="btn" [class.pri]="$first" (click)="openRow(r)">{{ r.action_label }}</button>
+                    }
+                  </td>
                 </tr>
               }
             </tbody>
           </table>
-          <a class="widget-foot" routerLink="/courses">See all courses ›</a>
+          <p class="note">Badges: grey under 3 days, amber from 3 days, red from 7 days.</p>
         }
-      </div>
+      </section>
 
-      <!-- ===== Row 3a: Activity feed (design-tokens §6) ===== -->
-      <div class="col-8 widget">
-        <div class="widget-head">
-          <div><h2 class="widget-title">Recent activity</h2><span class="widget-sub">Latest 15 events</span></div>
-        </div>
-        @if (widgetFailed('activity_feed') || !s.activity_feed) {
-          <div class="widget-empty">Activity is temporarily unavailable.</div>
-        } @else if (s.activity_feed.length === 0) {
-          <div class="widget-empty">No recent activity to show.</div>
+      <section class="card" aria-labelledby="h-kpi" data-testid="key-numbers">
+        <div class="ch"><h2 id="h-kpi">Key numbers</h2><span class="sub">This month</span></div>
+        @if (!s.kpis) {
+          <div class="fail"><span>Could not load this part.</span><button type="button" class="btn" [disabled]="loading()" (click)="retry()">Try again</button></div>
         } @else {
-          <ul class="feed">
-            @for (e of s.activity_feed; track e.id) {
-              <li class="feed-row" [class.linkable]="activityLink(e)" [routerLink]="activityLink(e)?.route ?? null" [queryParams]="activityLink(e)?.query">
-                <span class="feed-ico" [class]="'ico--' + e.type" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12" /></svg>
-                </span>
-                <span class="feed-body">
-                  <span class="feed-text">{{ activityText(e) }}
-                    @if (e.type === 'certificate_issued' && e.reference_id) {
-                      <span class="feed-cert">{{ e.reference_id }}</span>
-                    }
+          <div class="tiles">
+            @for (t of tiles(); track t.key) {
+              <a class="tile" [class]="'tile tile--' + t.key" [routerLink]="t.route" [attr.data-kpi]="t.key">
+                <span class="tile-lb">{{ t.label }} <app-help-tip [label]="t.label" [text]="t.help" /></span>
+                <span class="tile-v">{{ t.value }}</span>
+                <span class="tile-tr" [class]="'tile-tr tr--' + t.trend.tone">{{ t.trend.text }}</span>
+              </a>
+            }
+          </div>
+          <span class="note">Compared with last month so far, except Learning hours.</span>
+        }
+      </section>
+    </div>
+
+    <!-- ============ Row 2: Learning trend + Busiest courses ============ -->
+    <div class="row">
+      <section class="card" aria-labelledby="h-trend" data-testid="trend">
+        <div class="ch">
+          <div><h2 id="h-trend">Learning trend</h2><span class="sub">Per week, last 6 weeks</span></div>
+          <div class="legend"><span><i class="lg-enrol"></i>Enrolments</span><span><i class="lg-done"></i>Completions</span></div>
+        </div>
+        @if (failed('trend_chart') || !s.trend_chart) {
+          <div class="fail"><span>Could not load this part.</span><button type="button" class="btn" [disabled]="loading()" (click)="retry()">Try again</button></div>
+        } @else if (!trendHasData()) {
+          <div class="empty"><span>Your chart starts with the first enrolment.</span><a class="btn" routerLink="/enrolments">Assign a course</a></div>
+        } @else {
+          @if (geo(); as g) {
+            <div class="chart" (mouseleave)="hover.set(null)">
+              <div class="plot">
+              <svg [attr.viewBox]="'0 0 ' + VW + ' ' + VH" preserveAspectRatio="none" role="img" aria-label="Enrolments and completions per week">
+                @for (y of g.grid; track $index) { <line x1="0" [attr.x2]="VW" [attr.y1]="y" [attr.y2]="y" class="grid" /> }
+                <path [attr.d]="area()" class="area" />
+                <path [attr.d]="path('enrol', 'solid')" class="ln ln-enrol" vector-effect="non-scaling-stroke" />
+                <path [attr.d]="path('enrol', 'partial')" class="ln ln-enrol dash" vector-effect="non-scaling-stroke" />
+                <path [attr.d]="path('done', 'solid')" class="ln ln-done" vector-effect="non-scaling-stroke" />
+                <path [attr.d]="path('done', 'partial')" class="ln ln-done dash" vector-effect="non-scaling-stroke" />
+                @for (d of g.enrol; track $index) {
+                  <rect class="hit" [attr.x]="d.x - 40" y="0" width="80" [attr.height]="VH" (mouseenter)="hover.set($index)" />
+                }
+              </svg>
+              <!-- dots outside the stretched SVG, so they stay round -->
+              @for (d of g.enrol; track $index) {
+                <span class="dot dot-enrol" [class.partial]="$last" [class.on]="hover() === $index" [style.left.%]="(d.x / VW) * 100" [style.top.%]="(d.y / VH) * 100"></span>
+              }
+              @for (d of g.done; track $index) {
+                <span class="dot dot-done" [class.partial]="$last" [class.on]="hover() === $index" [style.left.%]="(d.x / VW) * 100" [style.top.%]="(d.y / VH) * 100"></span>
+              }
+              @if (hoverInfo(); as h) {
+                <div class="tooltip" [style.left.%]="h.left" data-testid="trend-tip">
+                  Week of {{ h.week }}{{ h.partial ? ' (so far)' : '' }}<br /><b>{{ h.enrol }}</b> enrolments · <b>{{ h.done }}</b> completions
+                </div>
+              }
+              </div>
+              <div class="axis">
+                @for (d of g.enrol; track $index) { <span>{{ v.weekLabel(d.p.week_start) }}{{ $last ? ' (so far)' : '' }}</span> }
+              </div>
+            </div>
+            <p class="note">Dotted line = this week so far. Point at a week for both numbers.</p>
+          }
+        }
+      </section>
+
+      <section class="card" aria-labelledby="h-courses" data-testid="busiest">
+        <div class="ch"><h2 id="h-courses">Busiest courses</h2><span class="sub">By enrolments this month</span></div>
+        @if (failed('top_courses') || !s.top_courses) {
+          <div class="fail"><span>Could not load this part.</span><button type="button" class="btn" [disabled]="loading()" (click)="retry()">Try again</button></div>
+        } @else if (s.top_courses.length === 0) {
+          @if ((s.setup?.courses ?? 1) === 0) {
+            <div class="empty"><span>No courses yet.</span><a class="btn pri" routerLink="/courses">+ Create a course</a></div>
+          } @else {
+            <div class="empty"><span>No enrolments this month yet.</span><a class="btn" routerLink="/enrolments">Assign a course</a></div>
+          }
+        } @else {
+          <ul class="bc">
+            @for (c of s.top_courses; track c.course_id) {
+              @let p = courseParts(c);
+              <li>
+                <a class="bc-row" [routerLink]="['/courses', c.course_id]">
+                  <span class="bc-t"><span class="bc-name" [title]="c.title">{{ c.title }}</span><span class="bc-n">{{ c.enrolment_count_this_month }}</span></span>
+                  <span class="stack" aria-hidden="true">
+                    <span class="s-done" [style.width.%]="v.pct(p.done, p.total)"></span>
+                    <span class="s-prog" [style.width.%]="v.pct(p.prog, p.total)"></span>
+                    <span class="s-ns" [style.width.%]="v.pct(p.ns, p.total)"></span>
+                    <span class="s-od" [style.width.%]="v.pct(p.od, p.total)"></span>
                   </span>
-                  <span class="feed-time">{{ relativeTime(e.occurred_at) }}</span>
-                </span>
+                  <span class="bc-m"><span>{{ p.done }} done · {{ p.prog }} in progress · {{ p.ns }} not started</span>
+                    @if (p.od > 0) { <span class="od">{{ p.od }} overdue</span> }</span>
+                </a>
               </li>
             }
           </ul>
-          <a class="widget-foot" routerLink="/activity">See all activity ›</a>
+          <a class="foot" routerLink="/courses">See all courses ›</a>
         }
-      </div>
+      </section>
+    </div>
 
-      <!-- ===== Row 3b: right column — alerts panel + quick actions stacked ===== -->
-      <div class="col-4 right-col">
-        <!-- Alerts panel (design-tokens §7 — always visible) -->
-        <div class="widget">
-          <div class="widget-head">
-            <div class="alerts-head">
-              <h2 class="widget-title">Needs attention</h2>
-              @if (s.alerts && s.alerts.length > 0) { <span class="alerts-count">{{ s.alerts.length }}</span> }
-              @else { <span class="alerts-clear">All clear</span> }
-            </div>
+    <!-- ============ Row 3: Progress by department + Plan and usage ============ -->
+    <div class="row">
+      <section class="card" aria-labelledby="h-dept" data-testid="departments">
+        <div class="ch">
+          <div><h2 id="h-dept">Progress by department</h2><span class="sub">All assigned courses, most overdue first</span></div>
+          <div class="legend"><span><i class="lg-done"></i>Done</span><span><i class="lg-enrol"></i>In progress</span><span><i class="lg-ns"></i>Not started</span><span><i class="lg-od"></i>Overdue</span></div>
+        </div>
+        @if (failed('departments') || s.departments === null) {
+          <div class="fail"><span>Could not load this part.</span><button type="button" class="btn" [disabled]="loading()" (click)="retry()">Try again</button></div>
+        } @else if (!s.departments || s.departments.length === 0) {
+          <div class="empty"><span>Add departments to see progress by team.</span><a class="btn" routerLink="/departments">Open departments</a></div>
+        } @else {
+          <ul class="dept">
+            @for (d of s.departments; track d.department_id) {
+              @let total = d.done + d.in_progress + d.not_started + d.overdue;
+              <li>
+                <button type="button" class="dept-row" (click)="openDepartment(d.department_id)" [attr.aria-label]="(d.name ?? 'No department') + ': open learner progress'">
+                  <span class="dept-n" [class.none]="!d.department_id">{{ d.name ?? 'No department' }}</span>
+                  <span class="stack big" aria-hidden="true">
+                    <span class="s-done" [style.width.%]="v.pct(d.done, total)"></span>
+                    <span class="s-prog" [style.width.%]="v.pct(d.in_progress, total)"></span>
+                    <span class="s-ns" [style.width.%]="v.pct(d.not_started, total)"></span>
+                    <span class="s-od" [style.width.%]="v.pct(d.overdue, total)"></span>
+                  </span>
+                  <span class="dept-m">{{ total }} assigned ·
+                    @if (d.overdue > 0) { <b class="od">{{ d.overdue }} overdue</b> } @else { on track }</span>
+                </button>
+              </li>
+            }
+          </ul>
+          <a class="foot" routerLink="/reports/department-summary">Open department summary ›</a>
+        }
+      </section>
+
+      <section class="card" aria-labelledby="h-plan" data-testid="plan">
+        @if (s.plan; as p) {
+          @let hl = v.planHeadline(p, now());
+          @let up = v.usagePct(p.users_used, p.users_max);
+          @let sp = v.usagePct(p.storage_used_bytes, p.storage_max_bytes);
+          <div class="ch"><h2 id="h-plan">Plan and usage</h2>@if (p.plan_name) { <span class="sub">{{ p.plan_name }}</span> }</div>
+          <div class="plan-when" [class]="'plan-when tone--' + hl.tone"><div><b>{{ hl.title }}</b><span>{{ hl.sub }}</span></div></div>
+          <div class="usage">
+            <div class="ut"><span>Users <app-help-tip label="Users" text="Active, invited and locked people take a place. Deactivated people do not." /></span>
+              <b>{{ p.users_max ? p.users_used + ' of ' + p.users_max : p.users_used + ' (no limit)' }}</b></div>
+            @if (up !== null) { <div class="ub"><span [class]="'u-' + v.usageTone(up)" [style.width.%]="up"></span></div> }
           </div>
-          @if (widgetFailed('alerts') || !s.alerts) {
-            <div class="widget-empty">Alerts are temporarily unavailable.</div>
-          } @else if (s.alerts.length === 0) {
-            <div class="widget-empty">Nothing needs attention right now.</div>
-          } @else {
-            <div class="alerts">
-              @for (a of s.alerts; track a.type) {
-                <div class="alert" [class]="'sev--' + a.severity">
-                  <div class="alert-body">
-                    <span class="alert-title">{{ a.title }}</span>
-                    <span class="alert-detail">{{ a.detail }}</span>
-                    @if (a.action_kind === 'billing') {
-                      <!-- LF24: billing is in the customer portal; the directive signs the owner in. -->
-                      @if (billingUrl(); as url) { <a class="alert-action" [href]="url" appBillingLink>{{ a.action_label }} ›</a> }
-                    } @else {
-                      <button type="button" class="alert-action" (click)="openAlert(a.action_route)">{{ a.action_label }} ›</button>
-                    }
-                  </div>
-                </div>
-              }
-            </div>
+          <div class="usage">
+            <div class="ut"><span>Storage <app-help-tip label="Storage" text="Everything stored for your courses, the same number as in the course builder." /></span>
+              <b>{{ p.storage_max_bytes ? v.size(p.storage_used_bytes) + ' of ' + v.size(p.storage_max_bytes) : v.size(p.storage_used_bytes) + ' (no limit)' }}</b></div>
+            @if (sp !== null) { <div class="ub"><span [class]="'u-' + v.usageTone(sp)" [style.width.%]="sp"></span></div> }
+          </div>
+          @if (billingUrl(); as url) {
+            <a class="btn pri plan-btn" [href]="url" appBillingLink>{{ p.state === 'trial' ? 'Choose a plan' : 'Manage plan' }} ›</a>
           }
-        </div>
+        } @else {
+          <div class="ch"><h2 id="h-plan">Plan and usage</h2></div>
+          <div class="fail"><span>Could not load this part.</span><button type="button" class="btn" [disabled]="loading()" (click)="retry()">Try again</button></div>
+        }
+      </section>
+    </div>
 
-        <!-- Quick actions (design-tokens §8) — stacked beside the feed to fill the column -->
-        <div class="quick-stack">
-          @for (q of quickActions; track q.route) {
-            <a class="quick" [routerLink]="q.route">
-              <span class="quick-ico" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9" /><line x1="12" y1="8" x2="12" y2="16" /><line x1="8" y1="12" x2="16" y2="12" /></svg>
-              </span>
-              <span class="quick-body">
-                <span class="quick-title">{{ q.title }}</span>
-                <span class="quick-sub">{{ q.subtitle }}</span>
-              </span>
-            </a>
-          }
+    <!-- ============ Row 4: New joiners + Due dates ahead ============ -->
+    <div class="row">
+      <section class="card" aria-labelledby="h-join" data-testid="new-joiners">
+        <div class="ch"><div><h2 id="h-join">New joiners</h2>
+          <span class="sub">Joined in the last 30 days, behind first
+            <app-help-tip label="New joiners" text="Uses the joining date on each person. People without a joining date are not listed." /></span></div>
+          @if (s.new_joiners && s.new_joiners.total > s.new_joiners.items.length) { <span class="sub">{{ s.new_joiners.items.length }} of {{ s.new_joiners.total }}</span> }
         </div>
-      </div>
+        @if (failed('new_joiners') || s.new_joiners === null) {
+          <div class="fail"><span>Could not load this part.</span><button type="button" class="btn" [disabled]="loading()" (click)="retry()">Try again</button></div>
+        } @else if (!s.new_joiners || s.new_joiners.items.length === 0) {
+          <div class="empty small"><span>No one joined in the last 30 days.</span></div>
+        } @else {
+          <table class="wt nj">
+            <thead><tr><th>Person</th><th>Joined</th><th>Assigned courses</th><th>Status</th><th><span class="sr-only">Action</span></th></tr></thead>
+            <tbody>
+              @for (j of s.new_joiners.items; track j.user_id) {
+                @let st = v.JOINER_LABEL[j.status];
+                @let rm = remind()[j.user_id];
+                <tr>
+                  <td><a class="nj-who" [routerLink]="['/users', j.user_id]">{{ j.name }}<small>{{ j.department ?? 'No department' }}</small></a></td>
+                  <td>{{ v.joinedLabel(j.joining_date, now()) }}</td>
+                  <td>
+                    @if (j.assigned > 0) {
+                      <span class="minibar"><span [style.width.%]="v.pct(j.completed, j.assigned)"></span></span>
+                      <small>{{ j.completed }} of {{ j.assigned }} done</small>
+                    } @else { <small>None assigned</small> }
+                  </td>
+                  <td><span class="age" [class]="'age age--' + st.tone">{{ st.text }}</span></td>
+                  <td class="act">
+                    @if (j.status === 'no_courses') {
+                      <a class="btn" routerLink="/enrolments">Assign</a>
+                    } @else if ((j.status === 'behind' || j.status === 'not_started') && j.remind_enrolment_id) {
+                      @if (rm?.done) { <span class="sent">Reminder sent</span> }
+                      @else {
+                        <button type="button" class="btn" [disabled]="rm?.busy" (click)="sendReminder(j.user_id, j.remind_enrolment_id)">{{ rm?.busy ? 'Sending…' : 'Remind' }}</button>
+                      }
+                      @if (rm?.message) { <small class="rm-err" role="alert">{{ rm?.message }}</small> }
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <a class="foot" routerLink="/users">See all users ›</a>
+        }
+      </section>
+
+      <section class="card" aria-labelledby="h-ahead" data-testid="due-ahead">
+        <div class="ch"><h2 id="h-ahead">Due dates ahead</h2><span class="sub">Next 4 weeks</span></div>
+        @if (failed('due_ahead') || s.due_ahead === null) {
+          <div class="fail"><span>Could not load this part.</span><button type="button" class="btn" [disabled]="loading()" (click)="retry()">Try again</button></div>
+        } @else if (!hasDueAhead()) {
+          <div class="empty small"><span>No due dates in the next 4 weeks.</span></div>
+        } @else {
+          <ul class="ahead">
+            @for (w of s.due_ahead; track w.week_start) {
+              <li>
+                <span class="aw">Week of {{ v.weekLabel(w.week_start) }}@if ($first) { <small>this week</small> }</span>
+                <span class="abar" aria-hidden="true">
+                  <span class="a-done" [style.width.%]="v.pct(w.done, dueMax())"></span>
+                  <span class="a-open" [style.width.%]="v.pct(w.due - w.done, dueMax())"></span>
+                </span>
+                <span class="an"><b>{{ w.due }}</b> due @if (w.done > 0) { · {{ w.done }} done }</span>
+              </li>
+            }
+          </ul>
+          <div class="legend"><span><i class="lg-done"></i>Already done</span><span><i class="lg-open"></i>Still open</span></div>
+          <a class="foot" routerLink="/reports/learner-progress">Open learner progress ›</a>
+        }
+      </section>
+    </div>
+
+    <!-- ============ Row 5: Recent activity + Quick links ============ -->
+    <div class="row">
+      <section class="card" aria-labelledby="h-feed" data-testid="activity">
+        <div class="ch"><h2 id="h-feed">Recent activity</h2><span class="sub">Latest 6</span></div>
+        @if (failed('activity_feed') || !s.activity_feed) {
+          <div class="fail"><span>Could not load this part.</span><button type="button" class="btn" [disabled]="loading()" (click)="retry()">Try again</button></div>
+        } @else if (feed().length === 0) {
+          <div class="empty small"><span>Nothing yet. Activity shows here when learners start.</span></div>
+        } @else {
+          <ul class="feed">
+            @for (e of feed(); track e.id) {
+              <li class="feed-row" [class.linkable]="activityLink(e)" [routerLink]="activityLink(e)?.route ?? null" [queryParams]="activityLink(e)?.query">
+                <span class="fi" [class]="'fi fi--' + e.type" aria-hidden="true"></span>
+                <span class="ft">{{ activityText(e) }}
+                  @if (e.type === 'certificate_issued' && e.reference_id) { <span class="feed-cert">{{ e.reference_id }}</span> }
+                </span>
+                <span class="tm">{{ relativeTime(e.occurred_at) }}</span>
+              </li>
+            }
+          </ul>
+          <a class="foot" routerLink="/activity">See all activity ›</a>
+        }
+      </section>
+
+      <section class="card" aria-labelledby="h-ql" data-testid="quick-links">
+        <div class="ch"><h2 id="h-ql">Quick links</h2></div>
+        <div class="ql">
+          <div><div class="ql-g">Workspace</div><div class="chips"><a class="chip" routerLink="/users/invite">+ Invite users</a><a class="chip" routerLink="/departments">Departments</a><a class="chip" routerLink="/cohorts">Cohorts</a></div></div>
+          <div><div class="ql-g">Content</div><div class="chips"><a class="chip" routerLink="/courses">+ Create course</a><a class="chip" routerLink="/course-categories">Categories</a></div></div>
+          <div><div class="ql-g">Reports</div><div class="chips"><a class="chip" routerLink="/reports">Reports Hub</a><a class="chip" routerLink="/audit">Audit log</a></div></div>
+          <div><div class="ql-g">Settings</div><div class="chips"><a class="chip" routerLink="/settings">General</a><a class="chip" routerLink="/settings/certificates">Certificates</a><a class="chip" routerLink="/notifications-settings">Notifications</a></div></div>
+        </div>
+      </section>
     </div>
   }
 </div>
+
+<!-- ============ How these numbers work ============ -->
+@if (helpOpen()) {
+  <div class="scrim" (click)="helpOpen.set(false)" aria-hidden="true"></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="h-help" data-testid="help-panel">
+    <button type="button" class="x" aria-label="Close" (click)="helpOpen.set(false)">✕</button>
+    <h2 id="h-help">How these numbers work</h2>
+    <p class="drawer-sub">All dates use India time (IST). Weeks start on Monday.</p>
+    <dl>
+      <dt>Updates</dt><dd>The page updates itself every 5 minutes while it is open, and when you come back to the tab.</dd>
+      <dt>Waiting for you</dt><dd>Learners past a due date on an active course; invites not accepted after 7 days; courses in draft and not changed for 14 days; certificates that expire in the next 30 days; storage at 80% or more.</dd>
+      <dt>Key numbers</dt><dd>This month so far, compared with the same part of last month. People who signed in counts everyone, admins included. Active courses are published and not archived.</dd>
+      <dt>On-time rate</dt><dd>Of the courses that fell due this month, the share finished on or before the due date.</dd>
+      <dt>Learning hours</dt><dd>Total time learners have spent with lessons open, since the workspace started. There is no monthly figure yet.</dd>
+      <dt>Learning trend</dt><dd>New enrolments and finished courses per week. The last week is still running.</dd>
+      <dt>Busiest courses</dt><dd>Published courses with the most enrolments this month, split into done, in progress, not started and overdue.</dd>
+      <dt>Progress by department and New joiners</dt><dd>Use the department and joining date on each person. People without them show under "No department" or are not listed.</dd>
+      <dt>Plan and usage</dt><dd>Deactivated people do not take a place. Storage is the same number shown in the course builder.</dd>
+    </dl>
+  </aside>
+}

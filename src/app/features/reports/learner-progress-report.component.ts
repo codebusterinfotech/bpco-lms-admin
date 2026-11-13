@@ -91,6 +91,9 @@ export class LearnerProgressReportComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     const courseId = this.route.snapshot.queryParamMap.get('course_id');
     if (courseId) this.course.set(courseId);
+    // LF49: a department bar on the dashboard opens this report for that department.
+    const deptId = this.route.snapshot.queryParamMap.get('department_id');
+    if (deptId) this.dept.set(deptId);
     await this.load();
     if (this.auth.canListDepartments) try {
       const d = await this.deptApi.list();
