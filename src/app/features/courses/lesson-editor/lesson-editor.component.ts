@@ -23,7 +23,7 @@ import * as tus from 'tus-js-client';
 import { LessonContentApiService } from '../../../core/api/lesson-content.api.service';
 import { GalleryImage, LessonContentType } from '../../../core/api/course.types';
 import { apiError } from '../../../core/api/api-error';
-import { formatBytes, tooLargeMessage, withinLimit } from '../../../core/upload/upload-limits';
+import { formatBytes, IMAGE_OPTIMISE_NOTE, tooLargeMessage, withinLimit } from '../../../core/upload/upload-limits';
 import { UploadLimitsStore } from '../../../core/upload/upload-limits.store';
 import { QuizEditorComponent } from '../quiz-editor/quiz-editor.component';
 import { PdfPreviewComponent } from './pdf-preview.component';
@@ -202,7 +202,8 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
     },
   };
   /** LF40: help text on the image button. */
-  get textImageHelp(): string { return `Insert an image (JPG, PNG, WebP or GIF, up to ${formatBytes(this.IMAGE_MAX_BYTES)})`; }
+  get textImageHelp(): string { return `Insert an image (JPG, PNG, WebP or GIF, up to ${formatBytes(this.IMAGE_MAX_BYTES)}). ${IMAGE_OPTIMISE_NOTE}`; }
+  readonly imageOptimiseNote = IMAGE_OPTIMISE_NOTE; // LF67
   private textQuill: Quill | null = null;
   readonly textImageUploading = signal(false);
 

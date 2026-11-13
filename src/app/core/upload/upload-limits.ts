@@ -33,6 +33,9 @@ export const UPLOAD_LIMITS = {
 /** Images accepted in a single gallery-lesson upload request. */
 export const MAX_GALLERY_UPLOAD = 20;
 
+/** LF67: the API saves every picture upload as an optimised WebP; shown under each picture upload. */
+export const IMAGE_OPTIMISE_NOTE = 'Pictures are made lighter automatically (WebP), so they load fast for learners.';
+
 /** Every limit a screen needs (LF83). */
 export interface UploadLimitValues {
   video: number;

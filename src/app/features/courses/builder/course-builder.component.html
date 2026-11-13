@@ -199,6 +199,7 @@
                   </div>
                   <!-- LF50: always shown, also when replacing an image. -->
                   <div class="image-size-hint">16:9 · at least 1280 × 720 px · JPG or PNG · up to {{ imageMaxLabel }}</div>
+                  <div class="image-size-hint image-size-hint--note">{{ imageOptimiseNote }}</div>
                   @if (coverInfo()) { <div class="field-info">{{ coverInfo() }}</div> }
                 </div>
                 <div class="field">
@@ -216,6 +217,7 @@
                     }
                   </div>
                   <div class="image-size-hint">1:1 square · at least 400 × 400 px · JPG or PNG · up to {{ imageMaxLabel }}</div>
+                  <div class="image-size-hint image-size-hint--note">{{ imageOptimiseNote }}</div>
                   @if (thumbInfo()) { <div class="field-info">{{ thumbInfo() }}</div> }
                 </div>
                 <div class="field">

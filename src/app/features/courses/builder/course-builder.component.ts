@@ -18,7 +18,7 @@ import {
 } from '../../../core/api/course.types';
 import { apiError } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
-import { formatBytes, tooLargeMessage, withinLimit } from '../../../core/upload/upload-limits';
+import { formatBytes, IMAGE_OPTIMISE_NOTE, tooLargeMessage, withinLimit } from '../../../core/upload/upload-limits';
 import { UploadLimitsStore } from '../../../core/upload/upload-limits.store';
 import { HasPendingChanges } from '../../../core/guards/pending-changes.guard';
 import { LessonEditorComponent } from '../lesson-editor/lesson-editor.component';
@@ -621,6 +621,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     return this.uploadLimits.limits().courseImage;
   }
   /** Help text under the cover and thumbnail pickers (LF83: the live limit). */
+  readonly imageOptimiseNote = IMAGE_OPTIMISE_NOTE; // LF67
   get imageMaxLabel(): string {
     return formatBytes(this.IMAGE_MAX_BYTES);
   }
