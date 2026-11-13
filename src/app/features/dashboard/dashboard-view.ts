@@ -119,7 +119,7 @@ export function onTimeTrend(r: OnTimeRate): { text: string; tone: 'up' | 'down' 
   return { text: `${d > 0 ? '↑' : '↓'} ${plural(Math.abs(d), 'point')} vs last month`, tone: d > 0 ? 'up' : 'down' };
 }
 
-// ---- Plan and usage --------------------------------------------------------------
+// ---- Plan and usage (not on the page until Phase 1.5, LF85; kept with its tests) ------
 
 export function planHeadline(p: PlanPayload, now: Date): { title: string; sub: string; tone: 'info' | 'amber' | 'red' } {
   if (p.state === 'trial' && p.trial_ends_at) {

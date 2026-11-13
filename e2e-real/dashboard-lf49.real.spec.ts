@@ -20,11 +20,12 @@ test('LF49 A4 running workspace: every section loads, six tiles, no Refresh butt
 
   await expect(page.getByTestId('header-line')).toBeVisible();
   await expect(page.getByText(/^Updated /)).toHaveCount(0); // removed from the header (user 2026-11-14)
-  for (const id of ['waiting', 'key-numbers', 'trend', 'busiest', 'departments', 'plan', 'new-joiners', 'due-ahead', 'activity', 'quick-links']) {
+  for (const id of ['waiting', 'key-numbers', 'trend', 'busiest', 'departments', 'new-joiners', 'due-ahead', 'activity', 'quick-links']) {
     await expect(page.getByTestId(id), id).toBeVisible();
   }
   await expect(page.getByText('Could not load this part.')).toHaveCount(0);
   await expect(page.locator('.tile')).toHaveCount(6);
+  await expect(page.getByTestId('plan')).toHaveCount(0); // Plan and usage waits for Phase 1.5 (LF85)
   await expect(page.getByRole('button', { name: /Refresh/ })).toHaveCount(0);
 
   // The help panel explains the numbers and closes with Escape.

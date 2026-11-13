@@ -223,8 +223,9 @@
       </section>
     </div>
 
-    <!-- ============ Row 3: Progress by department + Plan and usage ============ -->
-    <div class="row">
+    <!-- ============ Row 3: Progress by department (full width) ============ -->
+    <!-- "Plan and usage" removed (user 2026-11-14): back in Phase 1.5 with the renewal date (LF85). -->
+    <div class="row row--full">
       <section class="card" aria-labelledby="h-dept" data-testid="departments">
         <div class="ch">
           <div><h2 id="h-dept">Progress by department</h2><span class="sub">All assigned courses, most overdue first</span></div>
@@ -254,32 +255,6 @@
             }
           </ul>
           <a class="foot" routerLink="/reports/department-summary">Open department summary ›</a>
-        }
-      </section>
-
-      <section class="card" aria-labelledby="h-plan" data-testid="plan">
-        @if (s.plan; as p) {
-          @let hl = v.planHeadline(p, now());
-          @let up = v.usagePct(p.users_used, p.users_max);
-          @let sp = v.usagePct(p.storage_used_bytes, p.storage_max_bytes);
-          <div class="ch"><h2 id="h-plan">Plan and usage</h2>@if (p.plan_name) { <span class="sub">{{ p.plan_name }}</span> }</div>
-          <div class="plan-when" [class]="'plan-when tone--' + hl.tone"><div><b>{{ hl.title }}</b><span>{{ hl.sub }}</span></div></div>
-          <div class="usage">
-            <div class="ut"><span>Users <app-help-tip label="Users" text="Active, invited and locked people take a place. Deactivated people do not." /></span>
-              <b>{{ p.users_max ? p.users_used + ' of ' + p.users_max : p.users_used + ' (no limit)' }}</b></div>
-            @if (up !== null) { <div class="ub"><span [class]="'u-' + v.usageTone(up)" [style.width.%]="up"></span></div> }
-          </div>
-          <div class="usage">
-            <div class="ut"><span>Storage <app-help-tip label="Storage" text="Everything stored for your courses, the same number as in the course builder." /></span>
-              <b>{{ p.storage_max_bytes ? v.size(p.storage_used_bytes) + ' of ' + v.size(p.storage_max_bytes) : v.size(p.storage_used_bytes) + ' (no limit)' }}</b></div>
-            @if (sp !== null) { <div class="ub"><span [class]="'u-' + v.usageTone(sp)" [style.width.%]="sp"></span></div> }
-          </div>
-          @if (billingUrl(); as url) {
-            <a class="btn pri plan-btn" [href]="url" appBillingLink>{{ p.state === 'trial' ? 'Choose a plan' : 'Manage plan' }} ›</a>
-          }
-        } @else {
-          <div class="ch"><h2 id="h-plan">Plan and usage</h2></div>
-          <div class="fail"><span>Could not load this part.</span><button type="button" class="btn" [disabled]="loading()" (click)="retry()">Try again</button></div>
         }
       </section>
     </div>
@@ -410,7 +385,6 @@
       <dt>Learning trend</dt><dd>New enrolments and finished courses per week. The last week is still running.</dd>
       <dt>Busiest courses</dt><dd>Published courses with the most enrolments this month, split into done, in progress, not started and overdue.</dd>
       <dt>Progress by department and New joiners</dt><dd>Use the department and joining date on each person. People without them show under "No department" or are not listed.</dd>
-      <dt>Plan and usage</dt><dd>Deactivated people do not take a place. Storage is the same number shown in the course builder.</dd>
     </dl>
   </aside>
 }

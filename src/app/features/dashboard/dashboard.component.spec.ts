@@ -120,7 +120,7 @@ describe('DashboardComponent (LF49 states)', () => {
     expect(el(f, '[data-kpi="hours"]')?.textContent).toContain('1,264 h');
     expect(el(f, '[data-testid="trend"] svg')).not.toBeNull();
     expect(el(f, '[data-testid="departments"]')?.textContent).toContain('2 overdue');
-    expect(el(f, '[data-testid="plan"]')?.textContent).toContain('42 of 50');
+    expect(el(f, '[data-testid="plan"]')).toBeNull(); // Plan and usage waits for Phase 1.5 (LF85)
     expect(el(f, '[data-testid="new-joiners"]')?.textContent).toContain('Behind');
     expect(el(f, '[data-testid="due-ahead"]')?.textContent).toContain('this week');
     expect(f.nativeElement.textContent).not.toContain('Refresh'); // Q1 a: no Refresh button
@@ -137,7 +137,7 @@ describe('DashboardComponent (LF49 states)', () => {
     api.getSummary.mockResolvedValue(summary({ departments: null, warnings: [{ widget: 'departments', reason: 'query_timeout' }] }));
     const f = await mount();
     expect(el(f, '[data-testid="departments"]')?.textContent).toContain('Could not load this part.');
-    expect(el(f, '[data-testid="plan"]')?.textContent).not.toContain('Could not load');
+    expect(el(f, '[data-testid="trend"]')?.textContent).not.toContain('Could not load');
     expect(el(f, '[data-testid="waiting"]')?.textContent).not.toContain('Could not load');
   });
 
