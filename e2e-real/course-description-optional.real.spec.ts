@@ -14,7 +14,7 @@ test('LF25 a course without a full description shows no warning, says optional, 
   const mod = await ok(await admin.post(`/api/v1/admin/courses/${course['id']}/modules`, { data: { title: 'M' } }));
   const lesson = await ok(await admin.post(`/api/v1/admin/modules/${mod['id']}/lessons`, { data: { title: 'Read', content_type: 'text' } }));
   await ok(await admin.patch(`/api/v1/admin/lessons/${lesson['id']}/text`, { data: { content_html: '<p>Read me.</p>' } }));
-  await ok(await admin.patch(`/api/v1/admin/courses/${course['id']}`, { data: { cover_image_url: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' } }));
+  await ok(await admin.patch(`/api/v1/admin/courses/${course['id']}`, { data: { cover_image_url: 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==' } }));
   await admin.dispose();
 
   await page.goto(adminUrl('/login'));

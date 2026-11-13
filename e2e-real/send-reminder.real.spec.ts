@@ -18,7 +18,7 @@ test('an admin sends a reminder: the learner gets a "Course reminder" notice and
   const lesson = await ok(await admin.post(`/api/v1/admin/modules/${mod['id']}/lessons`, { data: { title: 'Read', content_type: 'text' } }));
   await ok(await admin.patch(`/api/v1/admin/lessons/${lesson['id']}/text`, { data: { content_html: '<p>Read me.</p>' } }));
   await ok(await admin.patch(`/api/v1/admin/courses/${course['id']}`, {
-    data: { full_description: '<p>About.</p>', cover_image_url: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' },
+    data: { full_description: '<p>About.</p>', cover_image_url: 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==' },
   }));
   await ok(await admin.post(`/api/v1/admin/courses/${course['id']}/publish`));
   const plainId = await memberId(admin, L.email);

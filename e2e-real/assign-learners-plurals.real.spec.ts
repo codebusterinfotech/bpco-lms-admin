@@ -19,7 +19,7 @@ test('LF45 Assign learners counts read right for one learner, module, lesson and
   const lesson = await ok(await api.post(`/api/v1/admin/modules/${mod.id}/lessons`, { data: { title: 'L', content_type: 'text' } }));
   await ok(await api.patch(`/api/v1/admin/lessons/${lesson.id}/text`, { data: { content_html: '<p>Text.</p>' } }));
   await ok(await api.patch(`/api/v1/admin/courses/${course.id}`, {
-    data: { full_description: '<p>About.</p>', cover_image_url: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', default_due_date_offset_days: 1 },
+    data: { full_description: '<p>About.</p>', cover_image_url: 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==', default_due_date_offset_days: 1 },
   }));
   await ok(await api.post(`/api/v1/admin/courses/${course.id}/publish`));
 

@@ -24,7 +24,7 @@ test('LF23 admin screens use workspace words only; no dead Preview button', asyn
   const lesson = await ok(await admin.post(`/api/v1/admin/modules/${mod['id']}/lessons`, { data: { title: 'Read', content_type: 'text' } }));
   await ok(await admin.patch(`/api/v1/admin/lessons/${lesson['id']}/text`, { data: { content_html: '<p>Read me.</p>' } }));
   await ok(await admin.patch(`/api/v1/admin/courses/${course['id']}`, {
-    data: { full_description: '<p>About.</p>', cover_image_url: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' },
+    data: { full_description: '<p>About.</p>', cover_image_url: 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==' },
   }));
   await ok(await admin.post(`/api/v1/admin/courses/${course['id']}/publish`));
   await admin.dispose();
