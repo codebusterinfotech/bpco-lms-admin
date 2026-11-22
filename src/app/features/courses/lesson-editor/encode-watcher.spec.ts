@@ -4,7 +4,7 @@
 import { EncodeStatus, EncodeWatcher } from './encode-watcher';
 
 describe('EncodeWatcher (LF36)', () => {
-  let answers: Array<EncodeStatus | Error>;
+  let answers: (EncodeStatus | Error)[];
   let calls: number;
   let ready: boolean[];
   let w: EncodeWatcher;

@@ -86,9 +86,9 @@ export interface AssignSummary {
 
 export interface DryRunResponse {
   preview: AssignSummary;
-  sample_conflicts: Array<{ user_id: string; user_name: string | null; user_email: string | null; reason: string; existing_status: string | null; existing_due_date: string | null }>;
+  sample_conflicts: { user_id: string; user_name: string | null; user_email: string | null; reason: string; existing_status: string | null; existing_due_date: string | null }[];
   resolved_target_size: number;
-  warnings?: Array<{ code: string; message: string }>;
+  warnings?: { code: string; message: string }[];
 }
 
 export interface AssignResponse {

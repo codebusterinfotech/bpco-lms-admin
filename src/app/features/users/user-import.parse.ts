@@ -130,7 +130,7 @@ export function toCsv(table: string[][]): string {
 
 /** Rows that failed, in template layout plus an "error" column, to fix and upload again. */
 export function errorRowsTable(rows: ImportUserRow[], errors: Map<number, string>): string[][] {
-  const fields: Array<keyof ImportUserRow> = ['name', 'email', 'password', 'department', 'role', 'designation', 'employeeId', 'mobile'];
+  const fields: (keyof ImportUserRow)[] = ['name', 'email', 'password', 'department', 'role', 'designation', 'employeeId', 'mobile'];
   const out: string[][] = [[...TEMPLATE_COLUMNS, 'error']];
   for (const [index, message] of [...errors].sort((a, b) => a[0] - b[0])) {
     const row = rows[index] ?? {};

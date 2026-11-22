@@ -7,6 +7,8 @@ import { Select } from 'primeng/select';
  * searchable automatically. Applied by importing this directive alongside Select.
  */
 @Directive({
+  // Element selector on purpose: it must attach to every PrimeNG p-select without an extra attribute.
+  // eslint-disable-next-line @angular-eslint/directive-selector
   selector: 'p-select',
   standalone: true,
 })

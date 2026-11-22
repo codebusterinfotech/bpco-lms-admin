@@ -22,7 +22,7 @@ export interface UserDto {
   manager: Ref | null;
   isDepartmentHead: boolean;
   /** LF48: the departments this person heads (set on the Departments page). */
-  headOfDepartments?: Array<{ id: string; name: string }>;
+  headOfDepartments?: { id: string; name: string }[];
   invitedAt: string | null;
   inviteAcceptedAt: string | null;
   lastLoginAt: string | null;
@@ -122,7 +122,7 @@ export interface ImportReport {
   dryRun: boolean;
   rows: ImportRowReport[];
   counts: Record<ImportRowResult, number>;
-  newDepartments: Array<{ name: string; rows: number }>;
+  newDepartments: { name: string; rows: number }[];
 }
 
 export type UpdateUserPayload = Partial<{
@@ -185,8 +185,8 @@ export interface UserQuizRow {
   time_taken_seconds: number | null;
 }
 export interface UserActivity {
-  sessions: Array<{ id: string; device: string; ip_country: string | null; started_at: string | null; ended_at: string | null; duration_seconds: number | null }>;
-  recent_lessons: Array<{ lesson_progress_id: string; lesson_id: string; lesson_title: string; lesson_type: string; course_id: string; course_title: string; updated_at: string | null; position_summary: string }>;
+  sessions: { id: string; device: string; ip_country: string | null; started_at: string | null; ended_at: string | null; duration_seconds: number | null }[];
+  recent_lessons: { lesson_progress_id: string; lesson_id: string; lesson_title: string; lesson_type: string; course_id: string; course_title: string; updated_at: string | null; position_summary: string }[];
   scope: string;
 }
 
@@ -196,8 +196,8 @@ export interface BulkActionResult {
   succeeded: number;
   skipped: number;
   failed: number;
-  skipped_details: Array<{ user_id: string; reason: string }>;
-  failed_details: Array<{ user_id: string; reason: string }>;
+  skipped_details: { user_id: string; reason: string }[];
+  failed_details: { user_id: string; reason: string }[];
   audit_batch_id: string | null;
   notification_id: string | null;
 }

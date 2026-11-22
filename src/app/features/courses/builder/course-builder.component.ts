@@ -599,7 +599,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     } else {
       if (this.bFullDesc() === (this.lastSentDesc ?? c.full_description ?? '')) return;
       // Quill 2 writes every space as &nbsp;, which stops lines wrapping on the learner page; send normal spaces.
-      patch['full_description'] = this.bFullDesc().replace(/&nbsp;| /g, ' ');
+      patch['full_description'] = this.bFullDesc().replace(/&nbsp;|\u00A0/g, ' ');
     }
     // Record exactly what this request sends (the text may change while it is in flight); undo on failure so it is retried.
     const prevSent = this.lastSentDesc;

@@ -19,6 +19,8 @@ import {
   UpdateCoursePayload,
 } from './course.types';
 
+export interface PublishResult { id: string; status: string; published_at: string; warnings: PublishReadiness['warnings'] }
+
 /**
  * Module 3 course-authoring endpoints (admin). Routes live under /admin/courses
  * and /admin/categories on the backend.
@@ -94,8 +96,8 @@ export class CoursesApiService {
     );
   }
 
-  publish(id: string): Promise<{ id: string; status: string; published_at: string; warnings: PublishReadiness['warnings'] }> {
-    return firstValueFrom(this.http.post<any>(`${this.base}/${id}/publish`, {}));
+  publish(id: string): Promise<PublishResult> {
+    return firstValueFrom(this.http.post<PublishResult>(`${this.base}/${id}/publish`, {}));
   }
 
   reassignOwner(id: string, ownerId: string): Promise<CourseDetail> {
