@@ -517,8 +517,9 @@
           <div class="dmodal__title-block">
             <div class="dmodal__title">Delete this {{ warnKind() }}?</div>
             <div class="dmodal__sub">
-              @if (warnLoading()) { Checking impact… }
-              @else { {{ warnMessage() || 'This permanently deletes the ' + warnKind() + ' and its content. This cannot be undone.' }} }
+              <!-- OP79: deleted content is kept for the retention days, then its files go; the rule sits in the (?) -->
+              It is removed from the course and stops counting towards your storage at once.
+              <app-help-tip label="What happens to deleted content" [text]="deleteRuleHelp()" />
             </div>
           </div>
         </div>

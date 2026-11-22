@@ -262,6 +262,12 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   readonly warnLoading = signal(false);
   readonly warnImpact = signal<DestructiveImpact | null>(null);
   readonly warnKind = signal<'module' | 'lesson'>('lesson');
+  /** OP79: the workspace's retention days for deleted content, read once when a delete dialog first opens. */
+  readonly retentionDays = signal(30);
+  private retentionLoaded = false;
+  readonly deleteRuleHelp = computed(
+    () => `You can't restore it yourself. After ${this.retentionDays()} days its videos and files are removed from storage.`,
+  );
   readonly warnTargetName = signal('');
   readonly warnTargetMeta = signal('');
   private pendingDelete: { kind: 'module' | 'lesson'; id: string; moduleId?: string } | null = null;
@@ -801,12 +807,19 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     this.warnMessage.set('');
     this.warnLoading.set(true);
     this.warnOpen.set(true);
+    if (!this.retentionLoaded) {
+      // A failure keeps the default 30; the next dialog tries again.
+      this.api.listDeleted().then((r) => {
+        this.retentionDays.set(r.retention_days || 30);
+        this.retentionLoaded = true;
+      }).catch(() => undefined);
+    }
     try {
       const impact = await this.api.destructiveImpact(this.courseId(), action, targetId);
       this.warnImpact.set(impact);
       this.warnMessage.set(impact.warning_message);
     } catch {
-      this.warnMessage.set('This will permanently delete the item. This cannot be undone.');
+      this.warnMessage.set('');
     } finally {
       this.warnLoading.set(false);
     }

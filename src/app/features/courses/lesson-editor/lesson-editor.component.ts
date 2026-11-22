@@ -412,7 +412,9 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
   readonly videoRequireWatch = signal(true);
   // audio
   /** LF50: learners see gallery images in a 4:3 frame (cropped); tapping shows the whole image. */
-  readonly galleryHelp = 'Learners see each image in a 4:3 frame, so the edges of wider or taller images are cut off. They can tap an image to see all of it.';
+  readonly galleryHelp = 'Learners see each image in a 4:3 frame, so the edges of wider or taller images are cut off. They can tap an image to see all of it. When you remove an image, its file is removed from storage after 7 days.';
+  /** OP79: shown as a (?) next to Replace for video, audio and PDF. */
+  readonly replaceRuleHelp = 'When you replace or remove a file, the old one is removed from storage after 7 days.';
   readonly audioUrl = signal<string | null>(null);
   readonly audioUploading = signal(false);
   readonly audioUploadPct = signal<number | null>(null);

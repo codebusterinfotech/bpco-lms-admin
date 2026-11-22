@@ -193,10 +193,13 @@
               <div class="lc-card__sub">Replacing the video resets the player.</div>
             </div>
             @if (videoUrl()) {
+              <span class="replace-wrap">
               <button class="btn btn-secondary" type="button" [disabled]="videoUploading()" (click)="videoInput.click()">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                 {{ videoUploading() ? 'Uploading' + (videoUploadPct() !== null ? ' ' + videoUploadPct() + '%' : '') : 'Replace…' }}
               </button>
+              <app-help-tip label="What happens to the old file" [text]="replaceRuleHelp" />
+              </span>
             }
           </div>
 
@@ -324,10 +327,13 @@
               <div class="lc-card__sub">Duration is read from the file.</div>
             </div>
             @if (audioUrl()) {
+              <span class="replace-wrap">
               <button class="btn btn-secondary" type="button" [disabled]="audioUploading()" (click)="audioInput.click()">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                 {{ audioUploading() ? 'Uploading' + (audioUploadPct() !== null ? ' ' + audioUploadPct() + '%' : '') : 'Replace…' }}
               </button>
+              <app-help-tip label="What happens to the old file" [text]="replaceRuleHelp" />
+              </span>
             }
           </div>
 
@@ -433,10 +439,13 @@
               <div class="lc-card__sub">Page count is read from the file after upload.</div>
             </div>
             @if (pdfUrl()) {
+              <span class="replace-wrap">
               <button class="btn btn-secondary" type="button" [disabled]="pdfUploading()" (click)="pdfInput.click()">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                 {{ pdfUploading() ? 'Uploading' + (pdfUploadPct() !== null ? ' ' + pdfUploadPct() + '%' : '') : 'Replace…' }}
               </button>
+              <app-help-tip label="What happens to the old file" [text]="replaceRuleHelp" />
+              </span>
             }
           </div>
 
