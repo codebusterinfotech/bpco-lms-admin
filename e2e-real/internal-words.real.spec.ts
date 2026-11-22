@@ -1,7 +1,7 @@
 // e2e-real/internal-words.real.spec.ts: LF23, admin screens never show our internal words
 // (project phases, "tenant", the video supplier, developer notes, idempotency keys).
 import { expect, Page, test } from '@playwright/test';
-import { adminUrl, fx, signedInClient } from './fixtures';
+import { adminUrl, fx, signedInClient, testCategoryId } from './fixtures';
 
 const INTERNAL = ['Module 8', 'Tenant', 'tenant', 'Bunny', 'media pipeline', 'Preflight', 'Idempotency', 'Stored inline', 'on blur'];
 
@@ -19,7 +19,7 @@ test('LF23 admin screens use workspace words only; no dead Preview button', asyn
   };
   // A published one-lesson course, so the builder and the Assign learners review step can open.
   const admin = await signedInClient(A.email, A.password);
-  const course = await ok(await admin.post('/api/v1/admin/courses', { data: { title: `LF23 words ${Date.now()}`, short_description: 'Short' } }));
+  const course = await ok(await admin.post('/api/v1/admin/courses', { data: { category_id: await testCategoryId(admin), title: `LF23 words ${Date.now()}`, short_description: 'Short' } }));
   const mod = await ok(await admin.post(`/api/v1/admin/courses/${course['id']}/modules`, { data: { title: 'M' } }));
   const lesson = await ok(await admin.post(`/api/v1/admin/modules/${mod['id']}/lessons`, { data: { title: 'Read', content_type: 'text' } }));
   await ok(await admin.patch(`/api/v1/admin/lessons/${lesson['id']}/text`, { data: { content_html: '<p>Read me.</p>' } }));

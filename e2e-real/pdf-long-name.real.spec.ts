@@ -2,7 +2,7 @@
 // with "…" (full name on hover) and never pushes the open button, Pages or File size out of
 // the panel. Measured on a 1280 px wide window (the user's laptop size).
 import { expect, test } from '@playwright/test';
-import { adminUrl, fx, makePdf, signedInClient } from './fixtures';
+import { adminUrl, fx, makePdf, signedInClient, testCategoryId } from './fixtures';
 
 const LONG = `Employee Handbook ${'and Code of Conduct for every department '.repeat(3)}final version 2026.pdf`;
 
@@ -11,7 +11,7 @@ test.use({ viewport: { width: 1280, height: 800 } });
 test('LF26 a long PDF name is cut with "…" and the row stays inside the panel', async ({ page }) => {
   const A = fx.users.admin;
   const api = await signedInClient(A.email, A.password);
-  const course = await (await api.post('/api/v1/admin/courses', { data: { title: `LF26 long name ${Date.now()}`, short_description: 'x' } })).json();
+  const course = await (await api.post('/api/v1/admin/courses', { data: { category_id: await testCategoryId(api), title: `LF26 long name ${Date.now()}`, short_description: 'x' } })).json();
   const mod = await (await api.post(`/api/v1/admin/courses/${course.id}/modules`, { data: { title: 'Module' } })).json();
   const lesson = await (await api.post(`/api/v1/admin/modules/${mod.id}/lessons`, { data: { title: 'Handbook', content_type: 'pdf' } })).json();
   await api.dispose();

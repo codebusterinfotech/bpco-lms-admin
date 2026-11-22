@@ -1,11 +1,11 @@
 // e2e-real/course-analytics.real.spec.ts: LF16, the course Analytics tab shows real numbers only.
 import { expect, test } from '@playwright/test';
-import { adminUrl, fx, signedInClient } from './fixtures';
+import { adminUrl, fx, signedInClient, testCategoryId } from './fixtures';
 
 test('the Analytics tab has a real trend with working range buttons, a real completion mix and a Refresh button', async ({ page }) => {
   const A = fx.users.admin;
   const api = await signedInClient(A.email, A.password);
-  const course = await (await api.post('/api/v1/admin/courses', { data: { title: `LF16 analytics ${Date.now()}`, short_description: 'LF16' } })).json();
+  const course = await (await api.post('/api/v1/admin/courses', { data: { category_id: await testCategoryId(api), title: `LF16 analytics ${Date.now()}`, short_description: 'LF16' } })).json();
   await api.dispose();
 
   await page.goto(adminUrl('/login'));

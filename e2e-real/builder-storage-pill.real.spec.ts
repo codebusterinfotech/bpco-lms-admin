@@ -2,7 +2,7 @@
 // Builder: this course's size, a ring for the workspace's share of the plan, and a pop-up with the split.
 // Courses list: the workspace meter (used of plan, bar, percent).
 import { Page, expect, test } from '@playwright/test';
-import { adminUrl, fx, setWorkspaceLimits, signedInClient, workspaceId } from './fixtures';
+import { adminUrl, fx, setWorkspaceLimits, signedInClient, workspaceId, testCategoryId } from './fixtures';
 
 const signIn = async (page: Page) => {
   const A = fx.users.admin;
@@ -17,7 +17,7 @@ test('storage: builder shows this course with a ring and a pop-up; Courses list 
   const A = fx.users.admin;
   const wsId = await workspaceId(fx.tenant, A.email, A.password);
   const admin = await signedInClient(A.email, A.password);
-  const created = await admin.post('/api/v1/admin/courses', { data: { title: `LF22 storage ${Date.now()}`, short_description: 'Short' } });
+  const created = await admin.post('/api/v1/admin/courses', { data: { category_id: await testCategoryId(admin), title: `LF22 storage ${Date.now()}`, short_description: 'Short' } });
   const courseId = (await created.json())['id'] as string;
   await admin.patch(`/api/v1/admin/courses/${courseId}`, { data: { full_description: `<p>${'About. '.repeat(400)}</p>` } });
   await admin.dispose();

@@ -2,7 +2,7 @@
 // window read right for one: "1 learner", "Assign 1 learner", "1 module · 1 lesson", "1 day",
 // "1 enrolment processed" (were "1 learners", "1 modules · 1 lessons", "1 days", "1 enrolments").
 import { expect, test } from '@playwright/test';
-import { adminUrl, fx, signedInClient } from './fixtures';
+import { adminUrl, fx, signedInClient, testCategoryId } from './fixtures';
 
 test('LF45 Assign learners counts read right for one learner, module, lesson and day', async ({ page }) => {
   const A = fx.users.admin;
@@ -14,7 +14,7 @@ test('LF45 Assign learners counts read right for one learner, module, lesson and
 
   // A published course with 1 module, 1 lesson and a 1-day default due date.
   const title = `LF45 plurals ${Date.now()}`;
-  const course = await ok(await api.post('/api/v1/admin/courses', { data: { title, short_description: 'Short' } }));
+  const course = await ok(await api.post('/api/v1/admin/courses', { data: { category_id: await testCategoryId(api), title, short_description: 'Short' } }));
   const mod = await ok(await api.post(`/api/v1/admin/courses/${course.id}/modules`, { data: { title: 'M' } }));
   const lesson = await ok(await api.post(`/api/v1/admin/modules/${mod.id}/lessons`, { data: { title: 'L', content_type: 'text' } }));
   await ok(await api.patch(`/api/v1/admin/lessons/${lesson.id}/text`, { data: { content_html: '<p>Text.</p>' } }));
@@ -53,7 +53,8 @@ test('LF45 Assign learners counts read right for one learner, module, lesson and
   await modal.getByRole('button', { name: /Next: review/ }).click();
 
   // Step 3: summary and the button.
-  await expect(modal.locator('.summary-card__meta')).toHaveText('1 module · 1 lesson');
+  // LF82: every course has a category now, shown after the counts.
+  await expect(modal.locator('.summary-card__meta')).toHaveText(/^1 module · 1 lesson · \S/);
   await expect(modal.locator('.summary-card__value', { hasText: 'learner' })).toHaveText('1 learner');
   await expect(modal.locator('.summary-card__value', { hasText: 'from enrolment' })).toHaveText('1 day from enrolment');
   await modal.getByRole('button', { name: 'Assign 1 learner', exact: true }).click();

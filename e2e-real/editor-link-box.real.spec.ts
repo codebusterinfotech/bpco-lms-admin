@@ -2,7 +2,7 @@
 // description and the text lesson editor opens empty (not filled with the selected word), refuses
 // text that is not a web address, adds https:// to a plain domain, and stays inside the editor.
 import { Locator, Page, expect, test } from '@playwright/test';
-import { adminUrl, fx, signedInClient } from './fixtures';
+import { adminUrl, fx, signedInClient, testCategoryId } from './fixtures';
 
 /** Selects the first occurrence of a word inside an editor. */
 async function selectWord(editor: Locator, word: string) {
@@ -43,7 +43,7 @@ test('LF46 Link box: empty, checks the address, adds https://, stays inside the 
     if (!res.ok()) throw new Error(`${res.status()} ${await res.text()}`);
     return res.json();
   };
-  const course = await ok(await api.post('/api/v1/admin/courses', { data: { title: `LF46 link ${Date.now()}`, short_description: 'Short' } }));
+  const course = await ok(await api.post('/api/v1/admin/courses', { data: { category_id: await testCategoryId(api), title: `LF46 link ${Date.now()}`, short_description: 'Short' } }));
   await ok(await api.patch(`/api/v1/admin/courses/${course.id}`, { data: { full_description: '<p>For the full policy, click here.</p>' } }));
   const mod = await ok(await api.post(`/api/v1/admin/courses/${course.id}/modules`, { data: { title: 'Module' } }));
   const lesson = await ok(await api.post(`/api/v1/admin/modules/${mod.id}/lessons`, { data: { title: 'Text lesson', content_type: 'text' } }));

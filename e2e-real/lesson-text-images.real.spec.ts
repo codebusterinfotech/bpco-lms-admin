@@ -2,14 +2,14 @@
 // kept: the image button uploads, a pasted data: picture is uploaded too, and after a reload
 // both are still there and load. (They used to go in as data: and were dropped on save.)
 import { expect, test } from '@playwright/test';
-import { adminUrl, fx, signedInClient } from './fixtures';
+import { adminUrl, fx, signedInClient, testCategoryId } from './fixtures';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 
 test('LF40 images added to a text lesson are uploaded, saved and shown again after a reload', async ({ page }) => {
   const A = fx.users.admin;
   const api = await signedInClient(A.email, A.password);
-  const course = await (await api.post('/api/v1/admin/courses', { data: { title: `LF40 images ${Date.now()}`, short_description: 'x' } })).json();
+  const course = await (await api.post('/api/v1/admin/courses', { data: { category_id: await testCategoryId(api), title: `LF40 images ${Date.now()}`, short_description: 'x' } })).json();
   const mod = await (await api.post(`/api/v1/admin/courses/${course.id}/modules`, { data: { title: 'M' } })).json();
   await (await api.post(`/api/v1/admin/modules/${mod.id}/lessons`, { data: { title: 'Pictures', content_type: 'text' } })).json();
   await api.dispose();

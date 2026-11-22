@@ -1,6 +1,6 @@
 // e2e-real/send-reminder.real.spec.ts: LF17, "Send reminder" on an enrolment really reaches the learner.
 import { expect, test } from '@playwright/test';
-import { adminUrl, fx, memberId, signedInClient } from './fixtures';
+import { adminUrl, fx, memberId, signedInClient, testCategoryId } from './fixtures';
 
 test('an admin sends a reminder: the learner gets a "Course reminder" notice and the action waits a day', async ({ page }) => {
   const A = fx.users.admin;
@@ -13,7 +13,7 @@ test('an admin sends a reminder: the learner gets a "Course reminder" notice and
   // A published one-lesson course assigned to the plain learner.
   const admin = await signedInClient(A.email, A.password);
   const title = `LF17 reminder ${Date.now()}`;
-  const course = await ok(await admin.post('/api/v1/admin/courses', { data: { title, short_description: 'Short' } }));
+  const course = await ok(await admin.post('/api/v1/admin/courses', { data: { category_id: await testCategoryId(admin), title, short_description: 'Short' } }));
   const mod = await ok(await admin.post(`/api/v1/admin/courses/${course['id']}/modules`, { data: { title: 'M' } }));
   const lesson = await ok(await admin.post(`/api/v1/admin/modules/${mod['id']}/lessons`, { data: { title: 'Read', content_type: 'text' } }));
   await ok(await admin.patch(`/api/v1/admin/lessons/${lesson['id']}/text`, { data: { content_html: '<p>Read me.</p>' } }));

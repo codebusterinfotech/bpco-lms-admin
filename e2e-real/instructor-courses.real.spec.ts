@@ -2,7 +2,7 @@
 // The API already limits an instructor to courses they own or share; the admin app must let them in,
 // land them on Courses, and hide the admin-only actions so nothing they see answers 403.
 import { expect, test } from '@playwright/test';
-import { adminUrl, fx, signedInClient } from './fixtures';
+import { adminUrl, fx, signedInClient, testCategoryId } from './fixtures';
 
 const PASSWORD = 'Instructor@12345';
 
@@ -17,7 +17,7 @@ test('an instructor lands on Courses, builds their own course, and meets no admi
   });
   expect(add.ok()).toBe(true);
   const instructor = await signedInClient(email, PASSWORD);
-  const created = await instructor.post('/api/v1/admin/courses', { data: { title, short_description: 'Made by an instructor' } });
+  const created = await instructor.post('/api/v1/admin/courses', { data: { category_id: await testCategoryId(instructor), title, short_description: 'Made by an instructor' } });
   expect(created.ok()).toBe(true);
   const courseId = (await created.json()).id as string;
 

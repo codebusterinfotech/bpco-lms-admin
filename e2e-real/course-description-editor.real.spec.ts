@@ -1,11 +1,11 @@
 // e2e-real/course-description-editor.real.spec.ts: LF19, the course Full description really formats (bold, italic, underline, link).
 import { expect, test } from '@playwright/test';
-import { adminUrl, fx, signedInClient } from './fixtures';
+import { adminUrl, fx, signedInClient, testCategoryId } from './fixtures';
 
 test('Full description: bold and a link are saved as formatting, with a help tip and no dead buttons', async ({ page }) => {
   const A = fx.users.admin;
   const admin = await signedInClient(A.email, A.password);
-  const created = await admin.post('/api/v1/admin/courses', { data: { title: `LF19 description ${Date.now()}`, short_description: 'Short' } });
+  const created = await admin.post('/api/v1/admin/courses', { data: { category_id: await testCategoryId(admin), title: `LF19 description ${Date.now()}`, short_description: 'Short' } });
   expect(created.ok()).toBeTruthy();
   const courseId = (await created.json())['id'] as string;
 

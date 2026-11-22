@@ -3,7 +3,7 @@
 // (works for password, two-factor and the Google round trip), only this app's own pages are
 // accepted, it is used once, and it expires after 30 minutes.
 import { expect, Page, test } from '@playwright/test';
-import { adminUrl, fx, signedInClient } from './fixtures';
+import { adminUrl, fx, signedInClient, testCategoryId } from './fixtures';
 
 const A = fx.users.admin;
 const KEY = 'eh.admin.returnTo';
@@ -15,7 +15,7 @@ const signIn = async (page: Page) => {
 };
 const newCourse = async () => {
   const api = await signedInClient(A.email, A.password);
-  const c = await (await api.post('/api/v1/admin/courses', { data: { title: `LF61 link ${Date.now()}`, short_description: 'x' } })).json();
+  const c = await (await api.post('/api/v1/admin/courses', { data: { category_id: await testCategoryId(api), title: `LF61 link ${Date.now()}`, short_description: 'x' } })).json();
   await api.dispose();
   return c.id as string;
 };

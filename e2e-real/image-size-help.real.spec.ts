@@ -4,7 +4,7 @@
 // thumbnail fills the small square tiles; the audio cover is a small square; gallery images sit
 // in a 4:3 frame (edges cut off) and open whole when tapped.
 import { expect, Page, test } from '@playwright/test';
-import { adminUrl, fx, signedInClient } from './fixtures';
+import { adminUrl, fx, signedInClient, testCategoryId } from './fixtures';
 
 const A = fx.users.admin;
 
@@ -18,7 +18,7 @@ const signIn = async (page: Page) => {
 /** A course with one lesson of the given type; returns ids. */
 async function lessonOf(type: 'audio' | 'image_gallery', title: string) {
   const api = await signedInClient(A.email, A.password);
-  const course = await (await api.post('/api/v1/admin/courses', { data: { title, short_description: 'Image help' } })).json();
+  const course = await (await api.post('/api/v1/admin/courses', { data: { category_id: await testCategoryId(api), title, short_description: 'Image help' } })).json();
   const mod = await (await api.post(`/api/v1/admin/courses/${course.id}/modules`, { data: { title: 'Module' } })).json();
   const lesson = await (await api.post(`/api/v1/admin/modules/${mod.id}/lessons`, { data: { title: 'Media', content_type: type } })).json();
   await api.dispose();

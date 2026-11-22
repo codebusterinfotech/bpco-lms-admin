@@ -1,7 +1,7 @@
 // e2e-real/course-description-optional.real.spec.ts: LF25, the course Full description is optional
 // on the builder and for publishing (user 2026-11-07, B: no nudge in the checklist).
 import { expect, test } from '@playwright/test';
-import { adminUrl, fx, signedInClient } from './fixtures';
+import { adminUrl, fx, signedInClient, testCategoryId } from './fixtures';
 
 test('LF25 a course without a full description shows no warning, says optional, and is ready to publish', async ({ page }) => {
   const A = fx.users.admin;
@@ -10,7 +10,7 @@ test('LF25 a course without a full description shows no warning, says optional, 
     return res.json();
   };
   const admin = await signedInClient(A.email, A.password);
-  const course = await ok(await admin.post('/api/v1/admin/courses', { data: { title: `LF25 no description ${Date.now()}`, short_description: 'Short' } }));
+  const course = await ok(await admin.post('/api/v1/admin/courses', { data: { category_id: await testCategoryId(admin), title: `LF25 no description ${Date.now()}`, short_description: 'Short' } }));
   const mod = await ok(await admin.post(`/api/v1/admin/courses/${course['id']}/modules`, { data: { title: 'M' } }));
   const lesson = await ok(await admin.post(`/api/v1/admin/modules/${mod['id']}/lessons`, { data: { title: 'Read', content_type: 'text' } }));
   await ok(await admin.patch(`/api/v1/admin/lessons/${lesson['id']}/text`, { data: { content_html: '<p>Read me.</p>' } }));

@@ -2,7 +2,7 @@
 // picking a learner (before "Resolves to … learners" has come back) must not show "0 learners" on
 // step 2: the count shows while it is worked out, then the right number, also after a due date is set.
 import { expect, test } from '@playwright/test';
-import { adminUrl, fx, signedInClient } from './fixtures';
+import { adminUrl, fx, signedInClient, testCategoryId } from './fixtures';
 
 test('LF55 a quick Next shows the right learner count on step 2, never "0 learners"', async ({ page }) => {
   const A = fx.users.admin;
@@ -11,7 +11,7 @@ test('LF55 a quick Next shows the right learner count on step 2, never "0 learne
     if (!res.ok()) throw new Error(`${res.status()} ${await res.text()}`);
     return res.json();
   };
-  const course = await ok(await api.post('/api/v1/admin/courses', { data: { title: `LF55 quick next ${Date.now()}`, short_description: 'Short' } }));
+  const course = await ok(await api.post('/api/v1/admin/courses', { data: { category_id: await testCategoryId(api), title: `LF55 quick next ${Date.now()}`, short_description: 'Short' } }));
   const mod = await ok(await api.post(`/api/v1/admin/courses/${course.id}/modules`, { data: { title: 'M' } }));
   const lesson = await ok(await api.post(`/api/v1/admin/modules/${mod.id}/lessons`, { data: { title: 'L', content_type: 'text' } }));
   await ok(await api.patch(`/api/v1/admin/lessons/${lesson.id}/text`, { data: { content_html: '<p>Text.</p>' } }));

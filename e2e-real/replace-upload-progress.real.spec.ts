@@ -4,7 +4,7 @@
 // real; the video lesson's "ready" state is faked (local video uploads go to Bunny), and both
 // uploads are held back so the in-between state can be seen.
 import { expect, Page, test } from '@playwright/test';
-import { adminUrl, fx, makePdf, signedInClient } from './fixtures';
+import { adminUrl, fx, makePdf, signedInClient, testCategoryId } from './fixtures';
 
 const A = fx.users.admin;
 const hold = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -18,7 +18,7 @@ const signIn = async (page: Page) => {
 };
 const lessonOf = async (type: 'pdf' | 'video') => {
   const api = await signedInClient(A.email, A.password);
-  const course = await (await api.post('/api/v1/admin/courses', { data: { title: `LF62 ${type} ${Date.now()}`, short_description: 'x' } })).json();
+  const course = await (await api.post('/api/v1/admin/courses', { data: { category_id: await testCategoryId(api), title: `LF62 ${type} ${Date.now()}`, short_description: 'x' } })).json();
   const mod = await (await api.post(`/api/v1/admin/courses/${course.id}/modules`, { data: { title: 'M' } })).json();
   const lesson = await (await api.post(`/api/v1/admin/modules/${mod.id}/lessons`, { data: { title: 'Media', content_type: type } })).json();
   if (type === 'pdf') {

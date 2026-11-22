@@ -1,11 +1,11 @@
 // e2e-real/scheduled-unlock.real.spec.ts: LF4, the admin sets when a module opens in a scheduled course (DEC-105),
 // and the drip help pop-up explains the modes without sitting on the page.
 import { expect, test } from '@playwright/test';
-import { adminUrl, fx, signedInClient } from './fixtures';
+import { adminUrl, fx, signedInClient, testCategoryId } from './fixtures';
 
 test('an admin sets a module to unlock 7 days after enrolment, and reads how drip modes work', async ({ page }) => {
   const api = await signedInClient(fx.users.admin.email, fx.users.admin.password);
-  const course = await (await api.post('/api/v1/admin/courses', { data: { title: `LF4 schedule ${Date.now()}`, short_description: 'LF4' } })).json();
+  const course = await (await api.post('/api/v1/admin/courses', { data: { category_id: await testCategoryId(api), title: `LF4 schedule ${Date.now()}`, short_description: 'LF4' } })).json();
   const mod = await (await api.post(`/api/v1/admin/courses/${course.id}/modules`, { data: { title: 'Week 2' } })).json();
   const set = await api.patch(`/api/v1/admin/courses/${course.id}`, {
     data: { drip_mode: 'scheduled', schedule_granularity: 'module', schedule_date_mode: 'relative_enrolment' },

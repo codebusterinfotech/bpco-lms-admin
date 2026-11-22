@@ -5,7 +5,7 @@
 //   Notifications / Security, breadcrumb "Settings / <page>", title = the page name.
 // - Audit log is a record, not a setting: it sits under Reports.
 import { expect, Page, test } from '@playwright/test';
-import { adminUrl, fx, signedInClient } from './fixtures';
+import { adminUrl, fx, signedInClient, testCategoryId } from './fixtures';
 
 const A = fx.users.admin;
 const lit = (page: Page) => page.locator('a.nav-item.active');
@@ -13,7 +13,7 @@ const group = (page: Page, label: string) => page.locator('.nav-group', { has: p
 
 test('LF57 one sidebar item lit, settings named the same everywhere, Audit log under Reports', async ({ page }) => {
   const api = await signedInClient(A.email, A.password);
-  const course = await (await api.post('/api/v1/admin/courses', { data: { title: `LF57 course ${Date.now()}`, short_description: 'x' } })).json();
+  const course = await (await api.post('/api/v1/admin/courses', { data: { category_id: await testCategoryId(api), title: `LF57 course ${Date.now()}`, short_description: 'x' } })).json();
   await api.dispose();
 
   await page.goto(adminUrl('/login'));

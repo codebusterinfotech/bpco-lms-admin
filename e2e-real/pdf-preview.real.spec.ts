@@ -5,7 +5,7 @@
 import { expect, Page, test } from '@playwright/test';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
-import { adminUrl, fx, makePdf, signedInClient } from './fixtures';
+import { adminUrl, fx, makePdf, signedInClient, testCategoryId } from './fixtures';
 
 /** An admin of this suite's own (no 2FA), so the run order of other suites does not matter. */
 const A = { email: `lf31-${Date.now()}@e2eco.test`, password: 'Lf31@12345' };
@@ -28,7 +28,7 @@ const signIn = async (page: Page) => {
 /** A real course with one PDF lesson; returns its ids. */
 async function pdfLesson(title: string): Promise<{ courseId: string; lessonId: string }> {
   const api = await signedInClient(A.email, A.password);
-  const course = await (await api.post('/api/v1/admin/courses', { data: { title, short_description: 'Preview check' } })).json();
+  const course = await (await api.post('/api/v1/admin/courses', { data: { category_id: await testCategoryId(api), title, short_description: 'Preview check' } })).json();
   const mod = await (await api.post(`/api/v1/admin/courses/${course.id}/modules`, { data: { title: 'Module' } })).json();
   const lesson = await (await api.post(`/api/v1/admin/modules/${mod.id}/lessons`, { data: { title: 'Handbook', content_type: 'pdf' } })).json();
   await api.dispose();

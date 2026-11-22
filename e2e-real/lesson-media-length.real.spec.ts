@@ -3,12 +3,12 @@
 // Other lesson types keep the typed "Estimated time". The clip length (22 s) is faked on the tree
 // and the video answers, because tests cannot upload to the video service.
 import { expect, test } from '@playwright/test';
-import { adminUrl, fx, signedInClient } from './fixtures';
+import { adminUrl, fx, signedInClient, testCategoryId } from './fixtures';
 
 test('LF28 video length is shown from the file and is read-only; a text lesson keeps the typed estimate', async ({ page }) => {
   const A = fx.users.admin;
   const api = await signedInClient(A.email, A.password);
-  const course = await (await api.post('/api/v1/admin/courses', { data: { title: `LF28 lengths ${Date.now()}`, short_description: 'x' } })).json();
+  const course = await (await api.post('/api/v1/admin/courses', { data: { category_id: await testCategoryId(api), title: `LF28 lengths ${Date.now()}`, short_description: 'x' } })).json();
   const mod = await (await api.post(`/api/v1/admin/courses/${course.id}/modules`, { data: { title: 'Lengths' } })).json();
   const clip = await (await api.post(`/api/v1/admin/modules/${mod.id}/lessons`, { data: { title: 'Clip', content_type: 'video' } })).json();
   await (await api.post(`/api/v1/admin/modules/${mod.id}/lessons`, { data: { title: 'Read', content_type: 'text' } })).json();

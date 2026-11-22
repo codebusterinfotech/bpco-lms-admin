@@ -38,10 +38,11 @@
       </div>
       <div class="field-row">
         <div class="field">
-          <label class="field__label">Category</label>
-          <p-select styleClass="eh-select-full" [options]="categoryFormOptions()" [ngModel]="categoryId() ?? ''"
-            (onChange)="onCategory($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
-          <div class="field__hint">Managed under Courses → Categories.</div>
+          <label class="field__label">Category <span class="req">*</span></label>
+          <p-select styleClass="eh-select-full" [options]="categoryFormOptions()" [ngModel]="categoryId()"
+            (onChange)="onCategory($event.value)" optionLabel="label" optionValue="value" appendTo="body"
+            placeholder="Select a category" />
+          <div class="field__hint">Required to publish. You can change it anytime. Managed under Courses → Categories.</div>
         </div>
         <div class="field">
           <label class="field__label">Estimated duration <span class="field__opt">— in minutes</span></label>

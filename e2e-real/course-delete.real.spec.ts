@@ -4,7 +4,7 @@
 // when, and when its files are removed. Instructors see no Delete and no Deleted tab.
 // The API rules are covered by elevity-hub-api course-delete.e2e-spec.ts.
 import { APIRequestContext, expect, Page, test } from '@playwright/test';
-import { adminUrl, fx, memberId, signedInClient } from './fixtures';
+import { adminUrl, fx, memberId, signedInClient, testCategoryId } from './fixtures';
 
 const A = fx.users.admin;
 const DELETE_HELP = 'It is removed from the course list and from learners, and stops counting towards your storage at once. You can\'t restore it yourself. After 30 days its videos and files are removed from storage.';
@@ -23,7 +23,7 @@ const signIn = async (page: Page, email: string, password: string) => {
 };
 /** A published one-lesson course; returns its id. */
 const makeCourse = async (api: APIRequestContext, title: string) => {
-  const course = await ok(await api.post('/api/v1/admin/courses', { data: { title, short_description: 'Short' } }));
+  const course = await ok(await api.post('/api/v1/admin/courses', { data: { category_id: await testCategoryId(api), title, short_description: 'Short' } }));
   const mod = await ok(await api.post(`/api/v1/admin/courses/${course['id']}/modules`, { data: { title: 'M' } }));
   const lesson = await ok(await api.post(`/api/v1/admin/modules/${mod['id']}/lessons`, { data: { title: 'Read', content_type: 'text' } }));
   await ok(await api.patch(`/api/v1/admin/lessons/${lesson['id']}/text`, { data: { content_html: '<p>Read me.</p>' } }));

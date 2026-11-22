@@ -64,10 +64,8 @@ export class CourseSettingsComponent implements OnInit {
 
   readonly categoryOptions = signal<Opt[]>([]);
   readonly userOptions = signal<Opt[]>([]);
-  readonly categoryFormOptions = computed<Opt[]>(() => [
-    { label: 'No category', value: '' },
-    ...this.categoryOptions(),
-  ]);
+  // LF82 (user 2026-11-22): category is mandatory, so there is no "No category" choice.
+  readonly categoryFormOptions = computed<Opt[]>(() => this.categoryOptions());
 
   readonly categoryId = signal<string | null>(null);
   readonly duration = signal<number | null>(null);
@@ -166,7 +164,11 @@ export class CourseSettingsComponent implements OnInit {
   }
 
   // ---- field handlers (autosave) ----
-  onCategory(v: string): void { this.categoryId.set(v || null); void this.savePatch({ category_id: v || null }); }
+  onCategory(v: string): void {
+    if (!v) return; // LF82: a category can be changed, never cleared
+    this.categoryId.set(v);
+    void this.savePatch({ category_id: v });
+  }
   onDuration(): void { void this.savePatch({ estimated_duration_minutes: this.numOrNull(this.duration()) }); }
   onSlug(): void {
     const s = this.slug().trim();

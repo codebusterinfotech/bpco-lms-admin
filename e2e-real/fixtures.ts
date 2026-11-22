@@ -55,6 +55,21 @@ export async function enrolTwoFactor(
   return { secret: setup.secret, recoveryCodes };
 }
 
+/**
+ * LF82: a course needs a category. Id of the seeded "Test category" (e2e-seed), else any category,
+ * else one made now (admins only; instructors can list but not create).
+ */
+export async function testCategoryId(api: APIRequestContext): Promise<string> {
+  const list = await api.get('/api/v1/admin/categories');
+  if (!list.ok()) throw new Error(`categories failed: ${list.status()} ${await list.text()}`);
+  const items = (await list.json()).items as Array<{ id: string; name: string }>;
+  const found = items.find((c) => c.name === 'Test category') ?? items[0];
+  if (found) return found.id;
+  const made = await api.post('/api/v1/admin/categories', { data: { name: 'Test category' } });
+  if (!made.ok()) throw new Error(`category create failed: ${made.status()} ${await made.text()}`);
+  return (await made.json()).id;
+}
+
 /** Id of a member in the workspace, looked up through the admin API. */
 export async function memberId(adminApi: APIRequestContext, email: string): Promise<string> {
   const res = await (await adminApi.get(`/api/v1/users?q=${encodeURIComponent(email)}&pageSize=50`)).json();

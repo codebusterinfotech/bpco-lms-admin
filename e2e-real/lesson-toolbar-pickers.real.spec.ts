@@ -2,7 +2,7 @@
 // "Normal" pickers, and the size list read "Normal, Normal, Normal, Normal". Now the style picker says
 // "Paragraph", the size picker says "Normal size" with "Small, Normal size, Large, Huge", and each has a hint.
 import { expect, test } from '@playwright/test';
-import { adminUrl, fx, signedInClient } from './fixtures';
+import { adminUrl, fx, signedInClient, testCategoryId } from './fixtures';
 
 test('LF47 text lesson toolbar: style and size pickers have their own names and hints', async ({ page }) => {
   const A = fx.users.admin;
@@ -11,7 +11,7 @@ test('LF47 text lesson toolbar: style and size pickers have their own names and 
     if (!res.ok()) throw new Error(`${res.status()} ${await res.text()}`);
     return res.json();
   };
-  const course = await ok(await api.post('/api/v1/admin/courses', { data: { title: `LF47 toolbar ${Date.now()}`, short_description: 'Short' } }));
+  const course = await ok(await api.post('/api/v1/admin/courses', { data: { category_id: await testCategoryId(api), title: `LF47 toolbar ${Date.now()}`, short_description: 'Short' } }));
   const mod = await ok(await api.post(`/api/v1/admin/courses/${course.id}/modules`, { data: { title: 'Module' } }));
   await ok(await api.post(`/api/v1/admin/modules/${mod.id}/lessons`, { data: { title: 'Text lesson', content_type: 'text' } }));
 
