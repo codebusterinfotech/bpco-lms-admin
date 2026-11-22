@@ -332,6 +332,13 @@ export interface DestructiveImpact {
   affected_enrolments: number;
   affected_certificates: number;
   warning_message: string;
+  /** OP96: learners who started or completed the lesson(s) being deleted. */
+  learners_with_progress?: number;
+  /** OP96: learners who have finished every lesson left, so the delete completes the course for them. */
+  would_complete?: number;
+  /** OP96: false when the API will refuse this delete; the reason says why. */
+  can_delete?: boolean;
+  blocked_reason?: 'lesson_has_learner_progress' | 'module_has_learner_progress' | null;
 }
 
 // ---- update payloads ----

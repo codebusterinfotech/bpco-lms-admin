@@ -824,9 +824,9 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
       this.warnLoading.set(false);
     }
   }
-  warnHasImpact(): boolean {
-    const i = this.warnImpact();
-    return !!i && (i.affected_learners > 0 || i.affected_enrolments > 0 || i.affected_certificates > 0);
+  /** OP96: "1 learner has" / "2 learners have", for the delete dialog's lines. */
+  learnersHave(n: number): string {
+    return `${n} learner${n === 1 ? ' has' : 's have'}`;
   }
   cancelWarn(): void {
     this.warnOpen.set(false);
@@ -842,10 +842,10 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
         this.modules.update((ms) => ms.filter((m) => m.id !== p.id));
         if (this.selModuleId() === p.id) this.selectBasics();
       } else {
-        // The impact modal above IS the informed consent ("progress is cleared for
-        // all learners", with counts) — so ask the API to force-delete. The server
-        // only honours it when the tenant's master setting allows deleting lessons
-        // with learner progress; otherwise this still 409s with the preserve message.
+        // The dialog above IS the informed consent (OP96: how many learners have
+        // progress on it and how many complete the course), so ask the API to
+        // force-delete. The server only honours it when the workspace allows deleting
+        // lessons with learner progress; the dialog already disables Delete otherwise.
         await this.lessonsApi.remove(p.id, true);
         this.modules.update((ms) =>
           ms.map((m) => (m.id === p.moduleId ? { ...m, lessons: m.lessons.filter((l) => l.id !== p.id) } : m)),

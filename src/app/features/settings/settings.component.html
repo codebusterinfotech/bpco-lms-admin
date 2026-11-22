@@ -84,9 +84,10 @@
           <div class="setting-title">Allow deleting lessons that have learner progress</div>
           <div class="setting-desc">
             Off: a lesson someone has started or completed can never be deleted (progress is preserved).
-            On: admins may delete such lessons after an explicit confirmation —
-            <strong>the learners' progress on that lesson is permanently erased</strong> and course
-            percentages are recalculated. Issued certificates are never affected.
+            <!-- OP96: progress is kept (soft delete), not erased; wording agreed 2026-11-22. -->
+            On: admins may delete such lessons after a confirmation. The learners' progress on that
+            lesson is kept but no longer counts, and course percentages are recalculated. Learners who
+            have finished all the other lessons complete the course. Issued certificates are never affected.
           </div>
         </div>
         <span class="switch" [class.switch--busy]="saving()">
