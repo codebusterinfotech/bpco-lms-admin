@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { AuthLayoutComponent } from './layout/auth-layout/auth-layout.component';
 import { AdminLayoutComponent } from './layout/admin-layout/admin-layout.component';
-import { adminRoleGuard, adminOnlyGuard, courseAuthorGuard, guestGuard, pausedPageGuard } from './core/auth/role.guard';
+import { adminRoleGuard, adminOnlyGuard, auditGuard, courseAuthorGuard, guestGuard, pausedPageGuard } from './core/auth/role.guard';
 import { pendingChangesGuard } from './core/guards/pending-changes.guard';
 
 export const routes: Routes = [
@@ -260,7 +260,7 @@ export const routes: Routes = [
       {
         path: 'audit',
         title: 'Audit log · ElevityHub Admin',
-        canActivate: [adminOnlyGuard],
+        canActivate: [auditGuard], // OP71: admin, instructor or manager
         loadComponent: () =>
           import('./features/audit/audit.component').then(
             (m) => m.AuditComponent,

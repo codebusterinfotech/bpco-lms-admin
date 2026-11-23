@@ -81,9 +81,9 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
 
   /** Keys a manager-only account is allowed to see in the sidebar. */
   // 'security' is personal (own 2FA + password), so every app role keeps it.
-  private readonly MANAGER_KEYS = new Set(['myteam', 'reports', 'security']);
+  private readonly MANAGER_KEYS = new Set(['myteam', 'reports', 'audit', 'security']); // OP71: their team's sign-ins
   // Instructor (LF3): their own and shared courses, plus the same Reports and Security.
-  private readonly INSTRUCTOR_KEYS = new Set(['courses', 'reports', 'security']);
+  private readonly INSTRUCTOR_KEYS = new Set(['courses', 'reports', 'audit', 'security']); // OP71: changes to their courses
 
   // Mirrors admin-ui-packet/mockups/departments-list-desktop.html sidebar.
   /**

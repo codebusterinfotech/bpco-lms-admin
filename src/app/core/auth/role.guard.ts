@@ -117,6 +117,26 @@ export const adminOnlyGuard: CanActivateFn = (_route, state) => {
 };
 
 /**
+ * Audit log (OP71, DEC-186): admins (both tabs), instructors ("Changes" of their own courses),
+ * managers ("Sign-in activity" of their team). The API limits each role's rows.
+ */
+export const auditGuard: CanActivateFn = (_route, state) => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  if (!auth.isAuthenticated) {
+    rememberReturnTo(state.url); // LF61: back here after signing in
+    router.navigate(['/login']);
+    return false;
+  }
+  if (!auth.isAdminRole && !auth.isInstructorRole && !auth.isManagerRole) {
+    router.navigate(['/forbidden']);
+    return false;
+  }
+  return true;
+};
+
+/**
  * Course list, course builder and enrolment detail (LF3): admins and instructors.
  * The API limits an instructor to the courses they own or share.
  */

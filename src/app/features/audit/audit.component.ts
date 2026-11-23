@@ -1,52 +1,122 @@
 // src/app/features/audit/audit.component.ts
-import { DatePipe } from '@angular/common';
-import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
-import { AuditApiService, AuditLogPage } from '../../core/api/audit.api.service';
-import { auditDetail, readable } from './audit-view';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { AuditApiService, AuditLogPage, SignInPage } from '../../core/api/audit.api.service';
+import { AuthService } from '../../core/auth/auth.service';
+import {
+  AREAS,
+  COURSE_AREAS,
+  SIGN_IN_GROUPS,
+  actionWord,
+  areaWord,
+  auditDetail,
+  deviceWord,
+  eventWord,
+  howWord,
+  itemWord,
+  resultBadge,
+  roleBadge,
+  signInFacts,
+} from './audit-view';
 
-/** The areas that write audit rows today (common/services/audit.service.ts in the API). */
-const CATEGORIES = ['user', 'department', 'cohort', 'course', 'module', 'lesson', 'quiz', 'certificate'];
+export type AuditTab = 'changes' | 'sign-ins';
+
+/** After this long, "Still loading…" shows under the table. */
+const SLOW_MS = 10_000;
 
 /**
- * Audit log: who did what in this workspace, newest first. Read-only, admins only.
- * States: loading, could not load (with retry), nothing yet, no match for the filters.
+ * Audit log (OP71, DEC-186): two tabs by role. Admins see both; instructors "Changes" of their own
+ * courses; managers "Sign-in activity" of their team (the API limits the rows). No IP anywhere.
+ * States: skeleton, faded old rows on a filter change, still loading, could not load, nothing yet,
+ * no match, wrong dates (no request), no team / no course, and the "What this records" panel.
  */
 @Component({
   selector: 'app-audit',
-  imports: [DatePipe],
+  imports: [DatePipe, NgTemplateOutlet],
   templateUrl: './audit.component.html',
   styleUrl: './audit.component.scss',
 })
 export class AuditComponent implements OnInit, OnDestroy {
   private api = inject(AuditApiService);
+  private auth = inject(AuthService);
+  private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
+  private slowTimer: ReturnType<typeof setTimeout> | null = null;
   /** Only the newest request may fill the table, so a slow old answer cannot overwrite it. */
   private latest = 0;
 
-  readonly categories = CATEGORIES.map((value) => ({ value, label: readable(value) }));
-  readonly readable = readable;
+  readonly host = window.location.host;
+  readonly actionWord = actionWord;
+  readonly areaWord = areaWord;
+  readonly itemWord = itemWord;
+  readonly roleBadge = roleBadge;
+  readonly eventWord = eventWord;
+  readonly resultBadge = resultBadge;
+  readonly howWord = howWord;
   readonly detail = auditDetail;
+  readonly deviceWord = deviceWord;
+  readonly signInFacts = signInFacts;
+  readonly groups = SIGN_IN_GROUPS;
+  readonly skeleton = [0, 1, 2, 3, 4];
 
-  readonly result = signal<AuditLogPage | null>(null);
+  /** Who may see which tab (DEC-186 point 3). */
+  readonly isAdmin = this.auth.isAdminRole;
+  readonly canChanges = this.isAdmin || this.auth.isInstructorRole;
+  readonly canSignIns = this.isAdmin || this.auth.isManagerRole;
+  readonly showTabs = this.canChanges && this.canSignIns;
+  readonly subtitle = this.isAdmin
+    ? 'Who changed what in this workspace, and every sign-in. Newest first.'
+    : this.canChanges && this.canSignIns
+      ? 'Changes to the courses you own or co-teach, and sign-ins of the people who report to you.'
+      : this.canChanges
+        ? 'Changes to the courses you own or co-teach, newest first.'
+        : 'Sign-ins of the people who report to you, newest first.';
+  readonly areas = Object.entries(AREAS)
+    .filter(([value]) => this.isAdmin || COURSE_AREAS.includes(value))
+    .map(([value, label]) => ({ value, label }));
+
+  readonly tab = signal<AuditTab>('changes');
+  readonly changes = signal<AuditLogPage | null>(null);
+  readonly signIns = signal<SignInPage | null>(null);
   readonly loading = signal(true);
+  readonly slow = signal(false);
   readonly failed = signal(false);
   readonly openId = signal<string | null>(null);
+  readonly helpOpen = signal(false);
 
+  // Filters (each tab keeps its own while open; a tab switch starts clean).
   readonly q = signal('');
   readonly category = signal('');
+  readonly group = signal('');
+  readonly result = signal('');
   readonly from = signal('');
   readonly to = signal('');
+  readonly person = signal<{ id: string; name: string } | null>(null);
   readonly page = signal(1);
 
-  readonly filtered = computed(() => !!(this.q().trim() || this.category() || this.from() || this.to()));
+  readonly hasRows = computed(() => (this.tab() === 'changes' ? this.changes() : this.signIns()) !== null);
+  readonly filtered = computed(
+    () => !!(this.q().trim() || this.category() || this.group() || this.result() || this.from() || this.to() || this.person()),
+  );
   readonly rangeWrong = computed(() => !!this.from() && !!this.to() && this.from() > this.to());
 
   ngOnInit(): void {
+    const asked = this.route.snapshot.queryParamMap.get('tab') === 'sign-ins' ? 'sign-ins' : 'changes';
+    this.tab.set(this.allowed(asked));
     void this.load();
   }
 
   ngOnDestroy(): void {
     if (this.searchTimer) clearTimeout(this.searchTimer);
+    if (this.slowTimer) clearTimeout(this.slowTimer);
+  }
+
+  /** A tab this person may not see falls back to the one they may (the API would answer 403). */
+  private allowed(tab: AuditTab): AuditTab {
+    if (tab === 'sign-ins' && this.canSignIns) return 'sign-ins';
+    return this.canChanges ? 'changes' : 'sign-ins';
   }
 
   async load(): Promise<void> {
@@ -54,22 +124,38 @@ export class AuditComponent implements OnInit, OnDestroy {
     const ticket = ++this.latest;
     this.loading.set(true);
     this.failed.set(false);
+    this.slow.set(false);
+    if (this.slowTimer) clearTimeout(this.slowTimer);
+    this.slowTimer = setTimeout(() => this.slow.set(true), SLOW_MS);
+    const base = { page: this.page(), q: this.q().trim(), from: this.from(), to: this.to(), user_id: this.person()?.id };
     try {
-      const res = await this.api.list({
-        page: this.page(),
-        q: this.q().trim(),
-        category: this.category(),
-        from: this.from(),
-        to: this.to(),
-      });
-      if (ticket !== this.latest) return;
-      this.result.set(res);
+      if (this.tab() === 'changes') {
+        const res = await this.api.list({ ...base, category: this.category() });
+        if (ticket !== this.latest) return;
+        this.changes.set(res);
+      } else {
+        const res = await this.api.signIns({ ...base, group: this.group(), result: this.result() });
+        if (ticket !== this.latest) return;
+        this.signIns.set(res);
+      }
       this.openId.set(null);
     } catch {
       if (ticket === this.latest) this.failed.set(true);
     } finally {
-      if (ticket === this.latest) this.loading.set(false);
+      if (ticket === this.latest) {
+        this.loading.set(false);
+        this.slow.set(false);
+        if (this.slowTimer) clearTimeout(this.slowTimer);
+      }
     }
+  }
+
+  switchTab(tab: AuditTab): void {
+    if (tab === this.tab()) return;
+    this.tab.set(this.allowed(tab));
+    this.resetFilters();
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { tab: tab === 'sign-ins' ? 'sign-ins' : null }, replaceUrl: true });
+    void this.load();
   }
 
   onSearch(value: string): void {
@@ -84,12 +170,34 @@ export class AuditComponent implements OnInit, OnDestroy {
     void this.load();
   }
 
+  /** A click on a name: only that person's rows. */
+  showPerson(id: string | null, name: string | null): void {
+    if (!id) return;
+    this.person.set({ id, name: name ?? 'this person' });
+    this.applyFilters();
+  }
+
+  clearPerson(): void {
+    this.person.set(null);
+    this.applyFilters();
+  }
+
   clearFilters(): void {
+    this.resetFilters();
+    this.applyFilters();
+  }
+
+  private resetFilters(): void {
+    if (this.searchTimer) clearTimeout(this.searchTimer);
     this.q.set('');
     this.category.set('');
+    this.group.set('');
+    this.result.set('');
     this.from.set('');
     this.to.set('');
-    this.applyFilters();
+    this.person.set(null);
+    this.page.set(1);
+    this.openId.set(null);
   }
 
   goTo(page: number): void {
@@ -99,5 +207,10 @@ export class AuditComponent implements OnInit, OnDestroy {
 
   toggle(id: string): void {
     this.openId.update((open) => (open === id ? null : id));
+  }
+
+  @HostListener('document:keydown.escape')
+  closeHelp(): void {
+    this.helpOpen.set(false);
   }
 }
