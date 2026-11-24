@@ -2,7 +2,7 @@
 <div class="page-head">
   <div class="page-head__row">
     <div>
-      <nav class="page-crumb"><a (click)="back()">Reports Hub</a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg><span class="page-crumb__current">Overdue and At-Risk</span></nav>
+      <nav class="page-crumb"><a role="button" tabindex="0" appKeyActivate (click)="back()">Reports Hub</a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg><span class="page-crumb__current">Overdue and At-Risk</span></nav>
       <div class="page-title">Overdue and At-Risk</div>
       <div class="page-sub">Enrolments past due, due soon, or at risk of missing the deadline.</div>
     </div>
@@ -21,7 +21,7 @@
   <!-- Risk type segmented toggle -->
   <div class="risk-toggle">
     @for (r of risks; track r.key) {
-      <span class="risk-toggle__item" [class.risk-toggle__item--active]="risk() === r.key" (click)="setRisk(r.key)">
+      <span role="button" tabindex="0" appKeyActivate class="risk-toggle__item" [class.risk-toggle__item--active]="risk() === r.key" (click)="setRisk(r.key)">
         @switch (r.key) {
           @case ('overdue') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> }
           @case ('due_soon') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> }
@@ -41,7 +41,7 @@
       <p-select styleClass="eh-select" [options]="managerOptions()" [ngModel]="manager()" (onChange)="setManager($event.value)" optionLabel="label" optionValue="value" [filter]="managerOptions().length > 5" appendTo="body" />
     }
     <div class="filter-spacer"></div>
-    @if (hasFilters()) { <span class="filter-link" (click)="reset()">Reset filters</span> }
+    @if (hasFilters()) { <span role="button" tabindex="0" appKeyActivate class="filter-link" (click)="reset()">Reset filters</span> }
   </div>
 
   <div class="result-summary">

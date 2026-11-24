@@ -1,5 +1,5 @@
 // src/app/features/cohorts/cohort-members.component.ts
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
@@ -11,6 +11,7 @@ import { UsersApiService } from '../../core/api/users.api.service';
 import { DepartmentsApiService } from '../../core/api/departments.api.service';
 import { apiError } from '../../core/api/api-error';
 import * as dates from '../../shared/format/dates';
+import { KeyActivateDirective } from '../../shared/a11y/key-activate.directive';
 
 interface PickUser {
   id: string;
@@ -36,7 +37,7 @@ const ROLE_LABEL: Record<string, string> = {
  */
 @Component({
   selector: 'app-cohort-members',
-  imports: [FormsModule, RouterLink],
+  imports: [KeyActivateDirective, FormsModule, RouterLink],
   templateUrl: './cohort-members.component.html',
   styleUrl: './cohort-members.component.scss',
 })
@@ -176,5 +177,11 @@ export class CohortMembersComponent implements OnInit {
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not remove member.');
     }
+  }
+
+  /** OP95: Escape does what clicking the backdrop does. */
+  @HostListener('document:keydown.escape')
+  onEscapeOp95(): void {
+    if (this.modalOpen()) this.closeModal();
   }
 }

@@ -2,7 +2,7 @@
 <div class="page-head">
   <div class="page-head__row">
     <div>
-      <nav class="page-crumb"><a (click)="back()">Reports Hub</a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg><span class="page-crumb__current">Certificate Issuance</span></nav>
+      <nav class="page-crumb"><a role="button" tabindex="0" appKeyActivate (click)="back()">Reports Hub</a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg><span class="page-crumb__current">Certificate Issuance</span></nav>
       <div class="page-title">Certificate Issuance</div>
       <div class="page-sub">Every certificate issued by your workspace, with status, expiry, and re-issue history.</div>
     </div>
@@ -22,7 +22,7 @@
     </div>
     <button class="more-btn" [class.more-btn--on]="advancedOpen() || advancedCount() > 0" (click)="toggleAdvanced()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg> More filters @if (advancedCount() > 0) { <span class="more-badge">{{ advancedCount() }}</span> }</button>
     <div class="filter-spacer"></div>
-    @if (hasFilters()) { <span class="filter-link" (click)="reset()">Reset filters</span> }
+    @if (hasFilters()) { <span role="button" tabindex="0" appKeyActivate class="filter-link" (click)="reset()">Reset filters</span> }
   </div>
   @if (advancedOpen()) {
     <div class="filter-bar filter-bar--advanced">
@@ -51,7 +51,7 @@
           @else {
             @for (r of rows(); track r.id) {
               <tr>
-                <td><span class="cert-id" (click)="openPreview(r)">{{ r.certificate_id_text }}</span></td>
+                <td><span role="button" tabindex="0" appKeyActivate class="cert-id" (click)="openPreview(r)">{{ r.certificate_id_text }}</span></td>
                 <td><div class="learner-cell"><div class="avatar-mini" [class]="avatarVariant(r.learner.id)">{{ initials(r.learner.full_name) }}</div><div><div class="learner-name">{{ r.learner.full_name }}</div><div class="learner-email">{{ r.learner.email }}</div></div></div></td>
                 <td class="course-title">{{ r.course.title }}</td>
                 <td class="date-cell"><div class="relative">{{ relDate(r.issued_at) }}</div><div class="absolute">{{ absDate(r.issued_at) }}</div></td>
@@ -59,7 +59,7 @@
                 <td><span class="status-pill" [class]="statusClass(r)">{{ statusLabel(r) }}</span></td>
                 <td class="signatory-cell">{{ r.signatory_name ?? '—' }}</td>
                 <td class="col-c">@if (r.reissue_count > 0) { <span class="reissue-badge" [title]="'Re-issued ' + r.reissue_count + ' time(s)'">{{ r.reissue_count }}</span> }</td>
-                <td class="col-c"><a class="verify-link" (click)="verify(r)" title="Open verification page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a></td>
+                <td class="col-c"><a role="button" tabindex="0" appKeyActivate class="verify-link" (click)="verify(r)" title="Open verification page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a></td>
                 <td class="col-c">
                   <div class="menu-wrap">
                     <button class="actions-btn" (click)="toggleMenu(r.id)"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>
@@ -98,4 +98,4 @@
 
 @if (actionModal(); as a) { <app-cert-action-modal [kind]="a.kind" [row]="a.row" (done)="onActionDone()" (closed)="actionModal.set(null)" /> }
 @if (previewRow(); as r) { <app-cert-preview-modal [row]="r" [isAdmin]="isAdmin" (closed)="previewRow.set(null)" (revoke)="openRevoke(r); previewRow.set(null)" /> }
-@if (menuFor()) { <div class="menu-backdrop" (click)="menuFor.set(null)"></div> }
+@if (menuFor()) { <div class="menu-backdrop" aria-hidden="true" (click)="menuFor.set(null)"></div> }

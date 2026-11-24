@@ -142,7 +142,7 @@
           @if (overdue().length === 0) { <div class="state-cell">No overdue learners 🎉</div> }
           @else {
             @for (o of overdue(); track o.id) {
-              <div class="overdue-row" (click)="goEnrolment(o.id)">
+              <div role="button" tabindex="0" appKeyActivate class="overdue-row" (click)="goEnrolment(o.id)">
                 <span class="avatar-sm">{{ initials(o.user.name) }}</span>
                 <div class="ov-info"><div class="ov-name">{{ o.user.name }}</div><div class="ov-meta">@if (o.user.department) { {{ o.user.department.name }} · } {{ o.progress_percent }}% complete</div></div>
                 <span class="ov-late">{{ daysLate(o.due_date) }}</span>

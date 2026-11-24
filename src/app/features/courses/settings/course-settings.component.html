@@ -38,28 +38,32 @@
       </div>
       <div class="field-row">
         <div class="field">
-          <label class="field__label">Category <span class="req">*</span></label>
-          <p-select styleClass="eh-select-full" [options]="categoryFormOptions()" [ngModel]="categoryId()"
+          <!-- OP95: the select is named through ariaLabelledBy; its combobox is not an element a label's "for" can point to. -->
+          <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+          <label id="cst-category-label" class="field__label">Category <span class="req">*</span></label>
+          <p-select ariaLabelledBy="cst-category-label" styleClass="eh-select-full" [options]="categoryFormOptions()" [ngModel]="categoryId()"
             (onChange)="onCategory($event.value)" optionLabel="label" optionValue="value" appendTo="body"
             placeholder="Select a category" />
           <div class="field__hint">Required to publish. You can change it anytime. Managed under Courses → Categories.</div>
         </div>
         <div class="field">
-          <label class="field__label">Estimated duration <span class="field__opt">— in minutes</span></label>
-          <input class="input" type="number" min="0" [ngModel]="duration()" (ngModelChange)="duration.set($event)" (blur)="onDuration()" />
+          <label for="cst-estimated-duration-in-minutes" class="field__label">Estimated duration <span class="field__opt">— in minutes</span></label>
+          <input id="cst-estimated-duration-in-minutes" class="input" type="number" min="0" [ngModel]="duration()" (ngModelChange)="duration.set($event)" (blur)="onDuration()" />
           <div class="field__hint">Shown on the course card.</div>
         </div>
       </div>
       <div class="field">
-        <label class="field__label">Slug <app-help-tip label="Slug" [text]="slugHelp" /></label>
+        <label for="cst-slug" class="field__label">Slug <app-help-tip label="Slug" [text]="slugHelp" /></label>
         <div class="slug-display">
-          <input class="slug-display__input" [ngModel]="slug()" (ngModelChange)="slug.set($event)" (blur)="onSlug()" [disabled]="!isDraft()" />
+          <input id="cst-slug" class="slug-display__input" [ngModel]="slug()" (ngModelChange)="slug.set($event)" (blur)="onSlug()" [disabled]="!isDraft()" />
         </div>
         @if (!isDraft()) {
           <span class="slug-lock-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Locked — slug is permanent after publish</span>
         }
       </div>
       <div class="field">
+        <!-- OP95: this label heads a read-only value; there is no field. -->
+        <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
         <label class="field__label">Owner</label>
         <div class="owner-display">
           <div class="owner-avatar">{{ ownerInitials() }}</div>
@@ -93,13 +97,15 @@
       </div>
       <div class="field">
         <div class="label-row">
+          <!-- OP95: this label heads the drip mode cards; there is no single field. -->
+          <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
           <label class="field__label">Drip mode <span class="req">*</span></label>
           <button type="button" class="help-link" (click)="dripHelpOpen.set(true)">How drip modes work</button>
         </div>
         <div class="field__hint">Decides when each lesson opens for a learner after they are enrolled.</div>
         <div class="radio-group">
           @for (d of dripModes; track d.value) {
-            <div class="radio-card" [class.radio-card--selected]="dripMode() === d.value"
+            <div role="button" tabindex="0" appKeyActivate class="radio-card" [class.radio-card--selected]="dripMode() === d.value"
               [class.radio-card--wide]="d.value === 'scheduled_and_sequential'" (click)="setDrip(d.value)">
               <div class="radio-card__head"><span class="radio-card__dot"></span><span class="radio-card__label">{{ d.label }}</span></div>
               <div class="radio-card__sub">{{ d.sub }}</div>
@@ -111,13 +117,17 @@
             <div class="sub-config__title">Schedule configuration</div>
             <div class="field-row">
               <div class="field">
-                <label class="field__label">Unlock granularity <app-help-tip label="Unlock granularity" [text]="granularityHelp" /></label>
-                <p-select styleClass="eh-select-full" [options]="granularityOptions" [ngModel]="scheduleGranularity() ?? ''"
+                <!-- OP95: the select is named through ariaLabelledBy; its combobox is not an element a label's "for" can point to. -->
+                <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+                <label id="cst-unlock-granularity-label" class="field__label">Unlock granularity <app-help-tip label="Unlock granularity" [text]="granularityHelp" /></label>
+                <p-select ariaLabelledBy="cst-unlock-granularity-label" styleClass="eh-select-full" [options]="granularityOptions" [ngModel]="scheduleGranularity() ?? ''"
                   (onChange)="onGranularity($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
               </div>
               <div class="field">
-                <label class="field__label">Date basis <app-help-tip label="Date basis" [text]="dateModeHelp" /></label>
-                <p-select styleClass="eh-select-full" [options]="dateModeOptions" [ngModel]="scheduleDateMode() ?? ''"
+                <!-- OP95: the select is named through ariaLabelledBy; its combobox is not an element a label's "for" can point to. -->
+                <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+                <label id="cst-date-basis-label" class="field__label">Date basis <app-help-tip label="Date basis" [text]="dateModeHelp" /></label>
+                <p-select ariaLabelledBy="cst-date-basis-label" styleClass="eh-select-full" [options]="dateModeOptions" [ngModel]="scheduleDateMode() ?? ''"
                   (onChange)="onDateMode($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
               </div>
             </div>
@@ -126,17 +136,19 @@
       </div>
       <div class="field-row">
         <div class="field">
-          <label class="field__label">Default due date <span class="field__opt">— optional</span></label>
-          <div class="num-with-unit"><input class="input" type="number" min="0" [ngModel]="dueDays()" (ngModelChange)="dueDays.set($event)" (blur)="onDue()" /><span class="num-with-unit__unit">days after enrolment</span></div>
+          <label for="cst-default-due-date-optional" class="field__label">Default due date <span class="field__opt">— optional</span></label>
+          <div class="num-with-unit"><input id="cst-default-due-date-optional" class="input" type="number" min="0" [ngModel]="dueDays()" (ngModelChange)="dueDays.set($event)" (blur)="onDue()" /><span class="num-with-unit__unit">days after enrolment</span></div>
         </div>
         <div class="field">
-          <label class="field__label">Validity period <span class="field__opt">— optional</span> <app-help-tip label="Validity period" [text]="validityHelp" /></label>
-          <div class="num-with-unit"><input class="input" type="number" min="1" [ngModel]="validityDays()" (ngModelChange)="validityDays.set($event)" (blur)="onValidity()" /><span class="num-with-unit__unit">days after completion</span></div>
+          <label for="cst-validity-period-optional" class="field__label">Validity period <span class="field__opt">— optional</span> <app-help-tip label="Validity period" [text]="validityHelp" /></label>
+          <div class="num-with-unit"><input id="cst-validity-period-optional" class="input" type="number" min="1" [ngModel]="validityDays()" (ngModelChange)="validityDays.set($event)" (blur)="onValidity()" /><span class="num-with-unit__unit">days after completion</span></div>
         </div>
       </div>
       <div class="field">
-        <label class="field__label">Re-enrolment policy <app-help-tip label="Re-enrolment policy" [text]="reEnrolHelp" /></label>
-        <p-select styleClass="eh-select-full" [options]="reEnrolOptions" [ngModel]="reEnrol()"
+        <!-- OP95: the select is named through ariaLabelledBy; its combobox is not an element a label's "for" can point to. -->
+        <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+        <label id="cst-re-enrolment-policy-label" class="field__label">Re-enrolment policy <app-help-tip label="Re-enrolment policy" [text]="reEnrolHelp" /></label>
+        <p-select ariaLabelledBy="cst-re-enrolment-policy-label" styleClass="eh-select-full" [options]="reEnrolOptions" [ngModel]="reEnrol()"
           (onChange)="onReEnrol($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
       </div>
     </section>
@@ -182,20 +194,22 @@
             <div class="panel-intro">Fields left blank use the workspace default set in <strong>Workspace settings → Certificates</strong>. Filling any field overrides only that field for this course.</div>
 
             <div class="field">
-              <label class="field__label">Override certificate title <span class="field__opt">Optional</span></label>
-              <input class="input" [ngModel]="ovrTitle()" (ngModelChange)="ovrTitle.set($event)" (blur)="onOvrTitle()" placeholder="Use workspace default" maxlength="120" />
+              <label for="cst-override-certificate-title-optional" class="field__label">Override certificate title <span class="field__opt">Optional</span></label>
+              <input id="cst-override-certificate-title-optional" class="input" [ngModel]="ovrTitle()" (ngModelChange)="ovrTitle.set($event)" (blur)="onOvrTitle()" placeholder="Use workspace default" maxlength="120" />
               <div class="fallback-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Currently: <span class="value">{{ defaultTitle() }}</span></div>
             </div>
 
             <div class="field">
-              <label class="field__label">Override subtitle <span class="field__opt">Optional</span></label>
-              <input class="input" [ngModel]="ovrSubtitle()" (ngModelChange)="ovrSubtitle.set($event)" (blur)="onOvrSubtitle()" placeholder="Use workspace default" maxlength="200" />
+              <label for="cst-override-subtitle-optional" class="field__label">Override subtitle <span class="field__opt">Optional</span></label>
+              <input id="cst-override-subtitle-optional" class="input" [ngModel]="ovrSubtitle()" (ngModelChange)="ovrSubtitle.set($event)" (blur)="onOvrSubtitle()" placeholder="Use workspace default" maxlength="200" />
               <div class="fallback-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Currently: <span class="value">{{ defaultSubtitle() }}</span></div>
             </div>
 
             <div class="field">
-              <label class="field__label">Override signatory <span class="field__opt">Optional</span></label>
-              <p-select styleClass="eh-select-full" [options]="signatoryFormOptions()" [ngModel]="ovrSignatoryId()"
+              <!-- OP95: the select is named through ariaLabelledBy; its combobox is not an element a label's "for" can point to. -->
+              <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+              <label id="cst-override-signatory-optional-label" class="field__label">Override signatory <span class="field__opt">Optional</span></label>
+              <p-select ariaLabelledBy="cst-override-signatory-optional-label" styleClass="eh-select-full" [options]="signatoryFormOptions()" [ngModel]="ovrSignatoryId()"
                 (onChange)="onOvrSignatory($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
               <div class="fallback-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Currently: <span class="value">{{ defaultSignatoryLabel() }}</span></div>
               @if (!hasDefaultSignatory()) {

@@ -46,32 +46,34 @@
         <div class="card-sub">Every certificate this workspace issues uses this template. Courses can override the title, subtitle, and signatory.</div>
 
         <div class="field">
-          <div class="label-row"><label>Certificate title</label><span class="counter">{{ title.length }} / 120</span></div>
-          <input type="text" [(ngModel)]="title" maxlength="120">
+          <div class="label-row"><label for="cs-certificate-title">Certificate title</label><span class="counter">{{ title.length }} / 120</span></div>
+          <input id="cs-certificate-title" type="text" [(ngModel)]="title" maxlength="120">
           <div class="helper">The main heading printed on the certificate.</div>
         </div>
         <div class="field">
-          <div class="label-row"><label>Subtitle</label><span class="counter">Optional · {{ subtitle.length }} / 200</span></div>
-          <input type="text" [(ngModel)]="subtitle" maxlength="200">
+          <div class="label-row"><label for="cs-subtitle">Subtitle</label><span class="counter">Optional · {{ subtitle.length }} / 200</span></div>
+          <input id="cs-subtitle" type="text" [(ngModel)]="subtitle" maxlength="200">
           <div class="helper">Small text above the learner name.</div>
         </div>
         <div class="field">
-          <div class="label-row"><label>Secondary line</label><span class="counter">Optional · {{ secondary.length }} / 200</span></div>
-          <input type="text" [(ngModel)]="secondary" maxlength="200" placeholder="e.g. Awarded on completion of the course">
+          <div class="label-row"><label for="cs-secondary-line">Secondary line</label><span class="counter">Optional · {{ secondary.length }} / 200</span></div>
+          <input id="cs-secondary-line" type="text" [(ngModel)]="secondary" maxlength="200" placeholder="e.g. Awarded on completion of the course">
           <div class="helper">Extra line under the subtitle.</div>
         </div>
 
         <div class="field-row">
           <div class="field">
-            <label>Brand colour</label>
+            <label for="cs-brand-colour">Brand colour</label>
             <div class="color-picker">
               <input type="color" class="swatch" [(ngModel)]="color">
-              <input type="text" class="hex" [(ngModel)]="color" maxlength="7">
+              <input id="cs-brand-colour" type="text" class="hex" [(ngModel)]="color" maxlength="7">
             </div>
             @if (!colorValid()) { <div class="helper helper--err">Must be a #RRGGBB hex.</div> }
             @else { <div class="helper">Used for the border, title, and dividers.</div> }
           </div>
           <div class="field">
+            <!-- OP95: this label heads the logo preview and its buttons; there is no single field. -->
+            <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
             <label>Workspace logo</label>
             <div class="logo-preview">
               <div class="logo-mini">
@@ -87,8 +89,8 @@
         <h2>Default signatory</h2>
         <div class="card-sub">Signs every certificate unless a course sets an override.</div>
         <div class="field">
-          <label>Signatory</label>
-          <select #defaultSelect [(ngModel)]="defaultSigId">
+          <label for="cs-signatory">Signatory</label>
+          <select id="cs-signatory" #defaultSelect [(ngModel)]="defaultSigId">
             <option value="">— None —</option>
             @for (s of activeSignatories(); track s.id) { <option [value]="s.id">{{ s.full_name }}, {{ s.designation }}</option> }
           </select>
@@ -168,6 +170,6 @@
 @if (modalOpen()) {
   <app-signatory-modal [signatory]="editing()" [currentDefaultName]="template()?.default_signatory?.full_name ?? null" (saved)="onModalSaved()" (changed)="onModalChanged()" (closed)="modalOpen.set(false)" />
 }
-@if (menuFor()) { <div class="menu-backdrop" (click)="menuFor.set(null)"></div> }
+@if (menuFor()) { <div class="menu-backdrop" aria-hidden="true" (click)="menuFor.set(null)"></div> }
 <!-- Archive asks here; without it the confirm never showed and Archive did nothing (found in the LF6 check). -->
 <p-confirmdialog />

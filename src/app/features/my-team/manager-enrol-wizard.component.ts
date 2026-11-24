@@ -1,6 +1,6 @@
 // src/app/features/my-team/manager-enrol-wizard.component.ts
 import { PluralPipe } from '../../shared/pipes/plural.pipe';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Select } from 'primeng/select';
@@ -10,6 +10,7 @@ import {
 } from '../../core/api/my-team.api.service';
 import { CategoriesApiService } from '../../core/api/categories.api.service';
 import { apiError } from '../../core/api/api-error';
+import { KeyActivateDirective } from '../../shared/a11y/key-activate.directive';
 
 interface Opt { label: string; value: string; }
 type DueMode = 'course_default' | 'absolute' | 'relative' | 'none';
@@ -17,7 +18,7 @@ type DueMode = 'course_default' | 'absolute' | 'relative' | 'none';
 /** Manager enrol wizard (M5 mockups 18–21). 4 steps: course → reports → review → done. */
 @Component({
   selector: 'app-manager-enrol-wizard',
-  imports: [PluralPipe, FormsModule, Select, SelectAutoFilterDirective],
+  imports: [KeyActivateDirective, PluralPipe, FormsModule, Select, SelectAutoFilterDirective],
   templateUrl: './manager-enrol-wizard.component.html',
   styleUrl: './manager-enrol-wizard.component.scss',
 })
@@ -254,5 +255,11 @@ export class ManagerEnrolWizardComponent implements OnInit {
     if (this.dueMode() === 'relative') return `${this.relativeDays()} days from enrolment`;
     if (this.dueMode() === 'none') return 'No due date';
     return 'Course default';
+  }
+
+  /** OP95: Escape does what clicking the backdrop does. */
+  @HostListener('document:keydown.escape')
+  onEscapeOp95(): void {
+    this.close();
   }
 }

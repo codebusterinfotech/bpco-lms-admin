@@ -14,6 +14,7 @@ import { AssignableRole, UserDto, BulkAction } from '../../core/api/org.types';
 import { BulkUserModalComponent } from './bulk-user-modal.component';
 import { apiError } from '../../core/api/api-error';
 import * as dates from '../../shared/format/dates';
+import { KeyActivateDirective } from '../../shared/a11y/key-activate.directive';
 
 type SortKey = 'name' | 'status' | 'lastLogin';
 type SortDir = 'asc' | 'desc';
@@ -32,7 +33,7 @@ const COLS_KEY = 'users-list-columns';
 /** Users list (M2) extended with M5 §1 filters/columns + §2 bulk actions (mockup 01). */
 @Component({
   selector: 'app-users',
-  imports: [SelectAutoFilterDirective, TitleCasePipe, FormsModule, RouterLink, Select, ConfirmDialog, BulkUserModalComponent],
+  imports: [KeyActivateDirective, SelectAutoFilterDirective, TitleCasePipe, FormsModule, RouterLink, Select, ConfirmDialog, BulkUserModalComponent],
   templateUrl: './users.component.html',
   styleUrl: './users.component.scss',
 })

@@ -1,18 +1,19 @@
 // src/app/features/my-team/team-roster.component.ts
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Select } from 'primeng/select';
 import { SelectAutoFilterDirective } from '../../shared/select-auto-filter.directive';
 import { MyTeamApiService, RosterRow } from '../../core/api/my-team.api.service';
 import { DepartmentsApiService } from '../../core/api/departments.api.service';
+import { KeyActivateDirective } from '../../shared/a11y/key-activate.directive';
 
 interface Opt { label: string; value: string; }
 
 /** Manager team roster (M5 mockup 16). Scope: direct reports. */
 @Component({
   selector: 'app-team-roster',
-  imports: [FormsModule, Select, SelectAutoFilterDirective],
+  imports: [KeyActivateDirective, FormsModule, Select, SelectAutoFilterDirective],
   templateUrl: './team-roster.component.html',
   styleUrl: './team-roster.component.scss',
 })
@@ -109,4 +110,10 @@ export class TeamRosterComponent implements OnInit {
   initials(n: string): string { return n.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase(); }
   avatarVariant(id: string): string { const v = (id.charCodeAt(0) + id.charCodeAt(id.length - 1)) % 7; return ['', '--p2', '--p3', '--p4', '--p5', '--p6', '--p7'][v]; }
   progFill(p: number): string { return p >= 75 ? '' : p >= 40 ? 'team-progress__fill--warn' : 'team-progress__fill--danger'; }
+
+  /** OP95: Escape does what clicking the backdrop does. */
+  @HostListener('document:keydown.escape')
+  onEscapeOp95(): void {
+    if (this.menuFor()) this.closeMenu();
+  }
 }

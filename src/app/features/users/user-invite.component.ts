@@ -2,7 +2,7 @@
 import { BillingLinkDirective } from '../../shared/billing-link.directive';
 import { userLimitMessage } from '../../core/auth/workspace-limits';
 import { AuthService } from '../../core/auth/auth.service';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Select } from 'primeng/select';
@@ -188,5 +188,11 @@ export class UserInviteComponent implements OnInit {
       this.error.set(apiError(err).message ?? 'Could not send the invite.');
       this.submitting.set(false);
     }
+  }
+
+  /** OP95: Escape does what clicking the backdrop does. */
+  @HostListener('document:keydown.escape')
+  onEscapeOp95(): void {
+    if (this.deptModalOpen()) this.closeDeptModal();
   }
 }

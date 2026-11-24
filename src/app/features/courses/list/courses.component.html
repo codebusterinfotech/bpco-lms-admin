@@ -128,7 +128,7 @@
             <td>
               <div class="course-cell">
                 @if (canReorder()) {
-                  <span class="course-drag" title="Drag to reorder" (click)="$event.stopPropagation()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="18" r="1"/></svg></span>
+                  <span class="course-drag" title="Drag to reorder" role="presentation" (click)="$event.stopPropagation()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="18" r="1"/></svg></span>
                 }
                 @if (course.cover_image_url) {
                   <img class="course-thumb" [src]="course.cover_image_url" alt="" />
@@ -175,21 +175,21 @@
                 </button>
                 @if (openMenuId() === course.id) {
                   <div class="row-menu">
-                    <div class="row-menu__item" role="menuitem" (click)="edit(course, $event)">
+                    <div tabindex="0" appKeyActivate class="row-menu__item" role="menuitem" (click)="edit(course, $event)">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                       Edit
                     </div>
-                    <div class="row-menu__item" role="menuitem" (click)="notYet($event)">
+                    <div tabindex="0" appKeyActivate class="row-menu__item" role="menuitem" (click)="notYet($event)">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                       Duplicate
                     </div>
-                    <div class="row-menu__item" role="menuitem" (click)="notYet($event)">
+                    <div tabindex="0" appKeyActivate class="row-menu__item" role="menuitem" (click)="notYet($event)">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                       Preview
                     </div>
                     @if (course.status !== 'archived') {
                       <div class="row-menu__divider"></div>
-                      <div class="row-menu__item row-menu__item--danger" role="menuitem" (click)="archive(course, $event)">
+                      <div tabindex="0" appKeyActivate class="row-menu__item row-menu__item--danger" role="menuitem" (click)="archive(course, $event)">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
                         Archive
                       </div>
@@ -197,7 +197,7 @@
                     <!-- LF35: admins only (the API allows only workspace admins). -->
                     @if (isAdmin) {
                       @if (course.status === 'archived') { <div class="row-menu__divider"></div> }
-                      <div class="row-menu__item row-menu__item--danger" role="menuitem" (click)="openDelete(course, $event)">
+                      <div tabindex="0" appKeyActivate class="row-menu__item row-menu__item--danger" role="menuitem" (click)="openDelete(course, $event)">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
                         Delete
                       </div>
@@ -218,7 +218,9 @@
 
 <!-- ============ LF35: Delete course window ============ -->
 @if (deleteTarget(); as target) {
-  <div class="modal-overlay" (click)="closeDelete()">
+  <div class="modal-overlay" role="presentation" (click)="closeDelete()">
+    <!-- OP95: the click only stops at the dialog so it does not reach the backdrop; it is not an action. -->
+    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -->
     <div class="modal modal--narrow" role="dialog" aria-modal="true" [attr.aria-label]="'Delete ' + target.title + '?'" (click)="$event.stopPropagation()">
       <div class="modal__header">
         <div class="modal__title-block">
@@ -266,8 +268,8 @@
 
 <!-- ============ Create course modal (mockup 02-course-create) ============ -->
 @if (modalOpen()) {
-  <div class="modal-overlay" (click)="closeModal()">
-    <div class="modal" (click)="$event.stopPropagation()">
+  <div class="modal-overlay" role="presentation" (click)="closeModal()">
+    <div class="modal" role="presentation" (click)="$event.stopPropagation()">
       <div class="modal__header">
         <div class="modal__title-block">
           <div class="modal__title">Create a new course</div>
@@ -280,8 +282,8 @@
 
       <form class="modal__body" (ngSubmit)="save()">
         <div class="field">
-          <label class="field__label">Course title <span class="req">*</span></label>
-          <input type="text" class="form-input" maxlength="120" placeholder="e.g. Workplace Safety Fundamentals"
+          <label for="cl-course-title" class="field__label">Course title <span class="req">*</span></label>
+          <input id="cl-course-title" type="text" class="form-input" maxlength="120" placeholder="e.g. Workplace Safety Fundamentals"
             [ngModel]="fTitle()" (ngModelChange)="fTitle.set($event)" name="title" />
           <div class="char-count">{{ fTitle().length }} / 120</div>
         </div>
@@ -300,19 +302,21 @@
         </div>
 
         <div class="field">
-          <label class="field__label">Short description <span class="req">*</span>
+          <label for="cl-short-description-shown-to" class="field__label">Short description <span class="req">*</span>
             <span class="field__hint">shown to learners at the top of the course page</span>
           </label>
-          <textarea class="form-textarea" maxlength="240" placeholder="One or two sentences describing what this course covers."
+          <textarea id="cl-short-description-shown-to" class="form-textarea" maxlength="240" placeholder="One or two sentences describing what this course covers."
             [ngModel]="fShortDesc()" (ngModelChange)="fShortDesc.set($event)" name="shortDescription"></textarea>
           <div class="char-count">{{ fShortDesc().length }} / 240</div>
         </div>
 
         <div class="field">
-          <label class="field__label">Category <span class="req">*</span>
+          <!-- OP95: the select is named through ariaLabelledBy; its combobox is not an element a label's "for" can point to. -->
+          <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+          <label id="cl-category-you-can-change-label" class="field__label">Category <span class="req">*</span>
             <span class="field__hint">you can change it anytime</span>
           </label>
-          <p-select styleClass="eh-select-full" [options]="categoryFormOptions()" [ngModel]="fCategoryId() ?? ''"
+          <p-select ariaLabelledBy="cl-category-you-can-change-label" styleClass="eh-select-full" [options]="categoryFormOptions()" [ngModel]="fCategoryId() ?? ''"
             (onChange)="fCategoryId.set($event.value || null)" name="category" optionLabel="label" optionValue="value"
             placeholder="Select a category" appendTo="body" />
         </div>

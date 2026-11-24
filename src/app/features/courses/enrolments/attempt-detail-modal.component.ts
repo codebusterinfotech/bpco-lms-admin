@@ -1,5 +1,5 @@
 // src/app/features/courses/enrolments/attempt-detail-modal.component.ts
-import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
+import { Component, HostListener, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
 import { QuizAnalyticsApiService, AttemptDetail, AttemptAnswer, AttemptAnswerOption } from '../../../core/api/quiz-analytics.api.service';
 import { apiError } from '../../../core/api/api-error';
 
@@ -98,5 +98,11 @@ export class AttemptDetailModalComponent implements OnInit {
     if (o.selected && !o.is_correct) return { text: 'Wrong, selected', cls: 'opt__flag--selected-wrong', check: false, cross: true };
     if (o.is_correct) return { text: 'Correct, missed', cls: 'opt__flag--correct', check: false, cross: false };
     return null;
+  }
+
+  /** OP95: Escape does what clicking the backdrop does. */
+  @HostListener('document:keydown.escape')
+  onEscapeOp95(): void {
+    this.close();
   }
 }

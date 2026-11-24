@@ -13,6 +13,7 @@ import { reportCourses } from './report-filters';
 import { AuthService } from '../../core/auth/auth.service';
 import { CohortsApiService } from '../../core/api/cohorts.api.service';
 import { ExportToastService } from '../../core/export/export-toast.service';
+import { KeyActivateDirective } from '../../shared/a11y/key-activate.directive';
 
 interface Row {
   enrolment_id: string; learner_name: string; designation: string | null;
@@ -25,7 +26,7 @@ interface Opt { label: string; value: string; }
 /** Learner Progress report (M5 mockup 08/09). */
 @Component({
   selector: 'app-learner-progress-report',
-  imports: [DecimalPipe, FormsModule, Select, SelectAutoFilterDirective],
+  imports: [KeyActivateDirective, DecimalPipe, FormsModule, Select, SelectAutoFilterDirective],
   templateUrl: './learner-progress-report.component.html',
   styleUrl: './learner-progress-report.component.scss',
 })

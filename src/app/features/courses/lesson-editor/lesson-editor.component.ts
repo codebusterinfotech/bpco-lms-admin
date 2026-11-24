@@ -31,6 +31,7 @@ import { EncodeWatcher } from './encode-watcher';
 import Quill from 'quill';
 import { installLinkBox } from '../../../shared/editor/quill-link';
 import { HelpTipComponent } from '../../../shared/components/help-tip/help-tip.component';
+import { KeyActivateDirective } from '../../../shared/a11y/key-activate.directive';
 
 // Quill defaults size/align to CSS classes (ql-size-*, ql-align-*), but the
 // server sanitizer strips class="", so those get lost on save. Switch them to
@@ -52,7 +53,7 @@ const Delta = Quill.import('delta') as unknown as new () => unknown;
  */
 @Component({
   selector: 'app-lesson-editor',
-  imports: [FormsModule, QuillEditorComponent, QuizEditorComponent, PdfPreviewComponent, HelpTipComponent],
+  imports: [KeyActivateDirective, FormsModule, QuillEditorComponent, QuizEditorComponent, PdfPreviewComponent, HelpTipComponent],
   templateUrl: './lesson-editor.component.html',
   styleUrl: './lesson-editor.component.scss',
 })

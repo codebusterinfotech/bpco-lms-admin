@@ -53,7 +53,7 @@
     <div class="panel">
       <div class="panel__head">
         <div class="panel__title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg> Needs attention</div>
-        <a class="panel__link" (click)="goOverdueReport()">View all in Reports <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></a>
+        <a role="button" tabindex="0" appKeyActivate class="panel__link" (click)="goOverdueReport()">View all in Reports <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></a>
       </div>
       @if (loading()) {
         <div class="empty-cell">Loading…</div>
@@ -61,7 +61,7 @@
         <div class="empty-cell">Nothing needs attention — your team is on track. 🎉</div>
       } @else {
         @for (r of urgent(); track r.enrolment_id) {
-          <div class="urgent-row" (click)="openMember(r.learner_id)">
+          <div role="button" tabindex="0" appKeyActivate class="urgent-row" (click)="openMember(r.learner_id)">
             <div class="avatar-sm" [class]="'avatar-sm' + avatarVariant(r.learner_id)">{{ initials(r.learner_name) }}</div>
             <div class="urgent-info">
               <div class="urgent-name">{{ r.learner_name }}</div>
@@ -83,7 +83,7 @@
     <div class="panel">
       <div class="panel__head">
         <div class="panel__title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg> Team overview</div>
-        <a class="panel__link" (click)="goRoster()">View roster <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></a>
+        <a role="button" tabindex="0" appKeyActivate class="panel__link" (click)="goRoster()">View roster <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></a>
       </div>
       @if (loading()) {
         <div class="empty-cell">Loading…</div>
@@ -91,7 +91,7 @@
         <div class="empty-cell">No direct reports yet.</div>
       } @else {
         @for (m of roster(); track m.user_id) {
-          <div class="snapshot-row" (click)="openMember(m.user_id)">
+          <div role="button" tabindex="0" appKeyActivate class="snapshot-row" (click)="openMember(m.user_id)">
             <div class="avatar-sm" [class]="'avatar-sm' + avatarVariant(m.user_id)">{{ initials(m.user_name) }}</div>
             <div class="snapshot-info">
               <div class="snapshot-name">{{ m.user_name }}</div>
@@ -108,15 +108,15 @@
   </div>
 
   <div class="quick-actions">
-    <div class="quick-action" (click)="goEnrol()">
+    <div role="button" tabindex="0" appKeyActivate class="quick-action" (click)="goEnrol()">
       <div class="quick-action__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
       <div class="quick-action__label">Enrol team in a course</div>
     </div>
-    <div class="quick-action" (click)="goRoster()">
+    <div role="button" tabindex="0" appKeyActivate class="quick-action" (click)="goRoster()">
       <div class="quick-action__icon quick-action__icon--green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
       <div class="quick-action__label">View team roster</div>
     </div>
-    <div class="quick-action" (click)="goOverdueReport()">
+    <div role="button" tabindex="0" appKeyActivate class="quick-action" (click)="goOverdueReport()">
       <div class="quick-action__icon quick-action__icon--red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg></div>
       <div class="quick-action__label">Overdue and at-risk report</div>
     </div>

@@ -1,5 +1,5 @@
 // src/app/features/users/user-detail.component.ts
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { TitleCasePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { UsersApiService } from '../../core/api/users.api.service';
@@ -10,13 +10,14 @@ import { UserTabsComponent } from './user-tabs.component';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ConfirmDialog } from 'primeng/confirmdialog';
 import { passwordOk } from './user-invite.component';
+import { KeyActivateDirective } from '../../shared/a11y/key-activate.directive';
 
 const ROLE_LABEL: Record<AssignableRole, string> = { tenant_admin: 'Workspace Admin', manager: 'Manager', instructor: 'Instructor', learner: 'Learner' };
 
 /** User detail page: header + M5 §3 tabs (enrolments / quiz history / activity, via UserTabsComponent). Mockups 04–06 + off-scope 404 (mockup 17). */
 @Component({
   selector: 'app-user-detail',
-  imports: [TitleCasePipe, RouterLink, UserTabsComponent, ConfirmDialog],
+  imports: [KeyActivateDirective, TitleCasePipe, RouterLink, UserTabsComponent, ConfirmDialog],
   templateUrl: './user-detail.component.html',
   styleUrl: './user-detail.component.scss',
 })
@@ -152,4 +153,10 @@ export class UserDetailComponent implements OnInit {
   goManagerHome(): void { void this.router.navigate([this.isManager() ? '/my-team' : '/']); }
 
   initials(name: string): string { return name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase(); }
+
+  /** OP95: Escape does what clicking the backdrop does. */
+  @HostListener('document:keydown.escape')
+  onEscapeOp95(): void {
+    if (this.pwModalOpen()) this.closeSetPassword();
+  }
 }

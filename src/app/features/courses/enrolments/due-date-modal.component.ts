@@ -1,5 +1,5 @@
 // src/app/features/courses/enrolments/due-date-modal.component.ts
-import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { EnrolmentsApiService, EnrolmentListItem } from '../../../core/api/enrolments.api.service';
@@ -117,5 +117,11 @@ export class DueDateModalComponent implements OnInit {
 
   initials(name: string): string {
     return name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase();
+  }
+
+  /** OP95: Escape does what clicking the backdrop does. */
+  @HostListener('document:keydown.escape')
+  onEscapeOp95(): void {
+    this.close();
   }
 }

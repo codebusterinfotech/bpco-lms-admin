@@ -2,7 +2,7 @@
 <div class="page-head">
   <div class="page-head__row">
     <div>
-      <nav class="page-crumb"><a (click)="back()">Reports Hub</a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg><span class="page-crumb__current">Quiz Performance</span></nav>
+      <nav class="page-crumb"><a role="button" tabindex="0" appKeyActivate (click)="back()">Reports Hub</a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg><span class="page-crumb__current">Quiz Performance</span></nav>
       <div class="page-title">Quiz Performance</div>
       <div class="page-sub">Best score per learner-quiz or full attempt history.</div>
     </div>
@@ -16,11 +16,11 @@
 <div class="b-body">
   <div class="view-toggle-row">
     <div class="view-toggle">
-      <span class="view-toggle__item" [class.view-toggle__item--active]="view() === 'aggregate'" (click)="setView('aggregate')">
+      <span role="button" tabindex="0" appKeyActivate class="view-toggle__item" [class.view-toggle__item--active]="view() === 'aggregate'" (click)="setView('aggregate')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
         Aggregate
       </span>
-      <span class="view-toggle__item" [class.view-toggle__item--active]="view() === 'attempts'" (click)="setView('attempts')">
+      <span role="button" tabindex="0" appKeyActivate class="view-toggle__item" [class.view-toggle__item--active]="view() === 'attempts'" (click)="setView('attempts')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         All attempts
       </span>
@@ -37,7 +37,7 @@
     <p-select styleClass="eh-select" [options]="quizOptions()" [ngModel]="quiz()" (onChange)="setQuiz($event.value)" optionLabel="label" optionValue="value" [filter]="quizOptions().length > 5" appendTo="body" />
     <p-select styleClass="eh-select" [options]="resultOpts()" [ngModel]="result()" (onChange)="setResult($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
     <div class="filter-spacer"></div>
-    @if (hasFilters()) { <span class="filter-link" (click)="reset()">Reset filters</span> }
+    @if (hasFilters()) { <span role="button" tabindex="0" appKeyActivate class="filter-link" (click)="reset()">Reset filters</span> }
   </div>
 
   <div class="result-summary">
@@ -84,7 +84,7 @@
           </tr></thead>
           <tbody>
             @if (loading()) { <tr><td colspan="9" class="state-cell">Loading…</td></tr> }
-            @else if (attemptRows().length === 0) { <tr><td colspan="9" class="state-cell">No quiz attempts match these filters. <span class="filter-link" (click)="reset()">Clear filters</span></td></tr> }
+            @else if (attemptRows().length === 0) { <tr><td colspan="9" class="state-cell">No quiz attempts match these filters. <span role="button" tabindex="0" appKeyActivate class="filter-link" (click)="reset()">Clear filters</span></td></tr> }
             @else {
               @for (r of attemptRows(); track r.attempt_id) {
                 <tr>

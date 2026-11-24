@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { Select } from 'primeng/select';
 import { UsersApiService } from '../../core/api/users.api.service';
 import { UserEnrolmentRow, UserQuizRow, UserActivity } from '../../core/api/org.types';
+import { KeyActivateDirective } from '../../shared/a11y/key-activate.directive';
 
 type UTab = 'profile' | 'enrolments' | 'quiz' | 'activity';
 
@@ -18,7 +19,7 @@ type UTab = 'profile' | 'enrolments' | 'quiz' | 'activity';
  */
 @Component({
   selector: 'app-user-tabs',
-  imports: [RouterLink, FormsModule, Select],
+  imports: [KeyActivateDirective, RouterLink, FormsModule, Select],
   templateUrl: './user-tabs.component.html',
   styleUrl: './user-tabs.component.scss',
 })

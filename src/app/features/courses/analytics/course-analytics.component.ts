@@ -15,6 +15,7 @@ import {
 import { apiError } from '../../../core/api/api-error';
 import { HelpTipComponent } from '../../../shared/components/help-tip/help-tip.component';
 import { AttemptDetailModalComponent } from '../enrolments/attempt-detail-modal.component';
+import { KeyActivateDirective } from '../../../shared/a11y/key-activate.directive';
 
 type Range = ProgressRange;
 
@@ -24,7 +25,7 @@ interface MixSlice { key: keyof CompletionMix; label: string; count: number; pct
 /** Course analytics tab (06) + per-quiz attempts drilldown (08). */
 @Component({
   selector: 'app-course-analytics',
-  imports: [AttemptDetailModalComponent, HelpTipComponent],
+  imports: [KeyActivateDirective, AttemptDetailModalComponent, HelpTipComponent],
   templateUrl: './course-analytics.component.html',
   styleUrl: './course-analytics.component.scss',
 })

@@ -34,12 +34,12 @@
     <div class="form-section__title">Basic information</div>
     <div class="form-row">
       <div class="form-group">
-        <label class="form-label">Full name <span class="form-label__required">*</span></label>
-        <input type="text" class="form-input" [ngModel]="fullName()" (ngModelChange)="fullName.set($event)" name="fullName" />
+        <label for="ue-full-name" class="form-label">Full name <span class="form-label__required">*</span></label>
+        <input id="ue-full-name" type="text" class="form-input" [ngModel]="fullName()" (ngModelChange)="fullName.set($event)" name="fullName" />
       </div>
       <div class="form-group">
-        <label class="form-label">Email <span class="form-label__required">*</span></label>
-        <input type="email" class="form-input" [ngModel]="email()" (ngModelChange)="email.set($event)" name="email" />
+        <label for="ue-email" class="form-label">Email <span class="form-label__required">*</span></label>
+        <input id="ue-email" type="email" class="form-input" [ngModel]="email()" (ngModelChange)="email.set($event)" name="email" />
         <span class="form-help form-help--warning">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
           Changing email will end the user's active sessions and notify both old and new addresses.
@@ -49,6 +49,8 @@
 
     <div class="form-row form-row--full">
       <div class="form-group">
+        <!-- OP95: this label heads the role buttons; there is no single field. -->
+        <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
         <label class="form-label">Roles <span class="form-label__required">*</span></label>
         <div class="role-chips">
           <button type="button" class="role-chip role-chip--locked" title="Every user is at least a Learner">
@@ -79,8 +81,10 @@
     <div class="form-section__title">Organisation</div>
     <div class="form-row">
       <div class="form-group">
-        <label class="form-label">Department <span class="form-label__optional">optional</span></label>
-        <p-select
+        <!-- OP95: the select is named through ariaLabelledBy; its combobox is not an element a label's "for" can point to. -->
+        <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+        <label id="ue-department-optional-label" class="form-label">Department <span class="form-label__optional">optional</span></label>
+        <p-select ariaLabelledBy="ue-department-optional-label"
           styleClass="eh-select eh-select--full"
           [options]="deptOptions()"
           [ngModel]="department()"
@@ -96,19 +100,19 @@
         />
       </div>
       <div class="form-group">
-        <label class="form-label">Designation <span class="form-label__optional">optional</span></label>
-        <input type="text" class="form-input" [ngModel]="designation()" (ngModelChange)="designation.set($event)" name="designation" />
+        <label for="ue-designation-optional" class="form-label">Designation <span class="form-label__optional">optional</span></label>
+        <input id="ue-designation-optional" type="text" class="form-input" [ngModel]="designation()" (ngModelChange)="designation.set($event)" name="designation" />
       </div>
     </div>
 
     <div class="form-row">
       <div class="form-group">
-        <label class="form-label">Employee ID <span class="form-label__optional">optional</span></label>
-        <input type="text" class="form-input" [ngModel]="employeeId()" (ngModelChange)="employeeId.set($event)" name="employeeId" />
+        <label for="ue-employee-id-optional" class="form-label">Employee ID <span class="form-label__optional">optional</span></label>
+        <input id="ue-employee-id-optional" type="text" class="form-input" [ngModel]="employeeId()" (ngModelChange)="employeeId.set($event)" name="employeeId" />
       </div>
       <div class="form-group">
-        <label class="form-label">Mobile number <span class="form-label__optional">optional</span></label>
-        <input type="tel" class="form-input" [ngModel]="mobile()" (ngModelChange)="mobile.set($event)" name="mobile" />
+        <label for="ue-mobile-number-optional" class="form-label">Mobile number <span class="form-label__optional">optional</span></label>
+        <input id="ue-mobile-number-optional" type="tel" class="form-input" [ngModel]="mobile()" (ngModelChange)="mobile.set($event)" name="mobile" />
       </div>
     </div>
   </div>
@@ -118,9 +122,11 @@
     <div class="form-section__title">Reporting structure</div>
     <div class="form-row">
       <div class="form-group">
-        <label class="form-label">Reporting manager <span class="form-label__optional">optional</span></label>
+        <!-- OP95: the select is named through ariaLabelledBy; its combobox is not an element a label's "for" can point to. -->
+        <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+        <label id="ue-reporting-manager-optional-label" class="form-label">Reporting manager <span class="form-label__optional">optional</span></label>
         <!-- LF48: editable; only people with the Manager role are listed. -->
-        <p-select
+        <p-select ariaLabelledBy="ue-reporting-manager-optional-label"
           data-testid="reporting-manager"
           styleClass="eh-select eh-select--full"
           [options]="managerOptions()"
@@ -139,6 +145,8 @@
         <span class="form-help">{{ managerHelp }}</span>
       </div>
       <div class="form-group">
+        <!-- OP95: this label heads a read-only value; there is no field. -->
+        <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
         <label class="form-label">Department head</label>
         <!-- LF48 part 2: a clear read-only line; the head is chosen per department on the Departments page. -->
         <div class="dept-head" data-testid="department-head">

@@ -1,5 +1,5 @@
 <!-- M6 mockup 02 — add / edit signatory modal. -->
-<div class="backdrop" (click)="close()"></div>
+<div class="backdrop" aria-hidden="true" (click)="close()"></div>
 <div class="modal">
   <div class="modal__head">
     <div>
@@ -12,13 +12,13 @@
   <div class="modal__body">
     @if (partialError()) { <div class="partial-error" role="alert" data-testid="signature-partial-error">{{ partialError() }}</div> }
     <div class="field">
-      <div class="label-row"><label>Full name</label><span class="counter">{{ fullName.length }} / 120</span></div>
-      <input type="text" [(ngModel)]="fullName" maxlength="120" placeholder="e.g. Ananya Rao">
+      <div class="label-row"><label for="sg-full-name">Full name</label><span class="counter">{{ fullName.length }} / 120</span></div>
+      <input id="sg-full-name" type="text" [(ngModel)]="fullName" maxlength="120" placeholder="e.g. Ananya Rao">
       <div class="helper">Printed on the certificate exactly as entered.</div>
     </div>
     <div class="field">
-      <div class="label-row"><label>Designation</label><span class="counter">{{ designation.length }} / 120</span></div>
-      <input type="text" [(ngModel)]="designation" maxlength="120" placeholder="e.g. Chief Learning Officer">
+      <div class="label-row"><label for="sg-designation">Designation</label><span class="counter">{{ designation.length }} / 120</span></div>
+      <input id="sg-designation" type="text" [(ngModel)]="designation" maxlength="120" placeholder="e.g. Chief Learning Officer">
       <div class="helper">Shown below the name on the certificate signature line. Each signatory needs a different name and designation.</div>
     </div>
 

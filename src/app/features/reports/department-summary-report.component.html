@@ -2,7 +2,7 @@
 <div class="page-head">
   <div class="page-head__row">
     <div>
-      <nav class="page-crumb"><a (click)="back()">Reports Hub</a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg><span class="page-crumb__current">Department Summary</span></nav>
+      <nav class="page-crumb"><a role="button" tabindex="0" appKeyActivate (click)="back()">Reports Hub</a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg><span class="page-crumb__current">Department Summary</span></nav>
       <div class="page-title">Department Summary</div>
       <div class="page-sub">Aggregate metrics per department. Available to workspace admins only.</div>
     </div>
@@ -19,12 +19,14 @@
   } @else {
     <div class="filter-bar">
       <p-select styleClass="eh-select" [options]="courseOptions()" [ngModel]="course()" (onChange)="setCourse($event.value)" optionLabel="label" optionValue="value" [filter]="courseOptions().length > 5" appendTo="body" />
-      <label class="toggle" (click)="toggleZero()">
+      <!-- OP95: this label is itself an on/off switch (role="switch"); there is no separate field to link it to. -->
+      <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+      <label class="toggle" role="switch" [attr.aria-checked]="includeZero()" tabindex="0" appKeyActivate (click)="toggleZero()">
         <span class="toggle__track" [class.toggle__track--on]="includeZero()"><span class="toggle__thumb"></span></span>
         Include departments with zero enrolments
       </label>
       <div class="filter-spacer"></div>
-      <span class="filter-link" (click)="reset()">Reset filters</span>
+      <span role="button" tabindex="0" appKeyActivate class="filter-link" (click)="reset()">Reset filters</span>
     </div>
 
     <div class="result-summary">

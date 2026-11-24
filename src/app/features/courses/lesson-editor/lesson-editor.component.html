@@ -101,9 +101,9 @@
             </div>
             @if (ytRequireWatch()) {
               <div class="lc-field">
-                <label class="lc-field__label">Minimum watch percentage</label>
+                <label for="le-minimum-watch-percentage-2" class="lc-field__label">Minimum watch percentage</label>
                 <div class="slider-row">
-                  <input class="slider" type="range" min="1" max="100" [ngModel]="minWatch() ?? 90" (ngModelChange)="minWatch.set($event)" (change)="saveYoutube()" />
+                  <input id="le-minimum-watch-percentage-2" class="slider" type="range" min="1" max="100" [ngModel]="minWatch() ?? 90" (ngModelChange)="minWatch.set($event)" (change)="saveYoutube()" />
                   <span class="slider-value">{{ minWatch() ?? 90 }}%</span>
                 </div>
                 <div class="lc-field__hint">Watch tracking on YouTube embeds is approximate — if a learner blocks the YouTube API, progress falls back to "watched once."</div>
@@ -123,10 +123,10 @@
           </div>
 
           <div class="lc-field">
-            <label class="lc-field__label">URL <span class="lc-field__req">*</span></label>
+            <label for="le-url" class="lc-field__label">URL <span class="lc-field__req">*</span></label>
             <div class="url-input-wrap">
               <span class="url-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
-              <input class="url-input url-input--mono"
+              <input id="le-url" class="url-input url-input--mono"
                 [class.url-input--valid]="extValid()" [class.url-input--invalid]="extUrl().trim() && !extValid()"
                 type="text" placeholder="https://example.com/resource"
                 [ngModel]="extUrl()" (ngModelChange)="extUrl.set($event)" (blur)="saveExternalLink()" />
@@ -148,15 +148,15 @@
           </div>
 
           <div class="lc-field">
-            <label class="lc-field__label">Button label <span class="lc-field__opt">(optional)</span></label>
-            <input class="lc-input" type="text" maxlength="100" placeholder="Open resource"
+            <label for="le-button-label-optional" class="lc-field__label">Button label <span class="lc-field__opt">(optional)</span></label>
+            <input id="le-button-label-optional" class="lc-input" type="text" maxlength="100" placeholder="Open resource"
               [ngModel]="buttonLabel()" (ngModelChange)="buttonLabel.set($event)" (blur)="saveExternalLink()" />
             <div class="lc-field__hint">Up to 100 characters. Defaults to "Open resource" if blank.</div>
           </div>
 
           <div class="lc-field">
-            <label class="lc-field__label">Short description <span class="lc-field__opt">(optional)</span></label>
-            <textarea class="lc-input lc-textarea" rows="2" maxlength="280" placeholder="Short description shown to learners…"
+            <label for="le-short-description-optional" class="lc-field__label">Short description <span class="lc-field__opt">(optional)</span></label>
+            <textarea id="le-short-description-optional" class="lc-input lc-textarea" rows="2" maxlength="280" placeholder="Short description shown to learners…"
               [ngModel]="extDesc()" (ngModelChange)="extDesc.set($event)" (blur)="saveExternalLink()"></textarea>
           </div>
 
@@ -276,7 +276,7 @@
               </div>
             }
           } @else {
-            <div class="editor__dropzone" [class.editor__dropzone--busy]="videoUploading()" (click)="videoInput.click()">
+            <div role="button" tabindex="0" appKeyActivate class="editor__dropzone" [class.editor__dropzone--busy]="videoUploading()" (click)="videoInput.click()">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
               <span class="editor__dz-text">
                 @if (videoUploading()) { Uploading…@if (videoUploadPct() !== null) { {{ ' ' + videoUploadPct() + '%' }} } }
@@ -305,9 +305,9 @@
             </div>
             @if (videoRequireWatch()) {
               <div class="lc-field">
-                <label class="lc-field__label">Minimum watch percentage</label>
+                <label for="le-minimum-watch-percentage" class="lc-field__label">Minimum watch percentage</label>
                 <div class="slider-row">
-                  <input class="slider" type="range" min="1" max="100" [ngModel]="videoMinWatch()" (ngModelChange)="videoMinWatch.set($event)" (change)="onMinWatch(videoMinWatch())" />
+                  <input id="le-minimum-watch-percentage" class="slider" type="range" min="1" max="100" [ngModel]="videoMinWatch()" (ngModelChange)="videoMinWatch.set($event)" (change)="onMinWatch(videoMinWatch())" />
                   <span class="slider-value">{{ videoMinWatch() }}%</span>
                 </div>
                 <div class="lc-field__hint">Learner must watch at least this much before the lesson is marked complete.</div>
@@ -370,7 +370,7 @@
               <div class="audio-thumb__label">Cover image <span class="audio-thumb__opt">— optional</span></div>
               <input #audioThumbInput type="file" accept="image/png,image/jpeg,image/webp" hidden (change)="onAudioThumbSelected($event)" />
               <div class="audio-thumb__row">
-                <div class="audio-thumb__zone" (click)="audioThumbInput.click()">
+                <div role="button" tabindex="0" appKeyActivate class="audio-thumb__zone" (click)="audioThumbInput.click()">
                   @if (audioThumbPreview() || audioThumb()) {
                     <img [src]="audioThumbPreview() || audioThumb()" alt="Audio cover" />
                   } @else {
@@ -389,7 +389,7 @@
               @if (audioThumbInfo()) { <div class="audio-thumb__info">{{ audioThumbInfo() }}</div> }
             </div>
           } @else {
-            <div class="editor__dropzone" [class.editor__dropzone--busy]="audioUploading()" (click)="audioInput.click()">
+            <div role="button" tabindex="0" appKeyActivate class="editor__dropzone" [class.editor__dropzone--busy]="audioUploading()" (click)="audioInput.click()">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
               <span class="editor__dz-text">
                 @if (audioUploading()) { Uploading…@if (audioUploadPct() !== null) { {{ ' ' + audioUploadPct() + '%' }} } }
@@ -418,9 +418,9 @@
             </div>
             @if (audioRequireListen()) {
               <div class="lc-field">
-                <label class="lc-field__label">Minimum listen percentage</label>
+                <label for="le-minimum-listen-percentage" class="lc-field__label">Minimum listen percentage</label>
                 <div class="slider-row">
-                  <input class="slider" type="range" min="1" max="100" [ngModel]="audioMinListen()" (ngModelChange)="audioMinListen.set($event)" (change)="onAudioMinListen(audioMinListen())" />
+                  <input id="le-minimum-listen-percentage" class="slider" type="range" min="1" max="100" [ngModel]="audioMinListen()" (ngModelChange)="audioMinListen.set($event)" (change)="onAudioMinListen(audioMinListen())" />
                   <span class="slider-value">{{ audioMinListen() }}%</span>
                 </div>
               </div>
@@ -495,7 +495,7 @@
               <div class="pdf-info__filesize"><span class="pdf-info__meta-label">File size</span><span class="pdf-info__meta-value">{{ fmtSize(pdfSize()) }}</span></div>
             </div>
           } @else {
-            <div class="editor__dropzone" (click)="pdfInput.click()">
+            <div role="button" tabindex="0" appKeyActivate class="editor__dropzone" (click)="pdfInput.click()">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
               <span class="editor__dz-text">
                 @if (pdfUploading()) { Uploading…@if (pdfUploadPct() !== null) { {{ ' ' + pdfUploadPct() + '%' }} } }
@@ -518,9 +518,9 @@
             </div>
             @if (pdfRequireRead()) {
               <div class="lc-field">
-                <label class="lc-field__label">Minimum pages read</label>
+                <label for="le-minimum-pages-read" class="lc-field__label">Minimum pages read</label>
                 <div class="slider-row">
-                  <input class="slider" type="range" min="1" [max]="pdfPages() ?? 1" [ngModel]="pdfMinPages()" (ngModelChange)="pdfMinPages.set($event)" (change)="onPdfMinPages(pdfMinPages())" />
+                  <input id="le-minimum-pages-read" class="slider" type="range" min="1" [max]="pdfPages() ?? 1" [ngModel]="pdfMinPages()" (ngModelChange)="pdfMinPages.set($event)" (change)="onPdfMinPages(pdfMinPages())" />
                   <span class="slider-value">{{ pdfMinPages() }} / {{ pdfPages() ?? '—' }}</span>
                 </div>
                 <div class="lc-field__hint">Learner must read at least this many pages before the lesson is marked complete.</div>
@@ -569,7 +569,7 @@
 
             <!-- Add tile -->
             @if (galImages().length < galMax()) {
-              <div class="img-add" (click)="galInput.click()">
+              <div role="button" tabindex="0" appKeyActivate class="img-add" (click)="galInput.click()">
                 <span class="img-add__icon">
                   @if (galUploading()) {
                     <svg class="img-add__spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
@@ -614,9 +614,9 @@
             </div>
             @if (galRequireView()) {
               <div class="lc-field">
-                <label class="lc-field__label">Minimum images viewed</label>
+                <label for="le-minimum-images-viewed" class="lc-field__label">Minimum images viewed</label>
                 <div class="slider-row">
-                  <input class="slider" type="range" min="1" [max]="galImages().length" [ngModel]="galMinImages()" (ngModelChange)="galMinImages.set($event)" (change)="onGalMinImages(galMinImages())" />
+                  <input id="le-minimum-images-viewed" class="slider" type="range" min="1" [max]="galImages().length" [ngModel]="galMinImages()" (ngModelChange)="galMinImages.set($event)" (change)="onGalMinImages(galMinImages())" />
                   <span class="slider-value">{{ galMinImages() }} / {{ galImages().length }}</span>
                 </div>
                 <div class="lc-field__hint">Learner must view at least this many images before the lesson is marked complete.</div>

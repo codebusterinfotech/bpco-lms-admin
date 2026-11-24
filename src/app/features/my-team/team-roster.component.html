@@ -2,7 +2,7 @@
 <div class="page-head">
   <div class="page-head__row">
     <div>
-      <nav class="page-crumb"><a (click)="goDashboard()">My Team</a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg><span class="page-crumb__current">Roster</span></nav>
+      <nav class="page-crumb"><a role="button" tabindex="0" appKeyActivate (click)="goDashboard()">My Team</a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg><span class="page-crumb__current">Roster</span></nav>
       <div class="page-title">Team roster</div>
       <div class="page-sub">Your direct reports with per-member enrolment metrics.</div>
     </div>
@@ -27,14 +27,14 @@
     <p-select styleClass="eh-select" [options]="deptOptions()" [ngModel]="dept()" (onChange)="setDept($event.value)" optionLabel="label" optionValue="value" [filter]="deptOptions().length > 5" appendTo="body" />
     <p-select styleClass="eh-select" [options]="progressOptions" [ngModel]="progress()" (onChange)="setProgress($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
     <div class="filter-spacer"></div>
-    @if (hasFilters()) { <span class="filter-link" (click)="reset()">Reset filters</span> }
+    @if (hasFilters()) { <span role="button" tabindex="0" appKeyActivate class="filter-link" (click)="reset()">Reset filters</span> }
   </div>
 
   @if (selected().size > 0) {
     <div class="selection-strip">
       <span><strong>{{ selected().size }}</strong> member{{ selected().size === 1 ? '' : 's' }} selected</span>
       <button class="strip-btn" (click)="enrolSelected()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Enrol selected in course</button>
-      <span class="strip-clear" (click)="clearSelection()">Clear</span>
+      <span role="button" tabindex="0" appKeyActivate class="strip-clear" (click)="clearSelection()">Clear</span>
     </div>
   }
 
@@ -46,7 +46,7 @@
     <div class="table-scroll">
       <table>
         <thead><tr>
-          <th class="col-checkbox"><span class="cb" [class.cb--checked]="allSelected()" (click)="toggleAll()"></span></th>
+          <th class="col-checkbox"><span role="button" tabindex="0" appKeyActivate class="cb" [class.cb--checked]="allSelected()" (click)="toggleAll()"></span></th>
           <th>Member</th><th>Designation</th><th>Department</th>
           <th class="col-num">Active</th><th class="col-num">Completed</th>
           <th class="col-num sorted">Overdue <span class="sort-indicator">↓</span></th>
@@ -58,9 +58,9 @@
           @else {
             @for (r of rows(); track r.user_id) {
               <tr>
-                <td class="col-checkbox"><span class="cb" [class.cb--checked]="selected().has(r.user_id)" (click)="toggle(r.user_id)"></span></td>
+                <td class="col-checkbox"><span role="button" tabindex="0" appKeyActivate class="cb" [class.cb--checked]="selected().has(r.user_id)" (click)="toggle(r.user_id)"></span></td>
                 <td>
-                  <div class="learner-cell" (click)="openMember(r.user_id)">
+                  <div role="button" tabindex="0" appKeyActivate class="learner-cell" (click)="openMember(r.user_id)">
                     <div class="avatar-md" [class]="'avatar-md' + avatarVariant(r.user_id)">{{ initials(r.user_name) }}</div>
                     <div><div class="learner-name">{{ r.user_name }}</div>@if (r.learner_email) { <div class="learner-meta">{{ r.learner_email }}</div> }</div>
                   </div>
@@ -94,4 +94,4 @@
   </div>
 </div>
 
-@if (menuFor()) { <div class="menu-backdrop" (click)="closeMenu()"></div> }
+@if (menuFor()) { <div class="menu-backdrop" aria-hidden="true" (click)="closeMenu()"></div> }

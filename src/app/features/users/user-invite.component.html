@@ -28,12 +28,12 @@
     <div class="form-section__title">Required details</div>
     <div class="form-row">
       <div class="form-group">
-        <label class="form-label">Full name <span class="form-label__required">*</span></label>
-        <input type="text" class="form-input" placeholder="e.g., Aanya Sharma" [ngModel]="fullName()" (ngModelChange)="fullName.set($event)" name="fullName" />
+        <label for="ui-full-name" class="form-label">Full name <span class="form-label__required">*</span></label>
+        <input id="ui-full-name" type="text" class="form-input" placeholder="e.g., Aanya Sharma" [ngModel]="fullName()" (ngModelChange)="fullName.set($event)" name="fullName" />
       </div>
       <div class="form-group">
-        <label class="form-label">Email <span class="form-label__required">*</span></label>
-        <input type="email" class="form-input" placeholder="name@company.com" [ngModel]="email()" (ngModelChange)="email.set($event)" name="email" />
+        <label for="ui-email" class="form-label">Email <span class="form-label__required">*</span></label>
+        <input id="ui-email" type="email" class="form-input" placeholder="name@company.com" [ngModel]="email()" (ngModelChange)="email.set($event)" name="email" />
         <span class="form-help">
           @if (signInMode() === 'invite') { Invite link will be sent to this address. } @else { A sign-in link (without the password) will be sent here. }
         </span>
@@ -42,6 +42,8 @@
 
     <div class="form-row form-row--full">
       <div class="form-group">
+        <!-- OP95: this label heads the role buttons; there is no single field. -->
+        <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
         <label class="form-label">Roles <span class="form-label__required">*</span></label>
         <div class="role-chips">
           <button type="button" class="role-chip role-chip--locked" title="Every user is at least a Learner">
@@ -123,8 +125,10 @@
 
     <div class="form-row">
       <div class="form-group">
-        <label class="form-label">Department <span class="form-label__optional">optional</span></label>
-        <p-select
+        <!-- OP95: the select is named through ariaLabelledBy; its combobox is not an element a label's "for" can point to. -->
+        <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+        <label id="ui-department-optional-label" class="form-label">Department <span class="form-label__optional">optional</span></label>
+        <p-select ariaLabelledBy="ui-department-optional-label"
           styleClass="eh-select eh-select--full"
           [options]="deptOptions()"
           [ngModel]="department()"
@@ -151,19 +155,19 @@
       </div>
 
       <div class="form-group">
-        <label class="form-label">Designation <span class="form-label__optional">optional</span></label>
-        <input type="text" class="form-input" placeholder="e.g., Senior Engineer" [ngModel]="designation()" (ngModelChange)="designation.set($event)" name="designation" />
+        <label for="ui-designation-optional" class="form-label">Designation <span class="form-label__optional">optional</span></label>
+        <input id="ui-designation-optional" type="text" class="form-input" placeholder="e.g., Senior Engineer" [ngModel]="designation()" (ngModelChange)="designation.set($event)" name="designation" />
       </div>
     </div>
 
     <div class="form-row">
       <div class="form-group">
-        <label class="form-label">Employee ID <span class="form-label__optional">optional</span></label>
-        <input type="text" class="form-input" placeholder="e.g., EMP-1024" [ngModel]="employeeId()" (ngModelChange)="employeeId.set($event)" name="employeeId" />
+        <label for="ui-employee-id-optional" class="form-label">Employee ID <span class="form-label__optional">optional</span></label>
+        <input id="ui-employee-id-optional" type="text" class="form-input" placeholder="e.g., EMP-1024" [ngModel]="employeeId()" (ngModelChange)="employeeId.set($event)" name="employeeId" />
       </div>
       <div class="form-group">
-        <label class="form-label">Mobile number <span class="form-label__optional">optional</span></label>
-        <input type="tel" class="form-input" placeholder="e.g., +91 98765 43210" [ngModel]="mobile()" (ngModelChange)="mobile.set($event)" name="mobile" />
+        <label for="ui-mobile-number-optional" class="form-label">Mobile number <span class="form-label__optional">optional</span></label>
+        <input id="ui-mobile-number-optional" type="tel" class="form-input" placeholder="e.g., +91 98765 43210" [ngModel]="mobile()" (ngModelChange)="mobile.set($event)" name="mobile" />
       </div>
     </div>
   </div>
@@ -173,9 +177,11 @@
     <div class="form-section__title">Reporting structure</div>
     <div class="form-row">
       <div class="form-group">
-        <label class="form-label">Reporting manager <span class="form-label__optional">optional</span></label>
+        <!-- OP95: the select is named through ariaLabelledBy; its combobox is not an element a label's "for" can point to. -->
+        <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+        <label id="ui-reporting-manager-optional-label" class="form-label">Reporting manager <span class="form-label__optional">optional</span></label>
         <!-- LF48: only people with the Manager role are listed. -->
-        <p-select
+        <p-select ariaLabelledBy="ui-reporting-manager-optional-label"
           data-testid="reporting-manager"
           styleClass="eh-select eh-select--full"
           [options]="managerOptions()"
@@ -207,8 +213,8 @@
 
 <!-- ============ Create department popup ============ -->
 @if (deptModalOpen()) {
-  <div class="modal-overlay" (click)="closeDeptModal()">
-    <div class="modal" (click)="$event.stopPropagation()">
+  <div class="modal-overlay" role="presentation" (click)="closeDeptModal()">
+    <div class="modal" role="presentation" (click)="$event.stopPropagation()">
       <div class="modal__header">
         <div class="modal__title-block">
           <div class="modal__title">New department</div>
@@ -222,19 +228,19 @@
       <form class="modal__body" (ngSubmit)="createDepartment()">
         <div class="modal-row">
           <div class="modal-group modal-group--grow">
-            <label class="form-label">Name <span class="req">*</span></label>
-            <input type="text" class="p-inputtext modal-input" maxlength="255" placeholder="e.g., Engineering"
+            <label for="ui-name" class="form-label">Name <span class="req">*</span></label>
+            <input id="ui-name" type="text" class="p-inputtext modal-input" maxlength="255" placeholder="e.g., Engineering"
               [ngModel]="dName()" (ngModelChange)="dName.set($event)" name="dName" />
           </div>
           <div class="modal-group modal-group--code">
-            <label class="form-label">Short code</label>
-            <input type="text" class="p-inputtext modal-input" maxlength="20" placeholder="ENG"
+            <label for="ui-short-code" class="form-label">Short code</label>
+            <input id="ui-short-code" type="text" class="p-inputtext modal-input" maxlength="20" placeholder="ENG"
               [ngModel]="dShortCode()" (ngModelChange)="dShortCode.set($event)" name="dShortCode" />
           </div>
         </div>
         <div class="modal-group">
-          <label class="form-label">Description</label>
-          <textarea class="p-inputtext modal-input modal-textarea" maxlength="500" placeholder="What does this department do?"
+          <label for="ui-description" class="form-label">Description</label>
+          <textarea id="ui-description" class="p-inputtext modal-input modal-textarea" maxlength="500" placeholder="What does this department do?"
             [ngModel]="dDescription()" (ngModelChange)="dDescription.set($event)" name="dDescription"></textarea>
         </div>
         @if (deptError()) { <div class="modal-error">{{ deptError() }}</div> }

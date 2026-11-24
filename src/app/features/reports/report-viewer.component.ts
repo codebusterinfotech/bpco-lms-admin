@@ -4,6 +4,7 @@ import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ReportsApiService, ReportPage, ReportType } from '../../core/api/reports.api.service';
+import { KeyActivateDirective } from '../../shared/a11y/key-activate.directive';
 
 const TITLES: Record<ReportType, string> = {
   'learner-progress': 'Learner Progress',
@@ -19,7 +20,7 @@ const TITLES: Record<ReportType, string> = {
  */
 @Component({
   selector: 'app-report-viewer',
-  imports: [DecimalPipe],
+  imports: [KeyActivateDirective, DecimalPipe],
   templateUrl: './report-viewer.component.html',
   styleUrl: './report-viewer.component.scss',
 })

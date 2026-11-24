@@ -118,16 +118,16 @@
       </button>
       @if (actionsOpen()) {
         <div class="actions-menu">
-          <div class="actions-menu__item" (click)="bulkEnrol()">Enrol in course</div>
-          <div class="actions-menu__item" (click)="bulkTransferDept()">Transfer department</div>
-          <div class="actions-menu__item" (click)="bulkChangeManager()">Change manager</div>
-          <div class="actions-menu__item" (click)="bulkActivate()">Activate</div>
+          <div role="button" tabindex="0" appKeyActivate class="actions-menu__item" (click)="bulkEnrol()">Enrol in course</div>
+          <div role="button" tabindex="0" appKeyActivate class="actions-menu__item" (click)="bulkTransferDept()">Transfer department</div>
+          <div role="button" tabindex="0" appKeyActivate class="actions-menu__item" (click)="bulkChangeManager()">Change manager</div>
+          <div role="button" tabindex="0" appKeyActivate class="actions-menu__item" (click)="bulkActivate()">Activate</div>
           <div class="actions-menu__sep"></div>
-          <div class="actions-menu__item actions-menu__item--danger" (click)="bulkDeactivate()">Deactivate</div>
+          <div role="button" tabindex="0" appKeyActivate class="actions-menu__item actions-menu__item--danger" (click)="bulkDeactivate()">Deactivate</div>
         </div>
       }
     </div>
-    <span class="selection-strip__clear" (click)="clearSelection()">Clear</span>
+    <span role="button" tabindex="0" appKeyActivate class="selection-strip__clear" (click)="clearSelection()">Clear</span>
   </div>
 }
 
@@ -136,7 +136,7 @@
   <table>
     <thead>
       <tr>
-        <th class="col-check"><span class="ck" [class.ck--checked]="allVisibleSelected()" [class.ck--partial]="partialSelected()" (click)="toggleAll()"></span></th>
+        <th class="col-check"><span role="button" tabindex="0" appKeyActivate class="ck" [class.ck--checked]="allVisibleSelected()" [class.ck--partial]="partialSelected()" (click)="toggleAll()"></span></th>
         <th class="sortable" [class.sorted]="sortKey() === 'name'" (click)="toggleSort('name')">
           Name <span class="sort-indicator">{{ sortKey() === 'name' ? (sortDir() === 'asc' ? '▲' : '▾') : '▲' }}</span>
         </th>
@@ -156,7 +156,7 @@
     <tbody>
       @for (u of rows(); track u.id) {
         <tr [class.row--selected]="isSelected(u.id)">
-          <td class="col-check"><span class="ck" [class.ck--checked]="isSelected(u.id)" (click)="toggleRow(u.id)"></span></td>
+          <td class="col-check"><span role="button" tabindex="0" appKeyActivate class="ck" [class.ck--checked]="isSelected(u.id)" (click)="toggleRow(u.id)"></span></td>
           <td>
             <div class="user-cell">
               <a class="user-name user-name--link" [routerLink]="['/users', u.id]">{{ u.name }}</a>

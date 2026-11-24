@@ -1,6 +1,6 @@
 <!-- Bulk transfer-dept (02) / change-manager (03) modal. -->
-<div class="backdrop" (click)="close()">
-  <div class="modal" (click)="$event.stopPropagation()">
+<div class="backdrop" role="presentation" (click)="close()">
+  <div class="modal" role="presentation" (click)="$event.stopPropagation()">
 
     <div class="modal__head">
       <div class="modal__title-block">
@@ -16,27 +16,27 @@
       @if (error()) { <div class="submit-error">{{ error() }}</div> }
 
       <div class="field">
-        <label class="field__label field__label-required">{{ fieldLabel() }}</label>
+        <label for="bu-field" class="field__label field__label-required">{{ fieldLabel() }}</label>
         <div class="field__control">
           <svg class="field__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input class="select-search" type="text" [placeholder]="loading() ? 'Loading…' : 'Search ' + fieldLabel().toLowerCase() + '…'"
+          <input id="bu-field" class="select-search" type="text" [placeholder]="loading() ? 'Loading…' : 'Search ' + fieldLabel().toLowerCase() + '…'"
                  [ngModel]="search()" (ngModelChange)="search.set($event); open.set(true)" (focus)="open.set(true)">
         </div>
         @if (open() && filtered().length) {
           <div class="picker-panel">
             @for (o of filtered(); track o.id) {
               @if (isDept()) {
-                <div class="picker-item" [class.picker-item--selected]="selectedId() === o.id" (click)="pick(o)">
+                <div role="button" tabindex="0" appKeyActivate class="picker-item" [class.picker-item--selected]="selectedId() === o.id" (click)="pick(o)">
                   <svg class="picker-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
                   {{ o.name }}<span class="picker-item__meta">{{ o.meta }}</span>
                 </div>
               } @else if (isEnrol()) {
-                <div class="picker-item" [class.picker-item--selected]="selectedId() === o.id" (click)="pick(o)">
+                <div role="button" tabindex="0" appKeyActivate class="picker-item" [class.picker-item--selected]="selectedId() === o.id" (click)="pick(o)">
                   <svg class="picker-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
                   {{ o.name }}<span class="picker-item__meta">{{ o.meta }}</span>
                 </div>
               } @else {
-                <div class="picker-item picker-item--person" [class.picker-item--selected]="selectedId() === o.id" (click)="pick(o)">
+                <div role="button" tabindex="0" appKeyActivate class="picker-item picker-item--person" [class.picker-item--selected]="selectedId() === o.id" (click)="pick(o)">
                   <span class="picker-avatar">{{ initials(o.name) }}</span>
                   <div class="picker-info"><div class="picker-name">{{ o.name }}</div><div class="picker-meta">{{ o.meta }}</div></div>
                   @if (selectedId() === o.id) { <svg class="picker-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> }

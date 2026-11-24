@@ -34,6 +34,7 @@ import { fmtStorage, storageLevel, storagePercent, storageSplit } from '../../..
 import { formatClipLength } from '../../../shared/format/clip-length';
 import { installLinkBox } from '../../../shared/editor/quill-link';
 import type Quill from 'quill';
+import { KeyActivateDirective } from '../../../shared/a11y/key-activate.directive';
 
 interface TreeLesson {
   id: string;
@@ -94,7 +95,7 @@ const TYPE_ICON_CLASS: Record<LessonContentType, string> = {
  */
 @Component({
   selector: 'app-course-builder',
-  imports: [SelectAutoFilterDirective, UnlockFieldComponent, QuillEditorComponent, HelpTipComponent, BillingLinkDirective, 
+  imports: [KeyActivateDirective, SelectAutoFilterDirective, UnlockFieldComponent, QuillEditorComponent, HelpTipComponent, BillingLinkDirective, 
     FormsModule,
     NgTemplateOutlet,
     Select,
@@ -970,5 +971,14 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     const mo = day / 30;
     if (mo < 12) return `${Math.floor(mo)} month${Math.floor(mo) === 1 ? '' : 's'} ago`;
     return `${Math.floor(day / 365)} year(s) ago`;
+  }
+
+  /** OP95: Escape does what clicking the backdrop does (the top one first). */
+  @HostListener('document:keydown.escape')
+  onEscapeOp95(): void {
+    if (this.warnOpen()) this.cancelWarn();
+    else if (this.publishOpen()) this.closePublish();
+    else if (this.lessonModalOpen()) this.lessonModalOpen.set(false);
+    else if (this.moduleModalOpen()) this.moduleModalOpen.set(false);
   }
 }

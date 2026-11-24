@@ -12,6 +12,7 @@ import { CertificatesApiService, CertTemplate } from '../../../core/api/certific
 import { CourseDetail, UpdateCoursePayload } from '../../../core/api/course.types';
 import { apiError } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
+import { KeyActivateDirective } from '../../../shared/a11y/key-activate.directive';
 
 interface Opt { label: string; value: string; }
 type Section = 'general' | 'delivery' | 'completion' | 'certificate' | 'objectives' | 'danger';
@@ -19,7 +20,7 @@ type Section = 'general' | 'delivery' | 'completion' | 'certificate' | 'objectiv
 /** Course settings tab (Module 3, mockup 05-course-settings). Autosaves per field. */
 @Component({
   selector: 'app-course-settings',
-  imports: [SelectAutoFilterDirective, FormsModule, Select, HelpTipComponent, HelpDialogComponent],
+  imports: [KeyActivateDirective, SelectAutoFilterDirective, FormsModule, Select, HelpTipComponent, HelpDialogComponent],
   templateUrl: './course-settings.component.html',
   styleUrl: './course-settings.component.scss',
 })

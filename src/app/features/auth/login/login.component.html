@@ -85,6 +85,8 @@
 
   <div class="form-group">
     <label class="form-label" for="code">Authentication code</label>
+    <!-- OP95 (user a, 2026-11-24): autofocus kept on purpose; the 2FA code is the only field on this step, and the browser's own timing is kept exactly. -->
+    <!-- eslint-disable @angular-eslint/template/no-autofocus -->
     <input
       class="form-input code-input"
       type="text"
@@ -95,6 +97,7 @@
       autocomplete="one-time-code"
       autofocus
     />
+    <!-- eslint-enable @angular-eslint/template/no-autofocus -->
   </div>
 
   <label class="trust-device">

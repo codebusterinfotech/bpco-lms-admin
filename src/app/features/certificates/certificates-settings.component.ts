@@ -1,5 +1,5 @@
 // src/app/features/certificates/certificates-settings.component.ts
-import { Component, DestroyRef, ElementRef, OnInit, inject, signal, viewChild } from '@angular/core';
+import { Component, HostListener, DestroyRef, ElementRef, OnInit, inject, signal, viewChild } from '@angular/core';
 import { reasonOf } from '../../core/api/api-error';
 import { FormsModule } from '@angular/forms';
 import { MessageService, ConfirmationService } from 'primeng/api';
@@ -203,4 +203,10 @@ export class CertificatesSettingsComponent implements OnInit {
   avatarVariant(id: string): string { return ['', 'avatar-2', 'avatar-3'][(id.charCodeAt(0) + id.charCodeAt(id.length - 1)) % 3]; }
   /** LF64: the API's real reason (errors come flat: { code, message }), else the fallback. */
   private err(e: unknown, fallback = 'Something went wrong.'): string { return reasonOf(e, fallback); }
+
+  /** OP95: Escape does what clicking the backdrop does. */
+  @HostListener('document:keydown.escape')
+  onEscapeOp95(): void {
+    if (this.menuFor()) this.menuFor.set(null);
+  }
 }

@@ -1,5 +1,5 @@
 // src/app/features/courses/list/courses.component.ts
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Select } from 'primeng/select';
 import { SelectAutoFilterDirective } from '../../../shared/select-auto-filter.directive';
@@ -12,6 +12,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { HelpTipComponent } from '../../../shared/components/help-tip/help-tip.component';
 import { BillingLinkDirective } from '../../../shared/billing-link.directive';
 import { fmtStorage, storageLevel, storagePercent } from '../../../shared/storage/storage-usage';
+import { KeyActivateDirective } from '../../../shared/a11y/key-activate.directive';
 
 type StatusFilter = 'all' | CourseStatus | 'deleted';
 type SortValue = 'created_at_desc' | 'updated_at_desc' | 'title_asc' | 'sort_order_asc';
@@ -30,7 +31,7 @@ interface SelectOption {
  */
 @Component({
   selector: 'app-courses',
-  imports: [SelectAutoFilterDirective, FormsModule, Select, HelpTipComponent, BillingLinkDirective],
+  imports: [KeyActivateDirective, SelectAutoFilterDirective, FormsModule, Select, HelpTipComponent, BillingLinkDirective],
   templateUrl: './courses.component.html',
   styleUrl: './courses.component.scss',
 })
@@ -406,5 +407,12 @@ export class CoursesComponent implements OnInit {
     const mo = day / 30;
     if (mo < 12) return `${Math.floor(mo)} month${Math.floor(mo) === 1 ? '' : 's'} ago`;
     return `${Math.floor(day / 365)} year(s) ago`;
+  }
+
+  /** OP95: Escape does what clicking the backdrop does (the top one first). */
+  @HostListener('document:keydown.escape')
+  onEscapeOp95(): void {
+    if (this.deleteTarget()) this.closeDelete();
+    else if (this.modalOpen()) this.closeModal();
   }
 }

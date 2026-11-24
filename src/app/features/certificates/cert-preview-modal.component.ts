@@ -1,5 +1,5 @@
 // src/app/features/certificates/cert-preview-modal.component.ts
-import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
+import { Component, HostListener, EventEmitter, Input, Output, inject, signal } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { CertificatesApiService, CertIssuanceRow } from '../../core/api/certificates.api.service';
 
@@ -51,5 +51,11 @@ export class CertPreviewModalComponent {
     if (this.row.status === 'expired') return 'Expired';
     if (this.row.expires_soon) return 'Expiring soon';
     return 'Active';
+  }
+
+  /** OP95: Escape does what clicking the backdrop does. */
+  @HostListener('document:keydown.escape')
+  onEscapeOp95(): void {
+    this.close();
   }
 }

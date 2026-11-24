@@ -194,8 +194,8 @@
       </div>
     </header>
 
-    @if (menuOpen()) { <div class="menu-backdrop" (click)="menuOpen.set(false)"></div> }
-    @if (notifOpen()) { <div class="menu-backdrop" (click)="notifOpen.set(false)"></div> }
+    @if (menuOpen()) { <div class="menu-backdrop" aria-hidden="true" (click)="menuOpen.set(false)"></div> }
+    @if (notifOpen()) { <div class="menu-backdrop" aria-hidden="true" (click)="notifOpen.set(false)"></div> }
 
     <!-- Trial / payment-due banner for admins (BP-1.7, DEC-3, DEC-16). -->
     @if (auth.isAdminRole && auth.workspace(); as ws) {

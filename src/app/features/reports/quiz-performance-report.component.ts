@@ -12,6 +12,7 @@ import { MyTeamApiService } from '../../core/api/my-team.api.service';
 import { reportCourses } from './report-filters';
 import { AuthService } from '../../core/auth/auth.service';
 import { ExportToastService } from '../../core/export/export-toast.service';
+import { KeyActivateDirective } from '../../shared/a11y/key-activate.directive';
 
 interface AggRow {
   learner_id: string; learner_name: string; learner_email: string | null; department_name: string | null;
@@ -29,7 +30,7 @@ type View = 'aggregate' | 'attempts';
 /** Quiz Performance report (M5 mockups 12 aggregate + 13 all-attempts). */
 @Component({
   selector: 'app-quiz-performance-report',
-  imports: [DecimalPipe, FormsModule, Select, SelectAutoFilterDirective],
+  imports: [KeyActivateDirective, DecimalPipe, FormsModule, Select, SelectAutoFilterDirective],
   templateUrl: './quiz-performance-report.component.html',
   styleUrl: './quiz-performance-report.component.scss',
 })

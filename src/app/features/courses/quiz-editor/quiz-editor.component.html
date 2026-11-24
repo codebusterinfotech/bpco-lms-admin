@@ -3,7 +3,7 @@
 } @else if (quiz(); as qz) {
   <!-- Questions card -->
   <div class="lc-card">
-    <div class="lc-card__head lc-card__head--toggle" [class.lc-card__head--flush]="!questionsOpen()" (click)="questionsOpen.set(!questionsOpen())">
+    <div role="button" tabindex="0" appKeyActivate class="lc-card__head lc-card__head--toggle" [class.lc-card__head--flush]="!questionsOpen()" (click)="questionsOpen.set(!questionsOpen())">
       <div>
         <div class="lc-card__title">Questions</div>
         <div class="lc-card__sub">Click a question to expand and edit. Drag to reorder.</div>
@@ -24,7 +24,7 @@
       @for (q of questions(); track q.id; let i = $index) {
         <div class="q-card" [class.q-card--expanded]="expandedId() === q.id"
           draggable="true" (dragstart)="onDragStart(q)" (dragover)="onDragOver($event)" (drop)="onDrop(q)">
-          <div class="q-collapsed" (click)="toggleExpand(q.id)">
+          <div role="button" tabindex="0" appKeyActivate class="q-collapsed" (click)="toggleExpand(q.id)">
             <span class="q-drag" title="Drag to reorder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="18" r="1"/></svg></span>
             <span class="q-num">Q{{ i + 1 }}</span>
             <span class="q-text">{{ q.question_text || 'Untitled question' }}</span>
@@ -62,17 +62,19 @@
               </div>
 
               <div class="q-field">
-                <label class="q-field__label">Question text</label>
-                <input class="q-text-input" type="text" placeholder="Type the question…"
+                <label [for]="'qe-question-text-' + q.id" class="q-field__label">Question text</label>
+                <input [id]="'qe-question-text-' + q.id" class="q-text-input" type="text" placeholder="Type the question…"
                   [ngModel]="q.question_text" (ngModelChange)="q.question_text = $event; q.dirty = true" />
               </div>
 
               <div class="q-field">
+                <!-- OP95: this label heads the list of options; there is no single field. -->
+                <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
                 <label class="q-field__label">Options · {{ correctHint(q) }}</label>
                 <div class="opt-list">
                   @for (opt of q.options; track $index; let oi = $index) {
                     <div class="opt-row" [class.opt-row--correct]="opt.is_correct">
-                      <span class="opt-marker"
+                      <span role="button" tabindex="0" appKeyActivate class="opt-marker"
                         [class.opt-marker--square]="isMulti(q)"
                         [class.opt-marker--correct]="opt.is_correct"
                         title="Mark correct" (click)="markCorrect(q, oi)"></span>
@@ -103,8 +105,8 @@
               </div>
 
               <div class="q-field">
-                <label class="q-field__label">Explanation <span class="q-field__opt">— shown after answering, if explanations are on</span></label>
-                <textarea class="q-explain-input" rows="2" placeholder="e.g., Length beats complexity — a passphrase is much harder to brute-force."
+                <label [for]="'qe-explanation-' + q.id" class="q-field__label">Explanation <span class="q-field__opt">— shown after answering, if explanations are on</span></label>
+                <textarea [id]="'qe-explanation-' + q.id" class="q-explain-input" rows="2" placeholder="e.g., Length beats complexity — a passphrase is much harder to brute-force."
                   [ngModel]="q.explanation" (ngModelChange)="q.explanation = $event; q.dirty = true"></textarea>
               </div>
             </div>
@@ -133,7 +135,7 @@
 
   <!-- Quiz configuration card -->
   <div class="lc-card">
-    <div class="lc-card__head lc-card__head--toggle" [class.lc-card__head--flush]="!configOpen()" (click)="configOpen.set(!configOpen())">
+    <div role="button" tabindex="0" appKeyActivate class="lc-card__head lc-card__head--toggle" [class.lc-card__head--flush]="!configOpen()" (click)="configOpen.set(!configOpen())">
       <div>
         <div class="lc-card__title">Quiz configuration</div>
         <div class="lc-card__sub">How the quiz behaves at runtime — pass mark, attempts, time limit, and what's shown to the learner.</div>
@@ -144,34 +146,38 @@
     @if (configOpen()) {
     <div class="cfg-grid">
       <div class="cfg-field">
-        <label class="cfg-field__label">Pass mark</label>
-        <div class="cfg-suffix"><input type="number" min="1" max="100" [ngModel]="qz.pass_mark_percent" (ngModelChange)="patchConfig({ pass_mark_percent: +$event })" /><span>%</span></div>
+        <label for="qe-pass-mark" class="cfg-field__label">Pass mark</label>
+        <div class="cfg-suffix"><input id="qe-pass-mark" type="number" min="1" max="100" [ngModel]="qz.pass_mark_percent" (ngModelChange)="patchConfig({ pass_mark_percent: +$event })" /><span>%</span></div>
         <div class="cfg-field__hint">Minimum score to pass.</div>
       </div>
       <div class="cfg-field">
-        <label class="cfg-field__label">Max attempts</label>
-        <div class="cfg-suffix"><input type="number" min="0" [ngModel]="qz.max_attempts ?? 0" (ngModelChange)="patchConfig({ max_attempts: +$event })" /><span>tries</span></div>
+        <label for="qe-max-attempts" class="cfg-field__label">Max attempts</label>
+        <div class="cfg-suffix"><input id="qe-max-attempts" type="number" min="0" [ngModel]="qz.max_attempts ?? 0" (ngModelChange)="patchConfig({ max_attempts: +$event })" /><span>tries</span></div>
         <div class="cfg-field__hint">Use 0 for unlimited attempts.</div>
       </div>
       <div class="cfg-field">
-        <label class="cfg-field__label">Cooldown between attempts</label>
-        <div class="cfg-suffix"><input type="number" min="0" [ngModel]="qz.cooldown_hours ?? 0" (ngModelChange)="patchConfig({ cooldown_hours: +$event })" /><span>hours</span></div>
+        <label for="qe-cooldown-between-attempts" class="cfg-field__label">Cooldown between attempts</label>
+        <div class="cfg-suffix"><input id="qe-cooldown-between-attempts" type="number" min="0" [ngModel]="qz.cooldown_hours ?? 0" (ngModelChange)="patchConfig({ cooldown_hours: +$event })" /><span>hours</span></div>
         <div class="cfg-field__hint">0 for no wait.</div>
       </div>
       <div class="cfg-field">
-        <label class="cfg-field__label">Time limit</label>
-        <div class="cfg-suffix"><input type="number" min="0" [ngModel]="qz.time_limit_minutes ?? 0" (ngModelChange)="patchConfig({ time_limit_minutes: +$event })" /><span>minutes</span></div>
+        <label for="qe-time-limit" class="cfg-field__label">Time limit</label>
+        <div class="cfg-suffix"><input id="qe-time-limit" type="number" min="0" [ngModel]="qz.time_limit_minutes ?? 0" (ngModelChange)="patchConfig({ time_limit_minutes: +$event })" /><span>minutes</span></div>
         <div class="cfg-field__hint">0 for no limit.</div>
       </div>
       <div class="cfg-field">
-        <label class="cfg-field__label">Questions per screen <app-help-tip label="Questions per screen" [text]="perScreenHelp" /></label>
-        <p-select styleClass="eh-select-full" [options]="perScreenOptions"
+        <!-- OP95: the select is named through ariaLabelledBy; its combobox is not an element a label's "for" can point to. -->
+        <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+        <label id="qe-questions-per-screen-label" class="cfg-field__label">Questions per screen <app-help-tip label="Questions per screen" [text]="perScreenHelp" /></label>
+        <p-select ariaLabelledBy="qe-questions-per-screen-label" styleClass="eh-select-full" [options]="perScreenOptions"
           [ngModel]="qz.questions_per_screen" (onChange)="patchConfig({ questions_per_screen: $event.value })"
           optionLabel="label" optionValue="value" appendTo="body" />
       </div>
       <div class="cfg-field">
-        <label class="cfg-field__label">Show correct answers <app-help-tip label="Show correct answers" [text]="showCorrectHelp" /></label>
-        <p-select styleClass="eh-select-full" [options]="showAnswersOptions"
+        <!-- OP95: the select is named through ariaLabelledBy; its combobox is not an element a label's "for" can point to. -->
+        <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+        <label id="qe-show-correct-answers-label" class="cfg-field__label">Show correct answers <app-help-tip label="Show correct answers" [text]="showCorrectHelp" /></label>
+        <p-select ariaLabelledBy="qe-show-correct-answers-label" styleClass="eh-select-full" [options]="showAnswersOptions"
           [ngModel]="qz.show_correct_answers" (onChange)="patchConfig({ show_correct_answers: $event.value })"
           optionLabel="label" optionValue="value" appendTo="body" />
       </div>

@@ -12,6 +12,7 @@ import { reportCourses } from './report-filters';
 import { AuthService } from '../../core/auth/auth.service';
 import { UsersApiService } from '../../core/api/users.api.service';
 import { ExportToastService } from '../../core/export/export-toast.service';
+import { KeyActivateDirective } from '../../shared/a11y/key-activate.directive';
 
 interface Row {
   enrolment_id: string; learner_id: string; learner_name: string; learner_email: string | null;
@@ -27,7 +28,7 @@ type Risk = 'any' | 'overdue' | 'due_soon' | 'at_risk';
 /** Overdue and At-Risk report (M5 mockup 11). */
 @Component({
   selector: 'app-overdue-at-risk-report',
-  imports: [FormsModule, Select, SelectAutoFilterDirective],
+  imports: [KeyActivateDirective, FormsModule, Select, SelectAutoFilterDirective],
   templateUrl: './overdue-at-risk-report.component.html',
   styleUrl: './overdue-at-risk-report.component.scss',
 })

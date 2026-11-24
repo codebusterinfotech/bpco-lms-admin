@@ -80,8 +80,8 @@
 
 <!-- ============ Add members modal ============ -->
 @if (modalOpen()) {
-  <div class="modal-overlay" (click)="closeModal()">
-    <div class="modal" (click)="$event.stopPropagation()">
+  <div class="modal-overlay" role="presentation" (click)="closeModal()">
+    <div class="modal" role="presentation" (click)="$event.stopPropagation()">
       <div class="modal__header">
         <div class="modal__title-block">
           <div class="modal__title">Add members to {{ cohort()?.name }}</div>
@@ -113,7 +113,7 @@
             @if (tab() === 'users') {
               @for (u of pickedUsers(); track u.id) {
                 @let isMember = memberIds().has(u.id);
-                <div class="picker-list__item"
+                <div role="button" tabindex="0" appKeyActivate class="picker-list__item"
                   [class.picker-list__item--selected]="isStagedUser(u.id)"
                   [class.picker-list__item--member]="isMember"
                   (click)="toggleUser(u)">
@@ -129,7 +129,7 @@
               }
             } @else {
               @for (d of pickedDepts(); track d.id) {
-                <div class="picker-list__item" [class.picker-list__item--selected]="isStagedDept(d.id)" (click)="toggleDept(d)">
+                <div role="button" tabindex="0" appKeyActivate class="picker-list__item" [class.picker-list__item--selected]="isStagedDept(d.id)" (click)="toggleDept(d)">
                   <span class="picker-check"></span>
                   <div>
                     <div class="picker-list__primary">{{ d.name }}</div>

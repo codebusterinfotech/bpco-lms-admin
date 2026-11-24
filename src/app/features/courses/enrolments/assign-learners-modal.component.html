@@ -1,5 +1,7 @@
 <!-- Assign-learners wizard (mockups 02a–02d). -->
-<div class="backdrop" (click)="requestClose()">
+<div class="backdrop" role="presentation" (click)="requestClose()">
+  <!-- OP95: the click only stops at the dialog so it does not reach the backdrop; it is not an action. -->
+  <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -->
   <div class="modal" role="dialog" aria-modal="true" aria-label="Assign learners" (click)="$event.stopPropagation()">
 
     <!-- Header + stepper -->
@@ -17,12 +19,12 @@
         <span class="step-dot" [class.step-dot--active]="step() === 1" [class.step-dot--done]="step() > 1">
           @if (step() > 1) { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg> } @else { 1 }
         </span>
-        <span class="step-label" [class.step-label--active]="step() === 1" [class.step-label--done]="step() > 1" (click)="step() > 1 && goStep(1)">Pick targets</span>
+        <span role="button" tabindex="0" appKeyActivate class="step-label" [class.step-label--active]="step() === 1" [class.step-label--done]="step() > 1" (click)="step() > 1 && goStep(1)">Pick targets</span>
         <span class="step-sep" [class.step-sep--done]="step() > 1"></span>
         <span class="step-dot" [class.step-dot--active]="step() === 2" [class.step-dot--done]="step() > 2">
           @if (step() > 2) { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg> } @else { 2 }
         </span>
-        <span class="step-label" [class.step-label--active]="step() === 2" [class.step-label--done]="step() > 2" (click)="step() > 2 && goStep(2)">Due date</span>
+        <span role="button" tabindex="0" appKeyActivate class="step-label" [class.step-label--active]="step() === 2" [class.step-label--done]="step() > 2" (click)="step() > 2 && goStep(2)">Due date</span>
         <span class="step-sep" [class.step-sep--done]="step() > 2"></span>
         <span class="step-dot" [class.step-dot--active]="step() === 3" [class.step-dot--done]="step() > 3">
           @if (step() > 3) { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg> } @else { 3 }
@@ -44,13 +46,13 @@
       <!-- ===== STEP 1: pick targets ===== -->
       @if (step() === 1) {
         <div class="picker-tabs">
-          <div class="picker-tab" [class.picker-tab--active]="pickerTab() === 'users'" (click)="setTab('users')">
+          <div role="button" tabindex="0" appKeyActivate class="picker-tab" [class.picker-tab--active]="pickerTab() === 'users'" (click)="setTab('users')">
             Individuals @if (tabCount('users')) { <span class="picker-tab__count">{{ tabCount('users') }}</span> }
           </div>
-          <div class="picker-tab" [class.picker-tab--active]="pickerTab() === 'cohorts'" (click)="setTab('cohorts')">
+          <div role="button" tabindex="0" appKeyActivate class="picker-tab" [class.picker-tab--active]="pickerTab() === 'cohorts'" (click)="setTab('cohorts')">
             Cohorts @if (tabCount('cohorts')) { <span class="picker-tab__count">{{ tabCount('cohorts') }}</span> }
           </div>
-          <div class="picker-tab" [class.picker-tab--active]="pickerTab() === 'departments'" (click)="setTab('departments')">
+          <div role="button" tabindex="0" appKeyActivate class="picker-tab" [class.picker-tab--active]="pickerTab() === 'departments'" (click)="setTab('departments')">
             Departments @if (tabCount('departments')) { <span class="picker-tab__count">{{ tabCount('departments') }}</span> }
           </div>
         </div>
@@ -68,7 +70,7 @@
                 <div class="picker-empty">No results.</div>
               } @else {
                 @for (item of items(); track item.id) {
-                  <div class="picker-row" [class.picker-row--selected]="isChosen(item.id)" (click)="togglePick(item)">
+                  <div role="button" tabindex="0" appKeyActivate class="picker-row" [class.picker-row--selected]="isChosen(item.id)" (click)="togglePick(item)">
                     <span class="ck" [class.ck--checked]="isChosen(item.id)"></span>
                     <span class="avatar-sm">{{ initials(item.name) }}</span>
                     <div class="picker-row__info">
@@ -90,7 +92,7 @@
               @for (c of chosen(); track c.kind + c.id) {
                 <span class="chip-row-item" [class]="chipClass(c.kind)">
                   <span class="chip-row-item__name">{{ c.name }}</span>
-                  <span class="chip-row-item__x" (click)="removeChosen(c)">×</span>
+                  <span role="button" tabindex="0" appKeyActivate class="chip-row-item__x" (click)="removeChosen(c)">×</span>
                 </span>
               } @empty {
                 <div class="chip-empty">Nothing selected yet.</div>
@@ -117,7 +119,7 @@
       @if (step() === 2) {
         <div class="step-heading">
           <h3>Set a due date</h3>
-          <span class="count-pill" (click)="goStep(1)">@if (counting()) { Counting… } @else { {{ resolvedCount() }} learner{{ resolvedCount() === 1 ? '' : 's' }} }</span>
+          <span role="button" tabindex="0" appKeyActivate class="count-pill" (click)="goStep(1)">@if (counting()) { Counting… } @else { {{ resolvedCount() }} learner{{ resolvedCount() === 1 ? '' : 's' }} }</span>
         </div>
 
         <div class="due-cards">
@@ -187,7 +189,7 @@
 
         <div class="summary-grid">
           <div class="summary-card">
-            <div class="summary-card__label">Targets <span class="summary-card__edit" (click)="goStep(1)">Edit</span></div>
+            <div class="summary-card__label">Targets <span role="button" tabindex="0" appKeyActivate class="summary-card__edit" (click)="goStep(1)">Edit</span></div>
             <div class="summary-card__value">{{ resolvedCount() }} learner{{ resolvedCount() === 1 ? '' : 's' }}</div>
             <div class="summary-mini-chips">
               @for (c of chosen().slice(0, 4); track c.kind + c.id) { <span class="mini-chip" [class]="chipClass(c.kind)">{{ c.name }}</span> }
@@ -195,7 +197,7 @@
             </div>
           </div>
           <div class="summary-card">
-            <div class="summary-card__label">Due date <span class="summary-card__edit" (click)="goStep(2)">Edit</span></div>
+            <div class="summary-card__label">Due date <span role="button" tabindex="0" appKeyActivate class="summary-card__edit" (click)="goStep(2)">Edit</span></div>
             <div class="summary-card__value">{{ dueSummaryText() }}</div>
           </div>
         </div>

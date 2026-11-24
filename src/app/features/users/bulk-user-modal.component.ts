@@ -1,18 +1,19 @@
 // src/app/features/users/bulk-user-modal.component.ts
 import { PluralPipe } from '../../shared/pipes/plural.pipe';
-import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { UsersApiService } from '../../core/api/users.api.service';
 import { DepartmentsApiService } from '../../core/api/departments.api.service';
 import { CoursesApiService } from '../../core/api/courses.api.service';
 import { UserDto } from '../../core/api/org.types';
+import { KeyActivateDirective } from '../../shared/a11y/key-activate.directive';
 
 interface Option { id: string; name: string; meta: string; }
 
 /** Bulk transfer-department (mockup 02) / change-manager (mockup 03) modal. */
 @Component({
   selector: 'app-bulk-user-modal',
-  imports: [FormsModule],
+  imports: [KeyActivateDirective, FormsModule],
   templateUrl: './bulk-user-modal.component.html',
   styleUrl: './bulk-user-modal.component.scss',
 })
@@ -100,5 +101,11 @@ export class BulkUserModalComponent implements OnInit {
     return (typeof crypto !== 'undefined' && 'randomUUID' in crypto)
       ? crypto.randomUUID()
       : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16); });
+  }
+
+  /** OP95: Escape does what clicking the backdrop does. */
+  @HostListener('document:keydown.escape')
+  onEscapeOp95(): void {
+    this.close();
   }
 }

@@ -3,11 +3,11 @@
   @if (showProfile && profileMode === 'link') {
     <a class="tab" [routerLink]="profileLink">{{ profileLabel }}</a>
   } @else if (showProfile && profileMode === 'inline') {
-    <div class="tab" [class.tab--active]="tab() === 'profile'" (click)="setTab('profile')">{{ profileLabel }}</div>
+    <div role="button" tabindex="0" appKeyActivate class="tab" [class.tab--active]="tab() === 'profile'" (click)="setTab('profile')">{{ profileLabel }}</div>
   }
-  <div class="tab" [class.tab--active]="tab() === 'enrolments'" (click)="setTab('enrolments')">Enrolments <span class="tab__badge">{{ enrolTotal() }}</span> <span class="tab__new">NEW</span></div>
-  <div class="tab" [class.tab--active]="tab() === 'quiz'" (click)="setTab('quiz')">Quiz history <span class="tab__badge">{{ quizTotal() }}</span> <span class="tab__new">NEW</span></div>
-  <div class="tab" [class.tab--active]="tab() === 'activity'" (click)="setTab('activity')">Activity <span class="tab__new">NEW</span></div>
+  <div role="button" tabindex="0" appKeyActivate class="tab" [class.tab--active]="tab() === 'enrolments'" (click)="setTab('enrolments')">Enrolments <span class="tab__badge">{{ enrolTotal() }}</span> <span class="tab__new">NEW</span></div>
+  <div role="button" tabindex="0" appKeyActivate class="tab" [class.tab--active]="tab() === 'quiz'" (click)="setTab('quiz')">Quiz history <span class="tab__badge">{{ quizTotal() }}</span> <span class="tab__new">NEW</span></div>
+  <div role="button" tabindex="0" appKeyActivate class="tab" [class.tab--active]="tab() === 'activity'" (click)="setTab('activity')">Activity <span class="tab__new">NEW</span></div>
 </div>
 
 <div class="b-body">

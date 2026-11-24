@@ -45,6 +45,8 @@
             <svg class="storage-pill__caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
           </button>
           @if (storageOpen()) {
+            <!-- OP95: the click only stops at the popover so the outside-click closer ignores it; it is not an action. -->
+            <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -->
             <div class="storage-pop" data-testid="storage-pop" role="dialog" aria-label="Storage" (click)="$event.stopPropagation()">
               <div class="storage-pop__title">Storage</div>
               @if (storageSplitNow(); as sp) {
@@ -86,11 +88,11 @@
     </div>
 
     <div class="tabs">
-      <div class="tab" [class.tab--active]="tab() === 'content'" (click)="setTab('content')">Content <span class="tab__count">{{ lessonCount() }}</span></div>
-      <div class="tab" [class.tab--active]="tab() === 'settings'" (click)="setTab('settings')">Settings</div>
-      <div class="tab" [class.tab--active]="tab() === 'collaborators'" (click)="setTab('collaborators')">Collaborators <span class="tab__count">{{ collaboratorCount() }}</span></div>
-      <div class="tab" [class.tab--active]="tab() === 'enrolments'" (click)="setTab('enrolments')">Enrolments @if (enrolmentCount() !== null) { <span class="tab__count">{{ enrolmentCount() }}</span> }</div>
-      <div class="tab" [class.tab--active]="tab() === 'analytics'" (click)="setTab('analytics')">Analytics</div>
+      <div role="button" tabindex="0" appKeyActivate class="tab" [class.tab--active]="tab() === 'content'" (click)="setTab('content')">Content <span class="tab__count">{{ lessonCount() }}</span></div>
+      <div role="button" tabindex="0" appKeyActivate class="tab" [class.tab--active]="tab() === 'settings'" (click)="setTab('settings')">Settings</div>
+      <div role="button" tabindex="0" appKeyActivate class="tab" [class.tab--active]="tab() === 'collaborators'" (click)="setTab('collaborators')">Collaborators <span class="tab__count">{{ collaboratorCount() }}</span></div>
+      <div role="button" tabindex="0" appKeyActivate class="tab" [class.tab--active]="tab() === 'enrolments'" (click)="setTab('enrolments')">Enrolments @if (enrolmentCount() !== null) { <span class="tab__count">{{ enrolmentCount() }}</span> }</div>
+      <div role="button" tabindex="0" appKeyActivate class="tab" [class.tab--active]="tab() === 'analytics'" (click)="setTab('analytics')">Analytics</div>
     </div>
   </div>
 
@@ -107,7 +109,7 @@
         </div>
         <div class="tree-scroll">
           <!-- Course basics root -->
-          <div class="basics-row" [class.basics-row--selected]="selKind() === 'basics'" (click)="selectBasics()">
+          <div role="button" tabindex="0" appKeyActivate class="basics-row" [class.basics-row--selected]="selKind() === 'basics'" (click)="selectBasics()">
             <span class="basics-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
             <span class="basics-row__label">Course basics</span>
             @if (courseIncomplete()) {
@@ -119,13 +121,13 @@
 
           @for (m of modules(); track m.id) {
             <div class="module-block">
-              <div class="module-row" [class.module-row--selected]="selKind() === 'module' && selModuleId() === m.id"
+              <div role="button" tabindex="0" appKeyActivate class="module-row" [class.module-row--selected]="selKind() === 'module' && selModuleId() === m.id"
                 [class.tree-dragging]="dragModuleId() === m.id"
                 [class.tree-drop-target]="dragOverModuleId() === m.id && dragModuleId() !== m.id"
                 draggable="true"
                 (dragstart)="onModuleDragStart(m, $event)" (dragover)="onModuleDragOver($event, m)" (drop)="onModuleDrop(m)" (dragend)="clearDrag()"
                 (click)="selectModule(m)">
-                <span class="chevron" [class.chevron--collapsed]="!isExpanded(m.id)" (click)="toggleExpand(m.id, $event)">
+                <span role="button" tabindex="0" appKeyActivate class="chevron" [class.chevron--collapsed]="!isExpanded(m.id)" (click)="toggleExpand(m.id, $event)">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
                 </span>
                 <span class="module-name">{{ moduleIndex(m.id) }}. {{ m.title }}</span>
@@ -134,7 +136,7 @@
               @if (isExpanded(m.id)) {
                 <div class="lesson-list">
                   @for (l of m.lessons; track l.id) {
-                    <div class="lesson-row" [class.lesson-row--selected]="selLessonId() === l.id"
+                    <div role="button" tabindex="0" appKeyActivate class="lesson-row" [class.lesson-row--selected]="selLessonId() === l.id"
                       [class.tree-dragging]="dragLesson()?.id === l.id"
                       [class.tree-drop-target]="dragOverLessonId() === l.id && dragLesson()?.id !== l.id"
                       draggable="true"
@@ -148,7 +150,7 @@
                   } @empty {
                     <div class="lesson-empty">No lessons yet</div>
                   }
-                  <div class="add-lesson-row" (click)="openAddLesson(m.id)">
+                  <div role="button" tabindex="0" appKeyActivate class="add-lesson-row" (click)="openAddLesson(m.id)">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add lesson
                   </div>
                 </div>
@@ -184,10 +186,12 @@
               <div class="canvas-card">
                 <div class="canvas-card__head"><span class="step-dot">1</span><h2>Course basics</h2></div>
                 <div class="field">
+                  <!-- OP95: this label heads the cover upload area; linking the hidden file field would open the file picker on a label click. -->
+                  <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
                   <label class="field__label">Cover image <span class="req">*</span>
                     <app-help-tip label="About the cover image" [text]="coverHelp" /></label>
                   <input #coverInput type="file" accept="image/png,image/jpeg,image/webp" hidden (change)="onCoverSelected($event)" />
-                  <div class="cover-zone" (click)="coverInput.click()">
+                  <div role="button" tabindex="0" appKeyActivate class="cover-zone" (click)="coverInput.click()">
                     @if (coverPreview()) {
                       <img class="cover-img" [src]="coverPreview()" alt="Selected cover" />
                     } @else if (c.cover_image_url) {
@@ -203,10 +207,12 @@
                   @if (coverInfo()) { <div class="field-info">{{ coverInfo() }}</div> }
                 </div>
                 <div class="field">
+                  <!-- OP95: this label heads the thumbnail upload area; linking the hidden file field would open the file picker on a label click. -->
+                  <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
                   <label class="field__label">Square thumbnail <span class="field__hint">optional — used in the small square tiles</span>
                     <app-help-tip label="About the square thumbnail" [text]="thumbHelp" /></label>
                   <input #thumbInput type="file" accept="image/png,image/jpeg,image/webp" hidden (change)="onThumbSelected($event)" />
-                  <div class="thumb-zone" (click)="thumbInput.click()">
+                  <div role="button" tabindex="0" appKeyActivate class="thumb-zone" (click)="thumbInput.click()">
                     @if (thumbPreview()) {
                       <img class="thumb-img" [src]="thumbPreview()" alt="Selected thumbnail" />
                     } @else if (c.thumbnail_url) {
@@ -221,14 +227,16 @@
                   @if (thumbInfo()) { <div class="field-info">{{ thumbInfo() }}</div> }
                 </div>
                 <div class="field">
-                  <label class="field__label">Title <span class="req">*</span></label>
-                  <input class="input" type="text" maxlength="120" [ngModel]="bTitle()" (ngModelChange)="bTitle.set($event)" (blur)="saveBasics('title')" />
+                  <label for="cb-title" class="field__label">Title <span class="req">*</span></label>
+                  <input id="cb-title" class="input" type="text" maxlength="120" [ngModel]="bTitle()" (ngModelChange)="bTitle.set($event)" (blur)="saveBasics('title')" />
                 </div>
                 <div class="field">
-                  <label class="field__label">Short description <span class="req">*</span></label>
-                  <textarea class="textarea" maxlength="240" [ngModel]="bShortDesc()" (ngModelChange)="bShortDesc.set($event)" (blur)="saveBasics('short_description')"></textarea>
+                  <label for="cb-short-description" class="field__label">Short description <span class="req">*</span></label>
+                  <textarea id="cb-short-description" class="textarea" maxlength="240" [ngModel]="bShortDesc()" (ngModelChange)="bShortDesc.set($event)" (blur)="saveBasics('short_description')"></textarea>
                 </div>
                 <div class="field" data-testid="full-description">
+                  <!-- OP95: this label heads the rich text editor below; there is no single field. -->
+                  <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
                   <label class="field__label">Full description <span class="field__opt">optional — shown on the course page learners see</span>
                     <app-help-tip label="About the full description" [text]="fullDescHelp" /></label>
                   <!-- LF19: a real editor with only bold, italic, underline and link (the API keeps only safe tags). -->
@@ -272,7 +280,7 @@
                 }
 
                 @for (l of mod.lessons; track l.id) {
-                  <div class="lesson-card" (click)="selectLesson(l, mod.id)">
+                  <div role="button" tabindex="0" appKeyActivate class="lesson-card" (click)="selectLesson(l, mod.id)">
                     <span class="lesson-card__icon {{ typeIconClass(l.content_type) }}">
                       <ng-container [ngTemplateOutlet]="typeIcon" [ngTemplateOutletContext]="{ $implicit: l.content_type }"></ng-container>
                     </span>
@@ -299,7 +307,7 @@
                   </div>
                   <div class="type-grid">
                     @for (t of lessonTypeOptions; track t.value) {
-                      <div class="type-option" (click)="openAddLesson(mod.id, t.value)">
+                      <div role="button" tabindex="0" appKeyActivate class="type-option" (click)="openAddLesson(mod.id, t.value)">
                         <span class="type-option__icon {{ typeIconClass(t.value) }}">
                           <ng-container [ngTemplateOutlet]="typeIcon" [ngTemplateOutletContext]="{ $implicit: t.value }"></ng-container>
                         </span>
@@ -464,13 +472,13 @@
 
 <!-- ===== Add module modal ===== -->
 @if (moduleModalOpen()) {
-  <div class="modal-overlay" (click)="moduleModalOpen.set(false)">
-    <div class="modal modal--sm" (click)="$event.stopPropagation()">
+  <div class="modal-overlay" role="presentation" (click)="moduleModalOpen.set(false)">
+    <div class="modal modal--sm" role="presentation" (click)="$event.stopPropagation()">
       <div class="modal__header"><div class="modal__title">New module</div></div>
       <div class="modal__body">
         <div class="field">
-          <label class="field__label">Module title <span class="req">*</span></label>
-          <input type="text" class="input" maxlength="255" placeholder="e.g., Introduction" [ngModel]="fModuleTitle()" (ngModelChange)="fModuleTitle.set($event)" />
+          <label for="cb-module-title" class="field__label">Module title <span class="req">*</span></label>
+          <input id="cb-module-title" type="text" class="input" maxlength="255" placeholder="e.g., Introduction" [ngModel]="fModuleTitle()" (ngModelChange)="fModuleTitle.set($event)" />
         </div>
       </div>
       <div class="modal__footer">
@@ -483,17 +491,19 @@
 
 <!-- ===== Add lesson modal ===== -->
 @if (lessonModalOpen()) {
-  <div class="modal-overlay" (click)="lessonModalOpen.set(false)">
-    <div class="modal modal--sm" (click)="$event.stopPropagation()">
+  <div class="modal-overlay" role="presentation" (click)="lessonModalOpen.set(false)">
+    <div class="modal modal--sm" role="presentation" (click)="$event.stopPropagation()">
       <div class="modal__header"><div class="modal__title">New lesson</div></div>
       <div class="modal__body">
         <div class="field">
-          <label class="field__label">Lesson title <span class="req">*</span></label>
-          <input type="text" class="input" maxlength="255" placeholder="e.g., Welcome" [ngModel]="fLessonTitle()" (ngModelChange)="fLessonTitle.set($event)" />
+          <label for="cb-lesson-title" class="field__label">Lesson title <span class="req">*</span></label>
+          <input id="cb-lesson-title" type="text" class="input" maxlength="255" placeholder="e.g., Welcome" [ngModel]="fLessonTitle()" (ngModelChange)="fLessonTitle.set($event)" />
         </div>
         <div class="field">
-          <label class="field__label">Content type <span class="req">*</span></label>
-          <p-select styleClass="eh-select-full" [options]="lessonTypeOptions" [ngModel]="fLessonType()" (onChange)="fLessonType.set($event.value)" optionLabel="label" optionValue="value" placeholder="Select a content type" appendTo="body" />
+          <!-- OP95: the select is named through ariaLabelledBy; its combobox is not an element a label's "for" can point to. -->
+          <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+          <label id="cb-content-type-label" class="field__label">Content type <span class="req">*</span></label>
+          <p-select ariaLabelledBy="cb-content-type-label" styleClass="eh-select-full" [options]="lessonTypeOptions" [ngModel]="fLessonType()" (onChange)="fLessonType.set($event.value)" optionLabel="label" optionValue="value" placeholder="Select a content type" appendTo="body" />
         </div>
       </div>
       <div class="modal__footer">
@@ -506,8 +516,8 @@
 
 <!-- ===== Destructive warn modal ===== -->
 @if (warnOpen()) {
-  <div class="modal-backdrop" (click)="cancelWarn()">
-    <div class="dmodal" (click)="$event.stopPropagation()">
+  <div class="modal-backdrop" role="presentation" (click)="cancelWarn()">
+    <div class="dmodal" role="presentation" (click)="$event.stopPropagation()">
       <div class="dmodal__head">
         <button class="dmodal__close" type="button" (click)="cancelWarn()" aria-label="Close">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -581,8 +591,8 @@
 
 <!-- ===== Publish drawer ===== -->
 @if (publishOpen()) {
-  <div class="drawer-backdrop" (click)="closePublish()">
-    <div class="drawer" (click)="$event.stopPropagation()">
+  <div class="drawer-backdrop" role="presentation" (click)="closePublish()">
+    <div class="drawer" role="presentation" (click)="$event.stopPropagation()">
       <div class="drawer__head">
         <div class="drawer__title">Publish course</div>
         <button class="drawer__close" type="button" (click)="closePublish()" aria-label="Close">

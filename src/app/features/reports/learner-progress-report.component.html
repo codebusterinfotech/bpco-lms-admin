@@ -2,7 +2,7 @@
 <div class="page-head">
   <div class="page-head__row">
     <div>
-      <nav class="page-crumb"><a (click)="back()">Reports Hub</a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg><span class="page-crumb__current">Learner Progress</span></nav>
+      <nav class="page-crumb"><a role="button" tabindex="0" appKeyActivate (click)="back()">Reports Hub</a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg><span class="page-crumb__current">Learner Progress</span></nav>
       <div class="page-title">Learner Progress</div>
       <div class="page-sub">One row per enrolment across all learners and courses.</div>
     </div>
@@ -27,7 +27,7 @@
         {{ advancedOpen() ? 'Hide advanced' : 'Advanced' }}
         @if (advancedCount() > 0) { <span class="advanced-toggle__count">{{ advancedCount() }}</span> }
       </button>
-      <span class="filter-link" (click)="reset()">Reset filters</span>
+      <span role="button" tabindex="0" appKeyActivate class="filter-link" (click)="reset()">Reset filters</span>
     </div>
     @if (advancedOpen()) {
       <div class="filter-bar__row filter-bar__row--advanced">
@@ -47,7 +47,7 @@
 
   <div class="result-summary" [class.result-summary--filtered]="hasFilters()">
     <span>Showing <strong>{{ rangeStart() }} to {{ rangeEnd() }}</strong> of <strong>{{ total() | number }}</strong> enrolments@if (range() !== 'all') { · last {{ range() }} days }@if (hasFilters()) { · <span class="result-summary__flag">filtered</span> }</span>
-    @if (hasFilters()) { <span class="filter-link" (click)="reset()">Clear all</span> }
+    @if (hasFilters()) { <span role="button" tabindex="0" appKeyActivate class="filter-link" (click)="reset()">Clear all</span> }
   </div>
 
   <div class="table-card">

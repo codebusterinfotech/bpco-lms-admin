@@ -8,6 +8,7 @@ import { SelectAutoFilterDirective } from '../../shared/select-auto-filter.direc
 import { ReportsApiService } from '../../core/api/reports.api.service';
 import { CoursesApiService } from '../../core/api/courses.api.service';
 import { ExportToastService } from '../../core/export/export-toast.service';
+import { KeyActivateDirective } from '../../shared/a11y/key-activate.directive';
 
 interface Row {
   department_id: string; department_name: string; total_learners: number;
@@ -19,7 +20,7 @@ interface Opt { label: string; value: string; }
 /** Department Summary report (M5 mockup 10). Tenant-admin only. */
 @Component({
   selector: 'app-department-summary-report',
-  imports: [DecimalPipe, FormsModule, Select, SelectAutoFilterDirective],
+  imports: [KeyActivateDirective, DecimalPipe, FormsModule, Select, SelectAutoFilterDirective],
   templateUrl: './department-summary-report.component.html',
   styleUrl: './department-summary-report.component.scss',
 })

@@ -29,14 +29,14 @@
     <div class="mgr-scope-banner">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>
       <span>You're viewing a member of your team.</span>
-      <a class="mgr-scope-banner__link" (click)="goRoster()">Back to roster</a>
+      <a role="button" tabindex="0" appKeyActivate class="mgr-scope-banner__link" (click)="goRoster()">Back to roster</a>
     </div>
   }
 
   <div class="page-head">
     <nav class="page-crumb">
       @if (isManager()) {
-        <a (click)="goRoster()">My Team</a>
+        <a role="button" tabindex="0" appKeyActivate (click)="goRoster()">My Team</a>
       } @else {
         <a routerLink="/users">Users</a>
       }
@@ -114,7 +114,9 @@
   }
 
   @if (pwModalOpen()) {
-    <div class="pw-overlay" (click)="closeSetPassword()">
+    <div class="pw-overlay" role="presentation" (click)="closeSetPassword()">
+      <!-- OP95: the click only stops at the dialog so it does not reach the backdrop; it is not an action. -->
+      <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -->
       <div class="pw-modal" role="dialog" aria-modal="true" aria-labelledby="pw-title" (click)="$event.stopPropagation()">
         <h2 id="pw-title" class="pw-modal__title">Set a new password</h2>
         <p class="pw-modal__text">

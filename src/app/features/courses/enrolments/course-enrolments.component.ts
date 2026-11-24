@@ -21,6 +21,7 @@ import {
 } from '../../../core/api/enrolments.api.service';
 import { DepartmentsApiService } from '../../../core/api/departments.api.service';
 import { apiError } from '../../../core/api/api-error';
+import { KeyActivateDirective } from '../../../shared/a11y/key-activate.directive';
 
 interface Opt { label: string; value: string | null; }
 type SortBy = 'enrolled_at' | 'due_date' | 'progress_percent' | 'last_accessed_at';
@@ -28,7 +29,7 @@ type SortBy = 'enrolled_at' | 'due_date' | 'progress_percent' | 'last_accessed_a
 /** Enrolments tab (M4, mockup 01-course-enrolments-tab). */
 @Component({
   selector: 'app-course-enrolments',
-  imports: [FormsModule, Select, SelectAutoFilterDirective, TitleCasePipe, AssignLearnersModalComponent, DueDateModalComponent, CancelModalComponent],
+  imports: [KeyActivateDirective, FormsModule, Select, SelectAutoFilterDirective, TitleCasePipe, AssignLearnersModalComponent, DueDateModalComponent, CancelModalComponent],
   templateUrl: './course-enrolments.component.html',
   styleUrl: './course-enrolments.component.scss',
 })

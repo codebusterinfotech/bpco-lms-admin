@@ -1,5 +1,5 @@
 <!-- Enrolments tab body (mockup 01). Shell header + tabs live in the builder. -->
-<div class="enrol-body" (click)="closeMenu()">
+<div class="enrol-body" role="presentation" (click)="closeMenu()">
 
   <!-- KPI stat strip -->
   <div class="stat-strip">
@@ -48,13 +48,13 @@
                 [(ngModel)]="departmentFilter" (onChange)="onFilterChange()" appendTo="body" appSelectAutoFilter />
     }
     @if (overdueOnly) {
-      <span class="filter-chip">Overdue only <span class="filter-chip__x" (click)="overdueOnly = false; onFilterChange()">×</span></span>
+      <span class="filter-chip">Overdue only <span role="button" tabindex="0" appKeyActivate class="filter-chip__x" (click)="overdueOnly = false; onFilterChange()">×</span></span>
     } @else {
       <button class="filter-toggle" (click)="overdueOnly = true; onFilterChange()">Overdue only</button>
     }
     <div class="filter-spacer"></div>
     @if (hasActiveFilters()) {
-      <span class="filter-link" (click)="resetFilters()">Reset filters</span>
+      <span role="button" tabindex="0" appKeyActivate class="filter-link" (click)="resetFilters()">Reset filters</span>
     }
   </div>
 
@@ -73,7 +73,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Export CSV
       </button>
       <div class="bulk-spacer"></div>
-      <span class="bulk-bar__clear" (click)="clearSelection()">Clear selection</span>
+      <span role="button" tabindex="0" appKeyActivate class="bulk-bar__clear" (click)="clearSelection()">Clear selection</span>
     </div>
   }
 
@@ -84,7 +84,7 @@
         <tr>
           @if (!readOnly) {
             <th class="col-check">
-              <span class="ck" [class.ck--checked]="allVisibleSelected()" [class.ck--partial]="partialSelected()" (click)="toggleAllVisible()"></span>
+              <span role="button" tabindex="0" appKeyActivate class="ck" [class.ck--checked]="allVisibleSelected()" [class.ck--partial]="partialSelected()" (click)="toggleAllVisible()"></span>
             </th>
           }
           <th>Learner</th>
@@ -111,7 +111,7 @@
         } @else if (rows().length === 0) {
           <tr><td [attr.colspan]="readOnly ? 8 : 9" class="state-cell">
             @if (hasActiveFilters()) {
-              No enrolments match these filters. <span class="filter-link" (click)="resetFilters()">Reset filters</span>
+              No enrolments match these filters. <span role="button" tabindex="0" appKeyActivate class="filter-link" (click)="resetFilters()">Reset filters</span>
             } @else {
               No one is enrolled in this course yet.
             }
@@ -120,7 +120,7 @@
           @for (row of rows(); track row.id; let i = $index) {
             <tr [class.row--selected]="isSelected(row.id)" [style.opacity]="row.status === 'cancelled' ? 0.7 : 1">
               @if (!readOnly) {
-                <td><span class="ck" [class.ck--checked]="isSelected(row.id)" (click)="toggleRow(row.id)"></span></td>
+                <td><span role="button" tabindex="0" appKeyActivate class="ck" [class.ck--checked]="isSelected(row.id)" (click)="toggleRow(row.id)"></span></td>
               }
               <td>
                 <div class="learner-cell">
@@ -161,16 +161,16 @@
                       <svg viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="3" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="8" cy="13" r="1.5"/></svg>
                     </button>
                     @if (openMenu() === row.id) {
-                      <div class="row-menu" (click)="$event.stopPropagation()">
-                        <div class="row-menu__item" (click)="viewDetail(row)">
+                      <div class="row-menu" role="presentation" (click)="$event.stopPropagation()">
+                        <div role="button" tabindex="0" appKeyActivate class="row-menu__item" (click)="viewDetail(row)">
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg> View learner detail
                         </div>
                         @if (row.status === 'active' && !readOnly) {
-                          <div class="row-menu__item" (click)="changeDueDateRow(row)">
+                          <div role="button" tabindex="0" appKeyActivate class="row-menu__item" (click)="changeDueDateRow(row)">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Change due date
                           </div>
                           <div class="row-menu__divider"></div>
-                          <div class="row-menu__item row-menu__item--danger" (click)="cancelRow(row)">
+                          <div role="button" tabindex="0" appKeyActivate class="row-menu__item row-menu__item--danger" (click)="cancelRow(row)">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg> Cancel enrolment
                           </div>
                         }

@@ -1,5 +1,5 @@
 // src/app/features/certificates/signatory-modal.component.ts
-import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
+import { Component, HostListener, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { CertificatesApiService, Signatory } from '../../core/api/certificates.api.service';
@@ -131,4 +131,10 @@ export class SignatoryModalComponent implements OnInit {
 
   close(): void { this.closed.emit(); }
   initials(): string { return this.fullName.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase() || '—'; }
+
+  /** OP95: Escape does what clicking the backdrop does. */
+  @HostListener('document:keydown.escape')
+  onEscapeOp95(): void {
+    this.close();
+  }
 }

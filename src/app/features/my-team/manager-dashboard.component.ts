@@ -3,6 +3,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { MyTeamApiService, TeamDashboard, RosterRow } from '../../core/api/my-team.api.service';
 import { ReportsApiService } from '../../core/api/reports.api.service';
+import { KeyActivateDirective } from '../../shared/a11y/key-activate.directive';
 
 interface UrgentRow {
   enrolment_id: string; learner_id: string; learner_name: string; course_title: string;
@@ -11,6 +12,7 @@ interface UrgentRow {
 
 /** Manager dashboard — "My Team" landing (M5 mockup 15). Scope: direct reports. */
 @Component({
+  imports: [KeyActivateDirective],
   selector: 'app-manager-dashboard',
   templateUrl: './manager-dashboard.component.html',
   styleUrl: './manager-dashboard.component.scss',

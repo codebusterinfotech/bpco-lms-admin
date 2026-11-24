@@ -13,7 +13,7 @@
     <div class="section-title">Compliance snapshot</div>
     <div class="section-meta">
       @if (snapshot()) { <span class="section-meta__dot"></span> Updated {{ relative(snapshot()!.computed_at) || 'just now' }} · }
-      <a class="section-meta__refresh" (click)="refreshSnapshot()">Refresh</a>
+      <a role="button" tabindex="0" appKeyActivate class="section-meta__refresh" (click)="refreshSnapshot()">Refresh</a>
     </div>
   </div>
   <div class="kpi-strip">
@@ -22,7 +22,7 @@
       <div class="kpi-tile__body">
         <div class="kpi-tile__label">Overdue enrolments</div>
         <div class="kpi-tile__value kpi-tile__value--danger">{{ snapLoading() ? '…' : (snapshot()?.overdue_count ?? 0) }}</div>
-        <a class="kpi-tile__link" (click)="open('overdue-at-risk')">View report <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></a>
+        <a role="button" tabindex="0" appKeyActivate class="kpi-tile__link" (click)="open('overdue-at-risk')">View report <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></a>
       </div>
     </div>
     <div class="kpi-tile">
@@ -30,7 +30,7 @@
       <div class="kpi-tile__body">
         <div class="kpi-tile__label">Due next 7 days</div>
         <div class="kpi-tile__value kpi-tile__value--warn">{{ snapLoading() ? '…' : (snapshot()?.due_next_7_days_count ?? 0) }}</div>
-        <a class="kpi-tile__link" (click)="open('overdue-at-risk')">View report <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></a>
+        <a role="button" tabindex="0" appKeyActivate class="kpi-tile__link" (click)="open('overdue-at-risk')">View report <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></a>
       </div>
     </div>
     <div class="kpi-tile">
@@ -38,7 +38,7 @@
       <div class="kpi-tile__body">
         <div class="kpi-tile__label">Departments at risk</div>
         <div class="kpi-tile__value kpi-tile__value--amber">{{ snapLoading() ? '…' : (snapshot()?.departments_at_risk_count ?? 0) }}</div>
-        <a class="kpi-tile__link" (click)="open('department-summary')">View report <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></a>
+        <a role="button" tabindex="0" appKeyActivate class="kpi-tile__link" (click)="open('department-summary')">View report <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></a>
       </div>
     </div>
   </div>
@@ -48,7 +48,7 @@
   <div class="section-head"><div class="section-title">Reports</div></div>
   <div class="report-grid">
     @for (t of tiles(); track t.type) {
-      <div class="report-tile" (click)="open(t.type)">
+      <div role="button" tabindex="0" appKeyActivate class="report-tile" (click)="open(t.type)">
         <div class="report-tile__icon" [class]="'report-tile__icon--' + t.icon">
           @switch (t.icon) {
             @case ('lp') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg> }

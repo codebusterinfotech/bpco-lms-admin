@@ -230,7 +230,7 @@
 </ng-template>
 
 @if (helpOpen()) {
-  <div class="help-backdrop" (click)="closeHelp()" data-testid="audit-help-backdrop"></div>
+  <div class="help-backdrop" aria-hidden="true" (click)="closeHelp()" data-testid="audit-help-backdrop"></div>
   <aside class="help-panel" role="dialog" aria-modal="true" aria-labelledby="audit-help-title" data-testid="audit-help-panel">
     <div class="help-head">
       <h2 id="audit-help-title">What the audit log records</h2>

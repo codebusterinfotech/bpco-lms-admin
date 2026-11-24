@@ -177,8 +177,13 @@ export class DepartmentsComponent implements OnInit {
   onDocumentClick(ev: MouseEvent): void {
     if (this.openMenuId() && !(ev.target as HTMLElement | null)?.closest('.row-actions')) this.openMenuId.set(null);
   }
+  /** OP95: Escape also does what clicking a modal's backdrop does (the delete confirm first). */
   @HostListener('document:keydown.escape')
-  onEscape(): void { this.openMenuId.set(null); }
+  onEscape(): void {
+    this.openMenuId.set(null);
+    if (this.deleteTarget()) this.closeDelete();
+    else if (this.modalOpen()) this.closeModal();
+  }
 
   // ---- modal ----
   openCreate(): void {

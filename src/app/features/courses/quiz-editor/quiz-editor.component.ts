@@ -7,6 +7,7 @@ import { SelectAutoFilterDirective } from '../../../shared/select-auto-filter.di
 import { QuizApiService } from '../../../core/api/quiz.api.service';
 import { QuestionType, QuizContent, QuizQuestion } from '../../../core/api/course.types';
 import { apiError } from '../../../core/api/api-error';
+import { KeyActivateDirective } from '../../../shared/a11y/key-activate.directive';
 
 /** Local editable copy of a question (id is 'tmp_*' until first saved). */
 interface DraftQuestion {
@@ -24,7 +25,7 @@ let tmpSeq = 0;
 
 @Component({
   selector: 'app-quiz-editor',
-  imports: [SelectAutoFilterDirective, FormsModule, Select, HelpTipComponent],
+  imports: [KeyActivateDirective, SelectAutoFilterDirective, FormsModule, Select, HelpTipComponent],
   templateUrl: './quiz-editor.component.html',
   styleUrl: './quiz-editor.component.scss',
 })

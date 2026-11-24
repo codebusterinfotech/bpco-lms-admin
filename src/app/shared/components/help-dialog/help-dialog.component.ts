@@ -9,7 +9,7 @@ import { Component, HostListener, input, model } from '@angular/core';
   selector: 'app-help-dialog',
   template: `
     @if (open()) {
-      <div class="hd-backdrop" (click)="open.set(false)"></div>
+      <div class="hd-backdrop" aria-hidden="true" (click)="open.set(false)"></div>
       <div class="hd" role="dialog" aria-modal="true" [attr.aria-label]="title()">
         <div class="hd__head">
           <div class="hd__title">{{ title() }}</div>

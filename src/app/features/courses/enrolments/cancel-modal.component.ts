@@ -1,5 +1,5 @@
 // src/app/features/courses/enrolments/cancel-modal.component.ts
-import { Component, EventEmitter, Input, Output, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, EventEmitter, Input, Output, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { EnrolmentsApiService, EnrolmentListItem } from '../../../core/api/enrolments.api.service';
 import { apiError } from '../../../core/api/api-error';
@@ -80,5 +80,11 @@ export class CancelModalComponent {
 
   initials(name: string): string {
     return name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase();
+  }
+
+  /** OP95: Escape does what clicking the backdrop does. */
+  @HostListener('document:keydown.escape')
+  onEscapeOp95(): void {
+    this.close();
   }
 }

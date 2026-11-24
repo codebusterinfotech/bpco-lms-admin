@@ -1,5 +1,5 @@
 // src/app/features/certificates/certificate-issuance-report.component.ts
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -14,13 +14,14 @@ import { DepartmentsApiService } from '../../core/api/departments.api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { CertActionModalComponent, CertActionKind } from './cert-action-modal.component';
 import { CertPreviewModalComponent } from './cert-preview-modal.component';
+import { KeyActivateDirective } from '../../shared/a11y/key-activate.directive';
 
 interface Opt { label: string; value: string; }
 
 /** M6 mockup 05/06 — Certificate Issuance report. Scope-aware; per-cert actions for admins. */
 @Component({
   selector: 'app-certificate-issuance-report',
-  imports: [DecimalPipe, FormsModule, Select, SelectAutoFilterDirective, CertActionModalComponent, CertPreviewModalComponent],
+  imports: [KeyActivateDirective, DecimalPipe, FormsModule, Select, SelectAutoFilterDirective, CertActionModalComponent, CertPreviewModalComponent],
   templateUrl: './certificate-issuance-report.component.html',
   styleUrl: './certificate-issuance-report.component.scss',
 })
@@ -187,5 +188,11 @@ export class CertificateIssuanceReportComponent implements OnInit {
     if (days > 0) return days < 45 ? `in ${days} days` : `in ${Math.round(days / 30)} months`;
     const ago = -days;
     return ago < 45 ? `${ago} days ago` : `${Math.round(ago / 30)} months ago`;
+  }
+
+  /** OP95: Escape does what clicking the backdrop does. */
+  @HostListener('document:keydown.escape')
+  onEscapeOp95(): void {
+    if (this.menuFor()) this.menuFor.set(null);
   }
 }

@@ -2,7 +2,7 @@
 import { BillingLinkDirective } from '../../shared/billing-link.directive';
 import { nearLimitLines } from '../../core/auth/workspace-limits';
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, OnDestroy, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, OnDestroy, computed, inject, signal } from '@angular/core';
 import {
   Router,
   RouterLink,
@@ -218,6 +218,13 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
   toggleUserMenu(): void {
     this.menuOpen.update((o) => !o);
     if (this.menuOpen()) this.notifOpen.set(false);
+  }
+
+  /** OP95: Escape closes the account menu or the notifications panel, as clicking outside does. */
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.menuOpen()) this.menuOpen.set(false);
+    if (this.notifOpen()) this.notifOpen.set(false);
   }
 
   /** The shared /switch-workspace page (learner app, same host): full-page load. */

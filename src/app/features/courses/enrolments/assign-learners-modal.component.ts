@@ -1,5 +1,5 @@
 // src/app/features/courses/enrolments/assign-learners-modal.component.ts
-import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   EnrolmentsApiService,
@@ -12,6 +12,7 @@ import { UsersApiService } from '../../../core/api/users.api.service';
 import { CohortsApiService } from '../../../core/api/cohorts.api.service';
 import { DepartmentsApiService } from '../../../core/api/departments.api.service';
 import { apiError } from '../../../core/api/api-error';
+import { KeyActivateDirective } from '../../../shared/a11y/key-activate.directive';
 
 type PickerTab = 'users' | 'cohorts' | 'departments';
 type Kind = 'user' | 'cohort' | 'department';
@@ -21,7 +22,7 @@ interface Chosen { id: string; name: string; kind: Kind; }
 /** Assign-learners 4-step wizard (mockups 02a–02d). */
 @Component({
   selector: 'app-assign-learners',
-  imports: [FormsModule],
+  imports: [KeyActivateDirective, FormsModule],
   templateUrl: './assign-learners-modal.component.html',
   styleUrl: './assign-learners-modal.component.scss',
 })
@@ -273,5 +274,11 @@ export class AssignLearnersModalComponent implements OnInit {
 
   initials(name: string): string {
     return name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase();
+  }
+
+  /** OP95: Escape does what clicking the backdrop does. */
+  @HostListener('document:keydown.escape')
+  onEscapeOp95(): void {
+    this.requestClose();
   }
 }

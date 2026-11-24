@@ -31,8 +31,8 @@
     }
 
     <div class="field">
-      <div class="label-row"><label>Reason</label><span class="counter" [class.counter--active]="reason.length > 0">{{ reason.length }} / {{ maxLen }}</span></div>
-      <textarea rows="3" [(ngModel)]="reason" [maxlength]="maxLen" [placeholder]="isRevoke ? 'e.g. Learner falsified quiz answers' : 'e.g. Learner name spelling correction'"></textarea>
+      <div class="label-row"><label for="ca-reason">Reason</label><span class="counter" [class.counter--active]="reason.length > 0">{{ reason.length }} / {{ maxLen }}</span></div>
+      <textarea id="ca-reason" rows="3" [(ngModel)]="reason" [maxlength]="maxLen" [placeholder]="isRevoke ? 'e.g. Learner falsified quiz answers' : 'e.g. Learner name spelling correction'"></textarea>
       <div class="helper">Recorded in the audit log{{ isRevoke ? ' and on the certificate record' : '' }}. Not shown on the certificate.</div>
     </div>
 

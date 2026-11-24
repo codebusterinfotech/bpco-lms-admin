@@ -1,6 +1,6 @@
 // src/app/features/courses/enrolments/re-enrol-modal.component.ts
 import { PluralPipe } from '../../../shared/pipes/plural.pipe';
-import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
+import { Component, HostListener, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { EnrolmentsApiService, DueDateMode } from '../../../core/api/enrolments.api.service';
 import { apiError } from '../../../core/api/api-error';
@@ -78,4 +78,10 @@ export class ReEnrolModalComponent implements OnInit {
   }
 
   close(): void { this.closed.emit(); }
+
+  /** OP95: Escape does what clicking the backdrop does. */
+  @HostListener('document:keydown.escape')
+  onEscapeOp95(): void {
+    this.close();
+  }
 }

@@ -1,5 +1,5 @@
 <!-- Manager enrol wizard (mockups 18–21). -->
-<div class="backdrop" (click)="close()"></div>
+<div class="backdrop" aria-hidden="true" (click)="close()"></div>
 <div class="modal">
   <div class="modal__head">
     <div class="modal__title-block">
@@ -47,7 +47,7 @@
       @else {
         <div class="course-grid">
           @for (c of courses(); track c.course_id) {
-            <div class="course-card" [class.course-card--selected]="isCoursePicked(c)" (click)="pickCourse(c)">
+            <div role="button" tabindex="0" appKeyActivate class="course-card" [class.course-card--selected]="isCoursePicked(c)" (click)="pickCourse(c)">
               <div class="course-thumb-lg" [class]="'course-thumb-lg ' + catChipClass(c.category_name)">{{ courseAbbr(c.title) }}</div>
               <div class="course-body">
                 @if (c.category_name) { <div class="cat-chip" [class]="catChipClass(c.category_name)">{{ c.category_name }}</div> }
@@ -70,7 +70,9 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <input placeholder="Search by name or email" [ngModel]="reportSearch()" (ngModelChange)="onReportSearch($event)">
         </div>
-        <label class="toggle-hide" (click)="toggleHideEnrolled()">
+        <!-- OP95: this label is itself an on/off switch (role="switch"); there is no separate field to link it to. -->
+        <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+        <label class="toggle-hide" role="switch" [attr.aria-checked]="hideEnrolled()" tabindex="0" appKeyActivate (click)="toggleHideEnrolled()">
           <span class="toggle-hide__track" [class.toggle-hide__track--on]="hideEnrolled()"><span class="toggle-hide__thumb"></span></span>
           Hide already enrolled
         </label>
@@ -78,7 +80,7 @@
 
       <div class="sel-controls">
         <div class="sel-controls__left"><span class="sel-count">{{ selectedCount() }} selected</span> of {{ reports().length }} shown</div>
-        <div class="sel-controls__links"><span class="sel-controls__link" (click)="toggleAllReports()">{{ allReportsPicked() ? 'Clear' : 'Select all' }}</span></div>
+        <div class="sel-controls__links"><span role="button" tabindex="0" appKeyActivate class="sel-controls__link" (click)="toggleAllReports()">{{ allReportsPicked() ? 'Clear' : 'Select all' }}</span></div>
       </div>
 
       @if (reportsLoading()) { <div class="empty-cell">Loading team…</div> }
@@ -86,7 +88,7 @@
       @else {
         <div class="member-list">
           @for (r of reports(); track r.user_id) {
-            <div class="member-row" [class.member-row--selected]="isReportPicked(r.user_id)" [class.member-row--disabled]="isEnrolled(r)" (click)="toggleReport(r)">
+            <div role="button" tabindex="0" appKeyActivate class="member-row" [class.member-row--selected]="isReportPicked(r.user_id)" [class.member-row--disabled]="isEnrolled(r)" (click)="toggleReport(r)">
               <span class="cb" [class.cb--checked]="isReportPicked(r.user_id)" [class.cb--disabled]="isEnrolled(r)"></span>
               <div class="avatar-md">{{ initials(r.user_name) }}</div>
               <div class="member-info">
@@ -109,10 +111,10 @@
           Due date <span class="due-block__label-optional">optional</span>
         </div>
         <div class="due-input-row">
-          <span class="due-quick-chip" [class.due-quick-chip--active]="dueChipActive('none')" (click)="setDueNone()">No due date</span>
-          <span class="due-quick-chip" [class.due-quick-chip--active]="dueChipActive('7')" (click)="setDueRelative(7)">+7 days</span>
-          <span class="due-quick-chip" [class.due-quick-chip--active]="dueChipActive('14')" (click)="setDueRelative(14)">+14 days</span>
-          <span class="due-quick-chip" [class.due-quick-chip--active]="dueChipActive('30')" (click)="setDueRelative(30)">+30 days</span>
+          <span role="button" tabindex="0" appKeyActivate class="due-quick-chip" [class.due-quick-chip--active]="dueChipActive('none')" (click)="setDueNone()">No due date</span>
+          <span role="button" tabindex="0" appKeyActivate class="due-quick-chip" [class.due-quick-chip--active]="dueChipActive('7')" (click)="setDueRelative(7)">+7 days</span>
+          <span role="button" tabindex="0" appKeyActivate class="due-quick-chip" [class.due-quick-chip--active]="dueChipActive('14')" (click)="setDueRelative(14)">+14 days</span>
+          <span role="button" tabindex="0" appKeyActivate class="due-quick-chip" [class.due-quick-chip--active]="dueChipActive('30')" (click)="setDueRelative(30)">+30 days</span>
           <input type="date" class="due-input" [class.due-input--active]="dueChipActive('custom')" [ngModel]="absoluteDate()" (ngModelChange)="setDueCustom($event)">
         </div>
       </div>
@@ -152,7 +154,7 @@
         @if (p.warnings?.length) { @for (w of p.warnings; track w.code) { <div class="notice notice--warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg><div>{{ w.message }}</div></div> } }
       }
 
-      <div class="section-label">Members to enrol <span class="section-label__link" (click)="editSelection()">Edit selection</span></div>
+      <div class="section-label">Members to enrol <span role="button" tabindex="0" appKeyActivate class="section-label__link" (click)="editSelection()">Edit selection</span></div>
       <div class="members-preview">
         @for (r of selectedReportList(); track r.user_id) {
           <div class="members-preview__row">
@@ -165,7 +167,7 @@
 
       <div class="section-label">Notifications</div>
       <div class="notif-block">
-        <div class="notif-row" (click)="notifyInApp.set(!notifyInApp())">
+        <div role="button" tabindex="0" appKeyActivate class="notif-row" (click)="notifyInApp.set(!notifyInApp())">
           <span class="cb-inline" [class.cb-inline--checked]="notifyInApp()"></span>
           <div><div class="notif-label">Send in-app notification</div><div class="notif-desc">Each enrolled member sees a new-enrolment card on their learner dashboard.</div></div>
         </div>
@@ -214,11 +216,11 @@
       </div>
 
       <div class="next-actions">
-        <div class="next-action" (click)="enrolAnother()">
+        <div role="button" tabindex="0" appKeyActivate class="next-action" (click)="enrolAnother()">
           <div class="next-action__icon next-action__icon--enrol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
           <div class="next-action__body"><div class="next-action__title">Enrol another course</div><div class="next-action__desc">Restart the wizard for a different course</div></div>
         </div>
-        <div class="next-action" (click)="trackProgress()">
+        <div role="button" tabindex="0" appKeyActivate class="next-action" (click)="trackProgress()">
           <div class="next-action__icon next-action__icon--track"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg></div>
           <div class="next-action__body"><div class="next-action__title">Track team progress</div><div class="next-action__desc">Open the Learner Progress report filtered to this course</div></div>
         </div>

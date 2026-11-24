@@ -18,11 +18,12 @@ import { CancelModalComponent } from './cancel-modal.component';
 import { ReEnrolModalComponent } from './re-enrol-modal.component';
 import { AttemptDetailModalComponent } from './attempt-detail-modal.component';
 import { HelpTipComponent } from '../../../shared/components/help-tip/help-tip.component';
+import { KeyActivateDirective } from '../../../shared/a11y/key-activate.directive';
 
 /** Learner enrolment detail (mockup 03). Full-page route. */
 @Component({
   selector: 'app-learner-enrolment-detail',
-  imports: [PluralPipe, TitleCasePipe, DueDateModalComponent, CancelModalComponent, ReEnrolModalComponent, AttemptDetailModalComponent, HelpTipComponent],
+  imports: [KeyActivateDirective, PluralPipe, TitleCasePipe, DueDateModalComponent, CancelModalComponent, ReEnrolModalComponent, AttemptDetailModalComponent, HelpTipComponent],
   templateUrl: './learner-enrolment-detail.component.html',
   styleUrl: './learner-enrolment-detail.component.scss',
 })

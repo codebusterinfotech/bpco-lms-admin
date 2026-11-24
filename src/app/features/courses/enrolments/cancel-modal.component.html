@@ -1,6 +1,6 @@
 <!-- Cancel enrolment (05a single / 05b bulk with type-to-confirm). -->
-<div class="backdrop" (click)="close()">
-  <div class="modal" [class.modal--480]="!isBulk()" [class.modal--560]="isBulk()" (click)="$event.stopPropagation()">
+<div class="backdrop" role="presentation" (click)="close()">
+  <div class="modal" [class.modal--480]="!isBulk()" [class.modal--560]="isBulk()" role="presentation" (click)="$event.stopPropagation()">
 
     <div class="modal__head">
       <div class="modal__head--danger">
@@ -90,8 +90,8 @@
           </div>
         </div>
 
-        <label class="reason-label">Reason <span>(optional, saved to the audit log)</span></label>
-        <textarea class="reason-input" rows="2" maxlength="280" placeholder="Why is this being cancelled?" [(ngModel)]="reason"></textarea>
+        <label for="cm-reason-optional-saved-to" class="reason-label">Reason <span>(optional, saved to the audit log)</span></label>
+        <textarea id="cm-reason-optional-saved-to" class="reason-input" rows="2" maxlength="280" placeholder="Why is this being cancelled?" [(ngModel)]="reason"></textarea>
 
         <div class="notify-strip">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg>

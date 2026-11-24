@@ -117,8 +117,8 @@
 
 <!-- ============ Create / edit department modal ============ -->
 @if (modalOpen()) {
-  <div class="modal-overlay" (click)="closeModal()">
-    <div class="modal" (click)="$event.stopPropagation()">
+  <div class="modal-overlay" role="presentation" (click)="closeModal()">
+    <div class="modal" role="presentation" (click)="$event.stopPropagation()">
       <div class="modal__header">
         <div class="modal__title-block">
           <div class="modal__title">{{ isEdit() ? 'Edit department' : 'New department' }}</div>
@@ -132,26 +132,28 @@
       <form class="modal__body" (ngSubmit)="save()">
         <div class="form-row">
           <div class="form-group form-group--grow">
-            <label class="form-label">Name <span class="req">*</span></label>
-            <input type="text" class="form-input" maxlength="255" placeholder="e.g., Engineering"
+            <label for="dp-name" class="form-label">Name <span class="req">*</span></label>
+            <input id="dp-name" type="text" class="form-input" maxlength="255" placeholder="e.g., Engineering"
               [ngModel]="fName()" (ngModelChange)="fName.set($event)" name="name" />
           </div>
           <div class="form-group form-group--code">
-            <label class="form-label">Short code <span class="opt">optional</span></label>
-            <input type="text" class="form-input" maxlength="20" placeholder="e.g., ENG"
+            <label for="dp-short-code-optional" class="form-label">Short code <span class="opt">optional</span></label>
+            <input id="dp-short-code-optional" type="text" class="form-input" maxlength="20" placeholder="e.g., ENG"
               [ngModel]="fShortCode()" (ngModelChange)="fShortCode.set($event)" name="shortCode" />
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Description <span class="opt">optional</span></label>
-          <textarea class="form-textarea" maxlength="500" placeholder="What does this department do?"
+          <label for="dp-description-optional" class="form-label">Description <span class="opt">optional</span></label>
+          <textarea id="dp-description-optional" class="form-textarea" maxlength="500" placeholder="What does this department do?"
             [ngModel]="fDescription()" (ngModelChange)="fDescription.set($event)" name="description"></textarea>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Department head <span class="opt">optional</span></label>
-          <p-select styleClass="eh-select-full" [options]="headOptions()" [ngModel]="fHeadId()"
+          <!-- OP95: the select is named through ariaLabelledBy; its combobox is not an element a label's "for" can point to. -->
+          <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+          <label id="dp-department-head-optional-label" class="form-label">Department head <span class="opt">optional</span></label>
+          <p-select ariaLabelledBy="dp-department-head-optional-label" styleClass="eh-select-full" [options]="headOptions()" [ngModel]="fHeadId()"
             (onChange)="fHeadId.set($event.value)" name="head" optionLabel="label" optionValue="value"
             placeholder="Select a head" [filter]="headOptions().length > 5" [showClear]="true"
             filterPlaceholder="Search users…" appendTo="body" />
@@ -170,7 +172,9 @@
 
 <!-- ============ LF69: Delete department window ============ -->
 @if (deleteTarget(); as target) {
-  <div class="modal-overlay" (click)="closeDelete()">
+  <div class="modal-overlay" role="presentation" (click)="closeDelete()">
+    <!-- OP95: the click only stops at the dialog so it does not reach the backdrop; it is not an action. -->
+    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -->
     <div class="modal modal--narrow" role="dialog" aria-modal="true" [attr.aria-label]="'Delete ' + target.name + '?'" (click)="$event.stopPropagation()">
       <div class="modal__header">
         <div class="modal__title-block">
@@ -185,8 +189,10 @@
         <p class="delete-help">{{ deleteHelp }}</p>
         @if (deletePeople() > 0) {
           <div class="form-group">
-            <label class="form-label">{{ deletePeople() }} {{ deletePeople() === 1 ? 'person is' : 'people are' }} in this department. Move them to:</label>
-            <p-select styleClass="eh-select-full" [options]="moveOptions()" [ngModel]="deleteMoveTo()"
+            <!-- OP95: the select is named through ariaLabelledBy; its combobox is not an element a label's "for" can point to. -->
+            <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+            <label id="dp-in-this-department-move-label" class="form-label">{{ deletePeople() }} {{ deletePeople() === 1 ? 'person is' : 'people are' }} in this department. Move them to:</label>
+            <p-select ariaLabelledBy="dp-in-this-department-move-label" styleClass="eh-select-full" [options]="moveOptions()" [ngModel]="deleteMoveTo()"
               (onChange)="deleteMoveTo.set($event.value)" optionLabel="label" optionValue="value"
               placeholder="Choose a department" [filter]="moveOptions().length > 6" filterPlaceholder="Search departments…"
               [disabled]="deleting()" appendTo="body" />

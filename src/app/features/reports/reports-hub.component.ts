@@ -4,13 +4,14 @@ import { DecimalPipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { ReportsApiService, ComplianceSnapshot, ExportRow, ReportType } from '../../core/api/reports.api.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { KeyActivateDirective } from '../../shared/a11y/key-activate.directive';
 
 interface ReportTile { type: ReportType; title: string; desc: string; icon: string; count: number | null; countLabel: string; }
 
 /** Reports Hub (M5 mockup 07): compliance KPIs + report catalog + recent exports. */
 @Component({
   selector: 'app-reports-hub',
-  imports: [DecimalPipe],
+  imports: [KeyActivateDirective, DecimalPipe],
   templateUrl: './reports-hub.component.html',
   styleUrl: './reports-hub.component.scss',
 })
