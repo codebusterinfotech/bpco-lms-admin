@@ -9,7 +9,7 @@ test('an admin without two-factor signs in and lands on the dashboard', async ({
   await page.locator('#password').fill(U.password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(adminUrl('/'));
-  await expect(page.locator('h1.dash-title')).toHaveText('Dashboard');
+  await expect(page.locator('h1.hd-title')).toHaveText(/^Good (morning|afternoon|evening), /); // LF49 dashboard header (OP106)
 });
 
 test('a wrong password shows a message and stays on sign-in', async ({ page }) => {

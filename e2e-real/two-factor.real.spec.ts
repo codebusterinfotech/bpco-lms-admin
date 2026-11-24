@@ -134,7 +134,7 @@ test.describe.serial('Two-factor in the admin app', () => {
     await page.context().clearCookies({ name: /^elevity_(auth|refresh)$/ });
     await passwordStep(page, A.email, A.password);
     await expect(page).toHaveURL(adminUrl('/'));
-    await expect(page.locator('h1.dash-title')).toHaveText('Dashboard');
+    await expect(page.locator('h1.hd-title')).toHaveText(/^Good (morning|afternoon|evening), /); // LF49 dashboard header (OP106)
 
     // Without the trusted-device cookie, a backup code still works.
     await page.context().clearCookies();
