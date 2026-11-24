@@ -238,11 +238,36 @@ h2 { margin: 0; font-size: 15px; font-weight: 700; color: $text; }
 
 // ---- How these numbers work ----------------------------------------------------------------
 .scrim { position: fixed; inset: 0; background: rgba(15,23,42,.25); z-index: 1000; }
-.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 100vw); background: #fff; border-left: 1px solid $border; z-index: 1001;
-  box-shadow: -8px 0 24px rgba(15,23,42,.12); padding: 22px 24px; font-size: 14px; overflow: auto; box-sizing: border-box;
-  h2 { font-size: 17px; margin: 0 0 4px; } dl { margin: 14px 0 0; } dt { font-weight: 700; margin-top: 12px; } dd { margin: 3px 0 0; color: #475569; line-height: 1.5; } }
-.drawer-sub { color: $muted; font-size: 13px; margin: 0; }
-.x { float: right; border: 0; background: none; font-size: 20px; cursor: pointer; color: $muted; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); background: var(--color-surface, #fff); border-left: 1px solid $border; z-index: 1001;
+  box-shadow: -8px 0 24px rgba(15,23,42,.12); padding: 20px 22px 28px; font-size: 14px; overflow: auto; box-sizing: border-box;
+  h2 { font-size: 18px; margin: 0; color: $text; } }
+.drawer-sub { color: $muted; font-size: 13px; margin: 3px 0 0; }
+.x { margin-left: auto; border: 0; background: none; font-size: 20px; line-height: 1; cursor: pointer; color: $muted; padding: 4px; &:hover { color: $text; } }
+
+// OP111 (user 2026-11-25): colour, sections and friendly copy. One accent per section.
+.hp-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+.hp-badge { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: #fff; font-size: 18px;
+  background: linear-gradient(135deg, $blue, #8b5cf6); }
+.hp-note { display: flex; gap: 10px; align-items: flex-start; background: $alt; border-radius: 12px; padding: 11px 13px; margin-bottom: 14px;
+  color: $text; font-size: 13px; line-height: 1.5; i { color: $blue; margin-top: 3px; } }
+.hp-sec { --hp: #{$blue}; --hp-soft: #eff6ff; border: 1px solid $border; border-left: 4px solid var(--hp); border-radius: 12px; padding: 13px 14px 12px; margin-top: 12px;
+  h3 { display: flex; align-items: center; gap: 9px; margin: 0 0 8px; font-size: 14.5px; font-weight: 700; color: $text; } }
+.hp--blue { --hp: #{$blue}; --hp-soft: #eff6ff; }
+.hp--green { --hp: #{$green}; --hp-soft: #ecfdf5; }
+.hp--purple { --hp: #8b5cf6; --hp-soft: #f5f3ff; }
+.hp--amber { --hp: #d97706; --hp-soft: #fffbeb; }
+.hp--teal { --hp: #0d9488; --hp-soft: #f0fdfa; }
+.hp-ico { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: var(--hp-soft); color: var(--hp); font-size: 14px; }
+.hp-intro, .hp-outro { margin: 0 0 8px; color: #475569; line-height: 1.5; }
+.hp-outro { margin: 8px 0 0; font-style: italic; color: var(--hp); }
+.hp-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px;
+  li { display: flex; gap: 10px; align-items: flex-start; }
+  li > i { color: var(--hp); font-size: 13px; margin-top: 4px; width: 14px; text-align: center; }
+  b { display: block; color: $text; font-size: 13.5px; }
+  span { display: block; color: #475569; line-height: 1.5; margin-top: 1px; } }
+.hp-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px;
+  li { position: relative; padding-left: 18px; color: #475569; line-height: 1.45; }
+  li::before { content: ''; position: absolute; left: 3px; top: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--hp); } }
 
 @media (max-width: 1120px) {
   .row { grid-template-columns: minmax(0, 1fr); }
@@ -293,5 +318,5 @@ h2 { margin: 0; font-size: 15px; font-weight: 700; color: $text; }
   .axis { font-size: 10px; }
   .dept-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .dept-m { text-align: left; }
-  .drawer { padding: 18px 16px; }
+  .drawer { padding: 16px 14px 24px; } .hp-sec { padding: 12px; }
 }

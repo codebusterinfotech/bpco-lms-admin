@@ -85,7 +85,7 @@
       } @else {
         @for (t of topTiles(); track t.key) {
           <a class="tile" [routerLink]="t.route" [attr.data-kpi]="t.key">
-            <span class="tile-top"><span class="tile-lb">{{ t.label }} <app-help-tip [label]="t.label" [text]="t.help" /></span>
+            <span class="tile-top"><span class="tile-lb">{{ t.label }}</span>
               <span class="tile-ico" aria-hidden="true"><i [class]="'pi ' + tileIcon[t.key]"></i></span></span>
             <span class="tile-v">{{ t.value }}</span>
             <span class="tile-foot"><span class="tile-tr" [class]="'tile-tr tr--' + t.trend.tone">{{ t.trend.text }}</span><span class="tile-vs">vs last month</span></span>
@@ -295,7 +295,7 @@
       <section class="side-tiles" aria-label="On-time rate and learning hours" data-testid="side-numbers">
         @for (t of sideTiles(); track t.key) {
           <a class="tile" [routerLink]="t.route" [attr.data-kpi]="t.key">
-            <span class="tile-top"><span class="tile-lb">{{ t.label }} <app-help-tip [label]="t.label" [text]="t.help" /></span>
+            <span class="tile-top"><span class="tile-lb">{{ t.label }}</span>
               <span class="tile-ico" aria-hidden="true"><i [class]="'pi ' + tileIcon[t.key]"></i></span></span>
             <span class="tile-v">{{ t.value }}</span>
             <span class="tile-foot"><span class="tile-tr" [class]="'tile-tr tr--' + t.trend.tone">{{ t.trend.text }}</span></span>
@@ -309,8 +309,7 @@
     @if (!failed('new_joiners') && s.new_joiners !== null && (!s.new_joiners || s.new_joiners.items.length === 0)) {
       <!-- Nobody new: one slim line, activity takes the full width (user 2026-11-14: no empty cards). -->
       <div class="slimbar" data-testid="new-joiners"><span class="slimbar-ico" aria-hidden="true"><i class="pi pi-user-plus"></i></span>
-        <span><b>New joiners</b> No one joined in the last 30 days.</span>
-        <app-help-tip label="New joiners" text="Uses the joining date on each person. People without a joining date are not listed." /></div>
+        <span><b>New joiners</b> No one joined in the last 30 days.</span></div>
       <div class="row row--full">
         <section class="card" aria-labelledby="h-feed" data-testid="activity">
         <div class="ch"><h2 id="h-feed">Recent activity</h2><span class="sub">Latest 6</span></div>
@@ -338,8 +337,7 @@
       <div class="row">
         <section class="card" aria-labelledby="h-join" data-testid="new-joiners">
         <div class="ch"><div><h2 id="h-join">New joiners</h2>
-          <span class="sub">Joined in the last 30 days, behind first
-            <app-help-tip label="New joiners" text="Uses the joining date on each person. People without a joining date are not listed." /></span></div>
+          <span class="sub">Joined in the last 30 days, behind first</span></div>
           @if (s.new_joiners && s.new_joiners.total > s.new_joiners.items.length) { <span class="sub">{{ s.new_joiners.items.length }} of {{ s.new_joiners.total }}</span> }
         </div>
         @if (failed('new_joiners') || s.new_joiners === null) {
@@ -408,22 +406,33 @@
   }
 </div>
 
-<!-- ============ How these numbers work ============ -->
+<!-- ============ How these numbers work (OP111: all dashboard help lives here; sections in dashboard-view HELP_SECTIONS) ============ -->
 @if (helpOpen()) {
   <div class="scrim" (click)="helpOpen.set(false)" aria-hidden="true"></div>
   <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="h-help" data-testid="help-panel">
-    <button type="button" class="x" aria-label="Close" (click)="helpOpen.set(false)">✕</button>
-    <h2 id="h-help">How these numbers work</h2>
-    <p class="drawer-sub">All dates use India time (IST). Weeks start on Monday.</p>
-    <dl>
-      <dt>Updates</dt><dd>The page updates itself every 5 minutes while it is open, and when you come back to the tab.</dd>
-      <dt>Waiting for you</dt><dd>Learners past a due date on an active course; invites not accepted after 7 days; courses in draft and not changed for 14 days; certificates that expire in the next 30 days; storage at 80% or more.</dd>
-      <dt>Key numbers</dt><dd>This month so far, compared with the same part of last month. People who signed in counts everyone, admins included. Active courses are published and not archived.</dd>
-      <dt>On-time rate</dt><dd>Of the courses that fell due this month, the share finished on or before the due date.</dd>
-      <dt>Learning hours</dt><dd>Total time learners have spent with lessons open, since the workspace started. There is no monthly figure yet.</dd>
-      <dt>Learning trend</dt><dd>New enrolments and finished courses per week. The last week is still running.</dd>
-      <dt>Busiest courses</dt><dd>Published courses with the most enrolments this month, split into done, in progress, not started and overdue.</dd>
-      <dt>Progress by department and New joiners</dt><dd>Use the department and joining date on each person. People without them show under "No department" or are not listed.</dd>
-    </dl>
+    <div class="hp-head">
+      <span class="hp-badge" aria-hidden="true"><i class="pi pi-compass"></i></span>
+      <div><h2 id="h-help">How these numbers work</h2>
+        <p class="drawer-sub">A quick tour of your dashboard. Two minutes, no maths needed.</p></div>
+      <button type="button" class="x" aria-label="Close" (click)="helpOpen.set(false)">✕</button>
+    </div>
+    <div class="hp-note" data-testid="help-basics"><i class="pi pi-info-circle" aria-hidden="true"></i>
+      <span><b>Good to know:</b> all dates use India time (IST). Weeks start on Monday. The page refreshes itself every 5 minutes, and again when you come back to the tab.</span></div>
+    @for (sec of helpSections; track sec.key) {
+      <section class="hp-sec" [class]="'hp-sec hp--' + sec.tone" [attr.data-help]="sec.key" [attr.aria-labelledby]="'hp-' + sec.key">
+        <h3 [id]="'hp-' + sec.key"><span class="hp-ico" aria-hidden="true"><i [class]="'pi ' + sec.icon"></i></span>{{ sec.title }}</h3>
+        @if (sec.intro) { <p class="hp-intro">{{ sec.intro }}</p> }
+        @if (sec.items[0]?.label) {
+          <ul class="hp-items">
+            @for (it of sec.items; track it.text) {
+              <li><i [class]="'pi ' + it.icon" aria-hidden="true"></i><div><b>{{ it.label }}</b><span>{{ it.text }}</span></div></li>
+            }
+          </ul>
+        } @else {
+          <ul class="hp-list">@for (it of sec.items; track it.text) { <li>{{ it.text }}</li> }</ul>
+        }
+        @if (sec.outro) { <p class="hp-outro">{{ sec.outro }}</p> }
+      </section>
+    }
   </aside>
 }

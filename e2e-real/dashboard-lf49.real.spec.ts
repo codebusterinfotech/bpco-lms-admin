@@ -28,9 +28,11 @@ test('LF49 A4 running workspace: every section loads, six tiles, no Refresh butt
   await expect(page.getByTestId('plan')).toHaveCount(0); // Plan and usage waits for Phase 1.5 (LF85)
   await expect(page.getByRole('button', { name: /Refresh/ })).toHaveCount(0);
 
-  // The help panel explains the numbers and closes with Escape.
+  // OP111: no '?' tips on the page; the help panel explains the numbers and closes with Escape.
+  await expect(page.locator('app-help-tip')).toHaveCount(0);
   await page.getByRole('button', { name: 'How these numbers work' }).click();
   await expect(page.getByTestId('help-panel')).toContainText('Weeks start on Monday');
+  await expect(page.getByTestId('help-panel').locator('section.hp-sec')).toHaveCount(5);
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('help-panel')).toHaveCount(0);
 

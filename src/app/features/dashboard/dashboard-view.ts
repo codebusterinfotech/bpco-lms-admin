@@ -176,3 +176,55 @@ export function weekLabel(weekStart: string): string {
 export function pct(part: number, total: number): number {
   return total > 0 ? Math.round((part / total) * 1000) / 10 : 0;
 }
+
+// ---- "How these numbers work" panel (OP111, user 2026-11-25) ----------------------------
+// One place for all dashboard help: the "?" on each tile was removed and its text lives here.
+// Light, friendly wording (user: "fun to read, not boring"); each section has its own colour.
+export interface HelpItem { label?: string; icon?: string; text: string }
+export interface HelpSection { key: string; title: string; icon: string; tone: 'blue' | 'green' | 'purple' | 'amber' | 'teal'; intro?: string; items: HelpItem[]; outro?: string }
+
+export const HELP_SECTIONS: readonly HelpSection[] = [
+  {
+    key: 'kpis', title: 'Key numbers', icon: 'pi-chart-bar', tone: 'blue',
+    intro: 'This month so far, side by side with the same days of last month. A fair fight.',
+    items: [
+      { label: 'People who signed in', icon: 'pi-sign-in', text: 'Everyone who dropped by this month. Admins too, so yes, you count.' },
+      { label: 'Active courses', icon: 'pi-book', text: 'Published and live. Drafts and archived courses sit this one out.' },
+      { label: 'Completions', icon: 'pi-check-circle', text: 'Courses finished this month by all your learners. Every one is a small win.' },
+      { label: 'Certificates', icon: 'pi-verified', text: 'Certificates issued this month. Revoked ones do not make the cut.' },
+    ],
+  },
+  {
+    key: 'pace', title: 'On time and hours', icon: 'pi-stopwatch', tone: 'green',
+    items: [
+      { label: 'On-time rate', icon: 'pi-clock', text: 'Of the courses that fell due this month, the share finished on or before the due date. Higher is happier.' },
+      { label: 'Learning hours', icon: 'pi-hourglass', text: 'All the time learners have spent with a lesson open, since day one. No monthly split yet.' },
+    ],
+  },
+  {
+    key: 'charts', title: 'Charts', icon: 'pi-chart-line', tone: 'purple',
+    items: [
+      { label: 'Learning trend', icon: 'pi-chart-line', text: 'New enrolments and finished courses, week by week. The dotted end is the week still running.' },
+      { label: 'Busiest courses', icon: 'pi-star', text: 'Published courses with the most enrolments this month, split into done, in progress, not started and overdue.' },
+    ],
+  },
+  {
+    key: 'waiting', title: 'Waiting for you', icon: 'pi-bell', tone: 'amber',
+    intro: 'Your little to-do list. Things show up here when:',
+    items: [
+      { text: 'A learner is past a due date on an active course' },
+      { text: 'An invite is still not accepted after 7 days' },
+      { text: 'A draft course has not been touched for 14 days' },
+      { text: 'A certificate expires in the next 30 days' },
+      { text: 'Storage reaches 80% or more' },
+    ],
+    outro: 'Clear them all and it simply says "All clear". Nice feeling.',
+  },
+  {
+    key: 'people', title: 'Departments and new joiners', icon: 'pi-users', tone: 'teal',
+    items: [
+      { label: 'Progress by department', icon: 'pi-sitemap', text: 'Uses the department on each person. No department set? They show under "No department".' },
+      { label: 'New joiners', icon: 'pi-user-plus', text: 'Uses the joining date on each person. No joining date means no listing, so keep profiles filled in.' },
+    ],
+  },
+];

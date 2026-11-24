@@ -201,4 +201,20 @@ describe('DashboardComponent (LF49 states)', () => {
     f.detectChanges();
     expect(el(f, '[data-testid="help-panel"]')).toBeNull();
   });
+
+  it('OP111: no "?" tips on the dashboard; the (i) panel holds all help in 5 coloured sections', async () => {
+    const f = await mount();
+    expect(f.nativeElement.querySelectorAll('app-help-tip').length).toBe(0);
+    (el(f, '.ibtn') as HTMLButtonElement).click();
+    f.detectChanges();
+    const panel = el(f, '[data-testid="help-panel"]')!;
+    const secs = Array.from(panel.querySelectorAll('section.hp-sec')) as HTMLElement[];
+    expect(secs.map((x) => x.dataset['help'])).toEqual(['kpis', 'pace', 'charts', 'waiting', 'people']);
+    expect(secs[0].classList).toContain('hp--blue');
+    for (const label of ['People who signed in', 'Active courses', 'Completions', 'Certificates', 'On-time rate', 'Learning hours', 'New joiners']) {
+      expect(panel.textContent).toContain(label);
+    }
+    expect(el(f, '[data-testid="help-basics"]')?.textContent).toContain('Weeks start on Monday');
+    expect(panel.querySelectorAll('[data-help="waiting"] .hp-list li').length).toBe(5);
+  });
 });

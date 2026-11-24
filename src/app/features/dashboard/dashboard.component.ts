@@ -24,7 +24,6 @@ import { EnrolmentsApiService } from '../../core/api/enrolments.api.service';
 import { reasonOf } from '../../core/api/api-error';
 import { AuthService } from '../../core/auth/auth.service';
 import { BillingLinkDirective } from '../../shared/billing-link.directive';
-import { HelpTipComponent } from '../../shared/components/help-tip/help-tip.component';
 import { activityLink } from './activity-links';
 import * as view from './dashboard-view';
 
@@ -37,7 +36,6 @@ interface Tile {
   key: string;
   label: string;
   value: string;
-  help: string;
   trend: { text: string; tone: 'up' | 'down' | 'flat' };
   route: string;
 }
@@ -45,7 +43,7 @@ interface Tile {
 @Component({
   selector: 'app-dashboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, BillingLinkDirective, HelpTipComponent],
+  imports: [RouterLink, BillingLinkDirective],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
@@ -65,6 +63,8 @@ export class DashboardComponent {
   protected readonly slow = signal(false);
   protected readonly hiding = signal(false);
   protected readonly helpOpen = signal(false);
+  /** Sections of the "How these numbers work" panel (OP111). */
+  protected readonly helpSections = view.HELP_SECTIONS;
   /** Ticks every 30 s so "Updated 2 min ago" and day counts stay right. */
   protected readonly now = signal(new Date());
   /** Remind buttons on New joiners: per person, while sending / after. */
@@ -105,23 +105,17 @@ export class DashboardComponent {
     if (!s || !k) return [];
     const t = (kpi: KpiValue) => view.kpiTrend(kpi);
     const tiles: Tile[] = [
-      { key: 'signed_in', label: 'People who signed in', value: `${k.learners_active_this_month.value}`, trend: t(k.learners_active_this_month), route: '/users',
-        help: 'Everyone who signed in this month (IST), admins included.' },
-      { key: 'courses', label: 'Active courses', value: `${k.active_courses.value}`, trend: t(k.active_courses), route: '/courses',
-        help: 'Published courses that are not archived or deleted.' },
-      { key: 'completions', label: 'Completions', value: `${k.course_completions_this_month.value}`, trend: t(k.course_completions_this_month), route: '/reports/learner-progress',
-        help: 'Courses finished this month, all learners.' },
-      { key: 'certs', label: 'Certificates', value: `${k.certificates_issued_this_month.value}`, trend: t(k.certificates_issued_this_month), route: '/reports/certificate-issuance',
-        help: 'Certificates issued this month. Revoked ones are not counted.' },
+      { key: 'signed_in', label: 'People who signed in', value: `${k.learners_active_this_month.value}`, trend: t(k.learners_active_this_month), route: '/users' },
+      { key: 'courses', label: 'Active courses', value: `${k.active_courses.value}`, trend: t(k.active_courses), route: '/courses' },
+      { key: 'completions', label: 'Completions', value: `${k.course_completions_this_month.value}`, trend: t(k.course_completions_this_month), route: '/reports/learner-progress' },
+      { key: 'certs', label: 'Certificates', value: `${k.certificates_issued_this_month.value}`, trend: t(k.certificates_issued_this_month), route: '/reports/certificate-issuance' },
     ];
     if (s.on_time_rate) {
       const r = s.on_time_rate;
-      tiles.push({ key: 'on_time', label: 'On-time rate', value: r.value == null ? 'Not yet' : `${r.value}%`, trend: view.onTimeTrend(r), route: '/reports/overdue-at-risk',
-        help: 'Of the courses that fell due this month, the share finished on or before the due date.' });
+      tiles.push({ key: 'on_time', label: 'On-time rate', value: r.value == null ? 'Not yet' : `${r.value}%`, trend: view.onTimeTrend(r), route: '/reports/overdue-at-risk' });
     }
     if (s.learning_hours_total != null) {
-      tiles.push({ key: 'hours', label: 'Learning hours', value: `${s.learning_hours_total.toLocaleString('en-IN')} h`, trend: { text: 'All time, all learners', tone: 'flat' }, route: '/reports/learner-progress',
-        help: 'Total time learners have spent with lessons open, since the workspace started. There is no monthly figure yet.' });
+      tiles.push({ key: 'hours', label: 'Learning hours', value: `${s.learning_hours_total.toLocaleString('en-IN')} h`, trend: { text: 'All time, all learners', tone: 'flat' }, route: '/reports/learner-progress' });
     }
     return tiles;
   });
