@@ -947,8 +947,8 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   }
   @HostListener('document:click')
   closeStorageOnOutsideClick(): void { if (this.storageOpen()) this.storageOpen.set(false); }
-  @HostListener('document:keydown.escape')
-  closeStorageOnEscape(): void { if (this.storageOpen()) this.storageOpen.set(false); }
+  // Escape for the storage pop-up is handled in onEscapeOp95 below: Angular keeps only one
+  // @HostListener per event in a class, so a second one here was silently dropped (OP108).
   /** Refresh the workspace numbers when the builder opens and whenever this course's size changes (uploads, text). */
   private lastStorageSeen: number | null = null;
   private readonly storageRefresh = effect(() => {
@@ -973,10 +973,11 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     return `${Math.floor(day / 365)} year(s) ago`;
   }
 
-  /** OP95: Escape does what clicking the backdrop does (the top one first). */
+  /** OP95: Escape does what clicking the backdrop does (the top one first). OP108: the storage pop-up too. */
   @HostListener('document:keydown.escape')
   onEscapeOp95(): void {
-    if (this.warnOpen()) this.cancelWarn();
+    if (this.storageOpen()) this.storageOpen.set(false);
+    else if (this.warnOpen()) this.cancelWarn();
     else if (this.publishOpen()) this.closePublish();
     else if (this.lessonModalOpen()) this.lessonModalOpen.set(false);
     else if (this.moduleModalOpen()) this.moduleModalOpen.set(false);
