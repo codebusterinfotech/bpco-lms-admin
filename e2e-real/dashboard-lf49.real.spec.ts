@@ -49,16 +49,16 @@ test('LF49 A4 running workspace: every section loads, six tiles, no Refresh butt
   const busiest = (await page.getByTestId('busiest').boundingBox())!;
   expect(busiest.x).toBeGreaterThan(trend.x + trend.width - 1);
 
-  // Help "?" inside a tile (user 2026-11-14): opens the bubble on top of everything, inside the window,
-  // and does not follow the tile link.
-  await page.getByTestId('key-numbers').locator('[data-kpi="signed_in"]').getByRole('button', { name: /^Help:/ }).click();
-  const bubble = page.getByRole('tooltip');
-  await expect(bubble).toBeVisible();
+  // OP111 (user 2026-11-25): the "?" inside each tile was removed; its help lives in the (i) panel,
+  // which must sit on top of everything (not covered by the sidebar) and keep the page where it was.
+  await expect(page.getByTestId('key-numbers').getByRole('button', { name: /^Help:/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'How these numbers work' }).click();
+  const panel = page.getByTestId('help-panel');
+  await expect(panel.locator('[data-help="kpis"]')).toContainText('People who signed in');
   await expect(page).toHaveURL(/\/admin\/?$/);
-  const b = (await bubble.boundingBox())!;
-  expect(b.x).toBeGreaterThanOrEqual(0);
-  const topEl = await bubble.evaluate((el) => { const r = el.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + 4, r.top + r.height / 2); return el.contains(hit); });
-  expect(topEl, 'bubble is not covered by the sidebar').toBe(true);
+  const onTop = await panel.evaluate((el) => { const r = el.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + 8, r.top + 40); return el.contains(hit); });
+  expect(onTop, 'help panel is not covered').toBe(true);
+  await page.keyboard.press('Escape');
 });
 
 test('LF49 A2 workspace with no courses: Get started and empty sections say what to do', async ({ page }) => {
