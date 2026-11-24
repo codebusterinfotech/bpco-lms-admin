@@ -75,7 +75,8 @@ test.describe('Image size help (LF50)', () => {
     await page.locator('.lesson-name', { hasText: 'Media' }).first().click();
     await expect(page.getByText('JPG, PNG, WebP or GIF · up to 10 MB each · best 4:3, at least 1200 × 900 px')).toBeVisible();
     await expect(await tip(page, 'How gallery images show')).toHaveText(
-      'Learners see each image in a 4:3 frame, so the edges of wider or taller images are cut off. They can tap an image to see all of it.',
+      // OP79 added the delete rule to this tooltip (OP107).
+      'Learners see each image in a 4:3 frame, so the edges of wider or taller images are cut off. They can tap an image to see all of it. When you remove an image, its file is removed from storage after 7 days.',
     );
     await expect(page.getByText('Each image is shown as uploaded')).toHaveCount(0);
   });
