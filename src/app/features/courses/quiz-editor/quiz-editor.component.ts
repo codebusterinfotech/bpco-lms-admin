@@ -33,7 +33,7 @@ export class QuizEditorComponent implements OnChanges {
   // LF10, LF11, LF13, LF14 (user 2026-11-05): what these settings do, in plain words.
   readonly partialHelp = 'For questions with more than one right answer: each right tick earns its share of the points and each wrong tick takes a share away (never below 0). Off: all right and nothing wrong, or 0.';
   readonly perScreenHelp = 'One: one question at a time with Previous and Next. All: every question on one page with one Submit.';
-  readonly showCorrectHelp = "When learners see the right answers in their 'Review answers' after submitting: always, only after they pass, or never. When hidden, they still see their own answers.";
+  readonly showCorrectHelp = "When learners see the right answers in their 'Review answers' after submitting: always, only after they pass, or never. When hidden, they still see their own answers and which questions they got right or wrong, but not the right option. To make guessing over many tries harder, limit the attempts.";
 
   @Input({ required: true }) lessonId!: string;
 
