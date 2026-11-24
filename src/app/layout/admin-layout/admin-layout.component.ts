@@ -15,6 +15,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { learnerAppUrl } from '../../core/auth/role.guard';
 import { ExportToastStackComponent } from '../../shared/export-toast/export-toast-stack.component';
 import { NotificationsApiService, AdminNotification } from '../../core/api/notifications.api.service';
+import { NotificationStreamKeeper } from './notification-stream-keeper';
 
 interface NavItem {
   label: string;
@@ -53,7 +54,6 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
   readonly canSwitch = signal(false);
   /** "Switch to learner": the learner app is a separate build, so a full-page load. */
   readonly learnerUrl = learnerAppUrl();
-  private stream: EventSource | null = null;
   readonly subdomain = this.tenantCtx.subdomain ?? 'workspace';
   readonly userName = computed(() => this.auth.currentUser()?.name ?? 'Admin');
   readonly userEmail = computed(() => this.auth.currentUser()?.email ?? '');
@@ -153,17 +153,20 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
       .then((n) => this.canSwitch.set(n > 1))
       .catch(() => { /* menu chrome only: stays hidden */ });
     await this.loadNotifications();
-    // Live updates via SSE — each event just refreshes the inbox + badge.
-    try {
-      this.stream = this.notifApi.openStream();
-      this.stream.addEventListener('notification.created', () => void this.loadNotifications());
-      this.stream.onerror = () => { /* browser auto-reconnects */ };
-    } catch { /* SSE unsupported — the initial load still populates the bell */ }
+    // Live updates via SSE: each event just refreshes the inbox + badge. OP115 (1a): the keeper
+    // closes the stream after 5 minutes in a hidden tab and reopens it (with a reload) on return.
+    this.streamKeeper.start();
   }
 
   ngOnDestroy(): void {
-    this.stream?.close();
+    this.streamKeeper.stop();
   }
+
+  private readonly streamKeeper = new NotificationStreamKeeper(
+    () => this.notifApi.openStream(),
+    () => void this.loadNotifications(),
+    () => void this.loadNotifications(),
+  );
 
   private async loadNotifications(): Promise<void> {
     try {
