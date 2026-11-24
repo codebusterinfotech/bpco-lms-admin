@@ -53,9 +53,12 @@ test('LF42 Active courses card explains what it counts', async ({ page }) => {
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(adminUrl('/'));
 
+  // OP111 (user 2026-11-25): no "?" on the tile any more; the (i) panel explains Active courses.
   const card = page.locator('.tile', { hasText: 'Active courses' });
-  const tip = card.getByRole('button', { name: 'Help: Active courses' });
-  await expect(tip).toBeVisible();
-  await tip.hover();
-  await expect(card.getByRole('tooltip')).toHaveText('Published courses that are not archived or deleted.');
+  await expect(card).toBeVisible();
+  await expect(card.getByRole('button', { name: /^Help:/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'How these numbers work' }).click();
+  const kpis = page.getByTestId('help-panel').locator('[data-help="kpis"]');
+  await expect(kpis).toContainText('Active courses');
+  await expect(kpis).toContainText('Published and live. Drafts and archived courses sit this one out.');
 });
