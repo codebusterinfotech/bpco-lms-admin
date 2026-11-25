@@ -73,9 +73,9 @@
                 <td><div class="team-progress"><div class="team-progress__bar"><div class="team-progress__fill" [class]="progFill(r.avg_progress_percent)" [style.width.%]="r.avg_progress_percent"></div></div><span class="team-progress__text">{{ r.avg_progress_percent }}%</span></div></td>
                 <td class="col-actions">
                   <div class="menu-wrap">
-                    <button class="btn-icon" (click)="toggleMenu(r.user_id)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
+                    <button class="btn-icon" (click)="toggleMenu(r.user_id, $event)" aria-label="Team member actions" [attr.aria-expanded]="menuFor() === r.user_id"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
                     @if (menuFor() === r.user_id) {
-                      <div class="row-menu">
+                      <div class="row-menu" [style.right.px]="menuPos().right" [style.top.px]="menuPos().top ?? null" [style.bottom.px]="menuPos().bottom ?? null">
                         <button (click)="openMember(r.user_id)">View detail</button>
                         <button (click)="enrolMember(r.user_id)">Enrol in course</button>
                       </div>

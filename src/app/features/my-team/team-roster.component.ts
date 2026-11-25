@@ -10,6 +10,10 @@ import { KeyActivateDirective } from '../../shared/a11y/key-activate.directive';
 
 interface Opt { label: string; value: string; }
 
+/** OP121: room the row menu needs below the "⋯" button (2 items, ~80 px); less than this opens it upward. */
+const MENU_ROOM_BELOW = 110;
+const MENU_GAP = 4;
+
 /** Manager team roster (M5 mockup 16). Scope: direct reports. */
 @Component({
   selector: 'app-team-roster',
@@ -32,6 +36,8 @@ export class TeamRosterComponent implements OnInit {
   readonly deptOptions = signal<Opt[]>([{ label: 'All departments', value: 'all' }]);
   readonly selected = signal<Set<string>>(new Set());
   readonly menuFor = signal<string | null>(null);
+  /** OP121: fixed screen position of the open row menu (see toggleMenu). */
+  readonly menuPos = signal<{ right: number; top?: number; bottom?: number }>({ right: 8, top: 0 });
 
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -95,7 +101,28 @@ export class TeamRosterComponent implements OnInit {
   clearSelection(): void { this.selected.set(new Set()); }
 
   // actions
-  toggleMenu(id: string): void { this.menuFor.update((m) => (m === id ? null : id)); }
+  /**
+   * OP121 (same as OP120): the menu is `position: fixed` at the "⋯" button, so the table's
+   * scroll box (overflow-x: auto, which also clips top and bottom) can no longer cut it off.
+   * It opens upward when there is not enough room below, and closes on any scroll or resize
+   * because a fixed menu would not move with the page.
+   */
+  toggleMenu(id: string, ev?: MouseEvent): void {
+    if (this.menuFor() === id) { this.closeMenu(); return; }
+    const btn = ev?.currentTarget as HTMLElement | undefined;
+    if (btn) {
+      const r = btn.getBoundingClientRect();
+      const right = Math.max(8, window.innerWidth - r.right);
+      const up = window.innerHeight - r.bottom < MENU_ROOM_BELOW;
+      this.menuPos.set(up ? { right, bottom: window.innerHeight - r.top + MENU_GAP } : { right, top: r.bottom + MENU_GAP });
+      document.addEventListener('scroll', this.closeMenuOnScroll, { capture: true, once: true, passive: true });
+    }
+    this.menuFor.set(id);
+  }
+  private readonly closeMenuOnScroll = (): void => this.closeMenu();
+
+  @HostListener('window:resize')
+  onResizeOp121(): void { if (this.menuFor()) this.closeMenu(); }
   closeMenu(): void { this.menuFor.set(null); }
   goDashboard(): void { void this.router.navigate(['/my-team']); }
   openMember(id: string): void { this.closeMenu(); void this.router.navigate(['/users', id]); }

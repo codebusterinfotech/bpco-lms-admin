@@ -85,12 +85,14 @@ td.col-actions { text-align: right; }
 .overdue-cell--zero { color: #94A3B8; font-weight: 500; }
 .overdue-cell--nonzero { color: #B91C1C; }
 
-.btn-icon { width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; color: #94A3B8; border-radius: 5px; border: 1px solid transparent; cursor: pointer; }
+/* OP121 (user 2026-11-25): the "⋯" is always dark like the certificate report (OP120); #94A3B8 was hard to see. */
+.btn-icon { width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; color: #334155; border-radius: 5px; border: 1px solid transparent; cursor: pointer; }
 .btn-icon:hover { background: #F1F5F9; color: #1E2A4A; border-color: #E2E8F0; }
 .btn-icon svg { width: 14px; height: 14px; }
 
 .menu-wrap { position: relative; display: inline-block; }
-.row-menu { position: absolute; right: 0; top: 30px; z-index: 30; background: #FFF; border: 1px solid #E2E8F0; border-radius: 8px; box-shadow: 0 8px 24px rgba(15,23,42,0.12); padding: 0.25rem; min-width: 160px; display: flex; flex-direction: column; }
+/* OP121: fixed (top/bottom/right set from the "⋯" button) so the table scroll box cannot cut it off. */
+.row-menu { position: fixed; z-index: 30; background: #FFF; border: 1px solid #E2E8F0; border-radius: 8px; box-shadow: 0 8px 24px rgba(15,23,42,0.12); padding: 0.25rem; min-width: 160px; display: flex; flex-direction: column; }
 .row-menu button { text-align: left; background: transparent; border: none; padding: 0.5rem 0.625rem; font-size: 0.8125rem; color: #0F172A; border-radius: 6px; cursor: pointer; }
 .row-menu button:hover { background: #F1F5F9; }
 .menu-backdrop { position: fixed; inset: 0; z-index: 20; }
