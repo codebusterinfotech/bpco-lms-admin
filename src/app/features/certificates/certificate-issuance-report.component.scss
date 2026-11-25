@@ -69,11 +69,13 @@ td.col-c { text-align: center; }
 .verify-link:hover { color: #4F46E5; }
 .verify-link svg { width: 14px; height: 14px; }
 
-.actions-btn { width: 30px; height: 30px; border: none; background: transparent; color: #94A3B8; border-radius: 6px; cursor: pointer; }
-.actions-btn:hover { background: #F1F5F9; color: #475569; }
+/* OP120 (user 2026-11-25): the "⋯" is always dark; the old light grey #94A3B8 was hard to see (about 2.6:1). */
+.actions-btn { width: 30px; height: 30px; border: none; background: transparent; color: #334155; border-radius: 6px; cursor: pointer; }
+.actions-btn:hover { background: #F1F5F9; color: #0F172A; }
 .actions-btn svg { width: 16px; height: 16px; }
 .menu-wrap { position: relative; display: inline-block; }
-.row-menu { position: absolute; right: 0; top: 32px; z-index: 30; background: #FFF; border: 1px solid #E2E8F0; border-radius: 8px; box-shadow: 0 8px 24px rgba(15,23,42,0.14); padding: 0.25rem; min-width: 150px; display: flex; flex-direction: column; }
+/* OP120: fixed (top/bottom/right set from the "⋯" button) so the table scroll box cannot cut it off. */
+.row-menu { position: fixed; z-index: 30; background: #FFF; border: 1px solid #E2E8F0; border-radius: 8px; box-shadow: 0 8px 24px rgba(15,23,42,0.14); padding: 0.25rem; min-width: 150px; display: flex; flex-direction: column; }
 .row-menu button { text-align: left; background: transparent; border: none; padding: 0.5rem 0.625rem; font-size: 0.8125rem; color: #0F172A; border-radius: 6px; cursor: pointer; }
 .row-menu button:hover { background: #F1F5F9; }
 .row-menu button:disabled { opacity: 0.4; cursor: not-allowed; }

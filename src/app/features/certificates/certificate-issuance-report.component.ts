@@ -18,6 +18,10 @@ import { KeyActivateDirective } from '../../shared/a11y/key-activate.directive';
 
 interface Opt { label: string; value: string; }
 
+/** OP120: room the row menu needs below the "⋯" button (6 items, ~200 px); less than this opens it upward. */
+const MENU_ROOM_BELOW = 230;
+const MENU_GAP = 4;
+
 /** M6 mockup 05/06 — Certificate Issuance report. Scope-aware; per-cert actions for admins. */
 @Component({
   selector: 'app-certificate-issuance-report',
@@ -46,6 +50,8 @@ export class CertificateIssuanceReportComponent implements OnInit {
   readonly pageSize = 50;
   readonly exporting = signal(false);
   readonly menuFor = signal<string | null>(null);
+  /** OP120: fixed screen position of the open row menu (see toggleMenu). */
+  readonly menuPos = signal<{ right: number; top?: number; bottom?: number }>({ right: 8, top: 0 });
 
   readonly range = signal<'7' | '30' | '90' | 'all'>('30');
   readonly status = signal<string>('any');
@@ -152,7 +158,28 @@ export class CertificateIssuanceReportComponent implements OnInit {
   }
 
   // ---- row actions ----
-  toggleMenu(id: string): void { this.menuFor.update((m) => (m === id ? null : id)); }
+  /**
+   * OP120: the menu is `position: fixed` at the "⋯" button, so the table's scroll box
+   * (overflow-x: auto, which also clips top and bottom) can no longer cut it off.
+   * It opens upward when there is not enough room below, and closes on any scroll or
+   * resize because a fixed menu would not move with the page.
+   */
+  toggleMenu(id: string, ev?: MouseEvent): void {
+    if (this.menuFor() === id) { this.menuFor.set(null); return; }
+    const btn = ev?.currentTarget as HTMLElement | undefined;
+    if (btn) {
+      const r = btn.getBoundingClientRect();
+      const right = Math.max(8, window.innerWidth - r.right);
+      const up = window.innerHeight - r.bottom < MENU_ROOM_BELOW;
+      this.menuPos.set(up ? { right, bottom: window.innerHeight - r.top + MENU_GAP } : { right, top: r.bottom + MENU_GAP });
+      document.addEventListener('scroll', this.closeMenuOnScroll, { capture: true, once: true, passive: true });
+    }
+    this.menuFor.set(id);
+  }
+  private readonly closeMenuOnScroll = (): void => this.menuFor.set(null);
+
+  @HostListener('window:resize')
+  onResizeOp120(): void { if (this.menuFor()) this.menuFor.set(null); }
   openPreview(r: CertIssuanceRow): void { this.menuFor.set(null); this.previewRow.set(r); }
   async download(r: CertIssuanceRow): Promise<void> {
     this.menuFor.set(null);

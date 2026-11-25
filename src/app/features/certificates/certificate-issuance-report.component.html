@@ -62,9 +62,9 @@
                 <td class="col-c"><a role="button" tabindex="0" appKeyActivate class="verify-link" (click)="verify(r)" title="Open verification page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a></td>
                 <td class="col-c">
                   <div class="menu-wrap">
-                    <button class="actions-btn" (click)="toggleMenu(r.id)"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>
+                    <button class="actions-btn" (click)="toggleMenu(r.id, $event)" aria-label="Certificate actions" [attr.aria-expanded]="menuFor() === r.id"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>
                     @if (menuFor() === r.id) {
-                      <div class="row-menu">
+                      <div class="row-menu" [style.right.px]="menuPos().right" [style.top.px]="menuPos().top ?? null" [style.bottom.px]="menuPos().bottom ?? null">
                         <button (click)="openPreview(r)">Preview</button>
                         <button (click)="download(r)" [disabled]="!r.download_available">Download</button>
                         <button (click)="verify(r)">Verify</button>
