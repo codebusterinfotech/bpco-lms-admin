@@ -151,6 +151,13 @@
         <p-select ariaLabelledBy="cst-re-enrolment-policy-label" styleClass="eh-select-full" [options]="reEnrolOptions" [ngModel]="reEnrol()"
           (onChange)="onReEnrol($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
       </div>
+      <div class="field">
+        <!-- SEC69: what a learner can still open after a cancel or expiry. -->
+        <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+        <label id="cst-closed-access-label" class="field__label">After access ends <app-help-tip label="After access ends" [text]="closedAccessHelp" /></label>
+        <p-select ariaLabelledBy="cst-closed-access-label" styleClass="eh-select-full" [options]="closedAccessOptions" [ngModel]="closedAccess()"
+          (onChange)="onClosedAccess($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
+      </div>
     </section>
 
     <!-- Completion (visual; rule storage arrives with quizzes) -->

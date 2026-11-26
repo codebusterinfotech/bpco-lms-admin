@@ -50,6 +50,8 @@ export interface CourseDetail extends CourseListItem {
   default_due_date_offset_days: number | null;
   validity_period_days: number | null;
   re_enrolment_policy: string;
+  /** SEC69: what a cancelled or expired enrolment can still open. */
+  closed_access?: 'completed_only' | 'all' | 'none';
   drip_mode: string;
   /** LF4: 'module' or 'lesson' in the scheduled modes. */
   schedule_granularity?: string | null;
@@ -355,6 +357,8 @@ export type UpdateCoursePayload = Partial<{
   default_due_date_offset_days: number | null;
   validity_period_days: number | null;
   re_enrolment_policy: string;
+  /** SEC69: what a cancelled or expired enrolment can still open. */
+  closed_access?: 'completed_only' | 'all' | 'none';
   drip_mode: string;
   schedule_granularity: string | null;
   schedule_date_mode: string | null;

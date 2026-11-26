@@ -56,6 +56,12 @@ export class CourseSettingsComponent implements OnInit {
     { label: 'Notify only: tell the learner and admins', value: 'notify_only' },
     { label: 'Auto re-enrol: enrol again, starting fresh', value: 'auto_renew' },
   ];
+  /** SEC69: what a learner can still open after a cancel or expiry. */
+  readonly closedAccessOptions: Opt[] = [
+    { label: 'Completed lessons only (recommended)', value: 'completed_only' },
+    { label: 'All lessons, read-only', value: 'all' },
+    { label: 'No lessons', value: 'none' },
+  ];
   readonly certOptions: Opt[] = [
     { label: 'No certificate', value: 'none' },
     { label: 'On course completion', value: 'on_completion' },
@@ -77,6 +83,7 @@ export class CourseSettingsComponent implements OnInit {
   readonly dueDays = signal<number | null>(null);
   readonly validityDays = signal<number | null>(null);
   readonly reEnrol = signal('none');
+  readonly closedAccess = signal('completed_only');
   readonly certTrigger = signal('on_completion');
   readonly signatoryOverride = signal(false);
   readonly signatoryName = signal('');
@@ -103,9 +110,11 @@ export class CourseSettingsComponent implements OnInit {
   readonly slugHelp = 'A short name for this course, made from the title. You can change it until you publish.';
   readonly granularityHelp = 'Per module: set one unlock day on each module, and all its lessons open together. Per lesson: set it on each lesson.';
   /** LF5 (DEC-106): validity counts from completion. */
-  readonly validityHelp = 'How long a completion counts. When it runs out, the course shows as Expired for the learner and must be done again; their progress is kept and they can still review it. Empty means a completion never expires.';
+  readonly validityHelp = 'How long a completion counts. When it runs out, the course shows as Expired for the learner and must be done again; their progress is kept, and what they can still open is set in After access ends. Empty means a completion never expires.';
   /** LF12 (DEC-107): what happens when a completion expires. */
   readonly reEnrolHelp = "What happens when a learner's completion expires (see Validity period). None: the course just shows as Expired. Notify only: the learner and the admins get a notice, and an admin re-enrols them. Auto re-enrol: the learner is enrolled again at once and starts fresh (all lessons and quizzes again), with the course's default due date. If the learner is deactivated or the course is not published, admins get a notice instead.";
+  /** SEC69 (batch 33): wording agreed with the user 2026-11-26. */
+  readonly closedAccessHelp = 'What a learner can still open after their access ends: when their completion expires (see Validity period) or an admin cancels their enrolment. Progress never changes after access ends. Completed lessons only: they can look back at what they finished; other lessons show Access ended. All lessons: every lesson stays open to read. No lessons: they see the course outline only.';
   readonly dateModeHelp = 'Days after enrolment: each learner has their own timeline from the day they were enrolled. Fixed date: everyone gets it on the same calendar day, good for a batch that starts together.';
 
   readonly isDraft = computed(() => this.course.status === 'draft');
@@ -129,6 +138,7 @@ export class CourseSettingsComponent implements OnInit {
     this.dueDays.set(c.default_due_date_offset_days);
     this.validityDays.set(c.validity_period_days);
     this.reEnrol.set(c.re_enrolment_policy);
+    this.closedAccess.set(c.closed_access ?? 'completed_only');
     this.certTrigger.set(c.certificate_trigger);
     this.issuesCert.set(c.issues_certificate ?? true);
     this.ovrTitle.set(c.certificate_template_override_title ?? '');
@@ -178,6 +188,7 @@ export class CourseSettingsComponent implements OnInit {
   onDue(): void { void this.savePatch({ default_due_date_offset_days: this.numOrNull(this.dueDays()) }); }
   onValidity(): void { void this.savePatch({ validity_period_days: this.numOrNull(this.validityDays()) }); }
   onReEnrol(v: string): void { this.reEnrol.set(v); void this.savePatch({ re_enrolment_policy: v }); }
+  onClosedAccess(v: 'completed_only' | 'all' | 'none'): void { this.closedAccess.set(v); void this.savePatch({ closed_access: v }); }
   onCert(v: string): void { this.certTrigger.set(v); void this.savePatch({ certificate_trigger: v }); }
 
   // ---- M6 certificate config ----
