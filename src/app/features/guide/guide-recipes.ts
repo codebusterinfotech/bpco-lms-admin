@@ -25,9 +25,9 @@ export const GUIDE_RECIPES: readonly GuideRecipe[] = [
     id: 'assign-department', icon: 'building', title: 'Assign a course to a department', summary: 'Everyone in Sales, in one go.', roles: ['admin'], minutes: 2,
     steps: [
       { text: 'Open the course from `Courses`. It must be {{published}}.', open: { label: 'Open Courses', route: '/courses' } },
-      { text: 'Click [[Assign learners]] and open the [[Departments]] tab. [[Individuals]] and [[Cohorts]] work the same way.' },
+      { text: 'Open the [[Enrolments]] tab, click [[Assign learners]] and open the [[Departments]] tab. [[Individuals]] and [[Cohorts]] work the same way.' },
       { text: 'Tick the department and click [[Next: due date]]. Choose a due date or no due date, then click [[Next: review]].' },
-      { text: 'Check the list and click the assign button. It shows how many learners, for example [[Assign 12 learners]].' },
+      { text: 'Check the counts (**Will create**, **Will update**, **Will skip**) and click the assign button. It shows how many learners, for example [[Assign 12 learners]].' },
     ],
     done: 'Each person gets their own {{enrolment}} and shows up in the course\'s enrolment list.',
   },

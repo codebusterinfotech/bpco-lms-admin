@@ -100,4 +100,8 @@ describe('guide search', () => {
     expect(searchGuide(index, 'unlocks field', everyone).some((h) => h.topic === 'drip' && h.fragment === 'f-unlocks-missing')).toBe(true);
     expect(searchGuide(index, 'fixed date', everyone).some((h) => h.topic === 'drip' && h.fragment === 'scheduled')).toBe(true);
   });
+  it('topic e: other words for due dates and cancelling find the Enrolments topic', () => {
+    expect(searchGuide(index, 'deadline', everyone).some((h) => h.topic === 'enrolments' && h.fragment === 'due')).toBe(true);
+    expect(searchGuide(index, 'unenrol', everyone).some((h) => h.topic === 'enrolments' && h.fragment === 'cancel')).toBe(true);
+  });
 });

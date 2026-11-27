@@ -84,6 +84,13 @@ export const GUIDE_FIXES: readonly GuideFix[] = [
     why: 'A {{drip}} rule is holding it. Their lesson list shows the reason or the date.',
     fix: "Check the course's drip mode, and the unlock days or dates in the Content tab.",
   },
+  // Topic e (approved 2026-11-28): course-builder Assign learners disabled until published.
+  {
+    id: 'assign-greyed', topic: 'enrolments', roles: ['admin'],
+    question: "I can't click Assign learners",
+    why: 'The course is still a {{draft}}. The button turns on once the course is published.',
+    fix: 'Publish it first (see ((publishing))).',
+  },
 ];
 
 /** Fixes shown on the Guide home. */

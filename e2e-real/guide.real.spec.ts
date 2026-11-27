@@ -557,3 +557,26 @@ test('OP97-27 Drip and unlock rules: written, with the five modes, scheduled set
   await article(page).getByRole('link', { name: 'Days or a date' }).click();
   await expect(page).toHaveURL(adminUrl('/guide/drip#scheduled'));
 });
+
+// ---- Topic e: Enrolments ----
+
+test('OP97-28 Enrolments: written, with the ways to enrol, statuses, cancel, re-enrol, validity and its fixes', async ({ page }) => {
+  await signIn(page, fx.users.admin.email, fx.users.admin.password);
+  await page.goto(adminUrl('/guide/enrolments'));
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Enrolments' })).toBeVisible();
+  await expect(page.getByTestId('guide-soon')).toHaveCount(0);
+  expect(await sectionIds(page)).toEqual(['ways', 'outcomes', 'due', 'statuses', 'tab', 'cancel', 're-enrol', 'validity', 'notices', 'fixes']);
+  await expect(article(page).locator('section[data-section="statuses"] tbody th')).toHaveText(['Active', 'Completed', 'Expired', 'Cancelled']);
+  await expect(article(page).locator('section[data-section="ways"] [data-card]')).toHaveCount(3);
+  await expect(article(page).locator('[data-card="Courses"]').getByRole('link', { name: 'Open Courses' })).toHaveAttribute('href', '/admin/courses');
+  await expect(article(page).locator('section[data-section="fixes"] [data-fix]')).toHaveCount(3);
+});
+
+test('OP97-29 the department recipe names the Enrolments tab and the Review counts', async ({ page }) => {
+  await signIn(page, fx.users.admin.email, fx.users.admin.password);
+  await page.goto(adminUrl('/guide#r-assign-department'));
+  const steps = article(page).locator('[data-recipe="assign-department"] .step');
+  await expect(steps.nth(1)).toContainText('Open the Enrolments tab');
+  await expect(steps.nth(3)).toContainText('Will create');
+});
