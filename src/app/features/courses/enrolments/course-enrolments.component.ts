@@ -52,7 +52,7 @@ export class CourseEnrolmentsComponent implements OnInit {
     this.toast.add({
       severity: 'success',
       summary: 'Learners assigned',
-      detail: `${summary.created} created, ${summary.updated_due_date} updated, ${summary.skipped_duplicate + summary.skipped_deactivated_user} skipped`,
+      detail: `${summary.created} created, ${summary.updated_due_date} updated, ${summary.skipped_duplicate + (summary.skipped_ended ?? 0) + summary.skipped_deactivated_user} skipped`,
       life: 4000,
     });
     void this.load();

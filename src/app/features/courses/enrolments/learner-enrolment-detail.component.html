@@ -258,6 +258,7 @@
     <app-re-enrol-modal [enrolmentId]="d.enrolment.id" [courseTitle]="d.course.title"
       [prevLessonsCompleted]="d.enrolment.lessons_completed_count" [prevTotalLessons]="d.enrolment.total_required_lessons"
       [prevTimeSpentSeconds]="totalTimeSeconds()" [prevQuizAttempts]="d.quiz_attempts.length"
+      [prevQuizBest]="bestQuizScore()" [courseDefaultDueDays]="d.course.default_due_date_offset_days"
       (reEnrolled)="onReEnrolled($event)" (closed)="showReEnrol.set(false)" />
   }
   @if (attemptId(); as aid) { <app-attempt-detail-modal [attemptId]="aid" (closed)="attemptId.set(null)" /> }

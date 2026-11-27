@@ -146,6 +146,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg>
             <div><strong>{{ conflictCount() }} of {{ selectedCount() }} selected won't be newly enrolled.</strong>
               @if (p.preview.skipped_duplicate > 0) { {{ p.preview.skipped_duplicate }} already enrolled (skipped). }
+              @if ((p.preview.skipped_ended ?? 0) > 0) { {{ p.preview.skipped_ended }} finished or ended before (skipped). }
               @if (p.preview.updated_due_date > 0) { {{ p.preview.updated_due_date }} will have the due date updated. }
               @if (p.preview.skipped_deactivated_user > 0) { {{ p.preview.skipped_deactivated_user }} inactive (skipped). }
               The other {{ p.preview.created }} will be enrolled as manager assignments.</div>
@@ -170,10 +171,6 @@
         <div role="button" tabindex="0" appKeyActivate class="notif-row" (click)="notifyInApp.set(!notifyInApp())">
           <span class="cb-inline" [class.cb-inline--checked]="notifyInApp()"></span>
           <div><div class="notif-label">Send in-app notification</div><div class="notif-desc">Each enrolled member sees a new-enrolment card on their learner dashboard.</div></div>
-        </div>
-        <div class="notif-row notif-row--disabled">
-          <span class="cb-inline" [class.cb-inline--checked]="notifyEmail()"></span>
-          <div><div class="notif-label">Send email notification</div><div class="notif-desc">Controlled by your workspace notification settings.</div></div>
         </div>
       </div>
 

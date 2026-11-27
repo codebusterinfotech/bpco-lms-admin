@@ -131,7 +131,7 @@
           <label class="due-card" [class.due-card--selected]="dueMode() === 'relative'">
             <input type="radio" name="dueMode" [checked]="dueMode() === 'relative'" (change)="dueMode.set('relative')">
             <div class="due-card__main">
-              <span class="due-card__title">Relative to enrolment</span><span class="due-card__desc">N days from each learner's enrolment date.</span>
+              <span class="due-card__title">Days from today</span><span class="due-card__desc">Due N days from the day you assign. People already enrolled get this due date too.</span>
               @if (dueMode() === 'relative') {
                 <div class="due-reveal">
                   In <input type="number" class="days-input" min="1" max="365" [(ngModel)]="relativeDays"> day{{ relativeDays === 1 ? '' : 's' }} from enrolment date
@@ -215,6 +215,7 @@
           @if (skipCount > 0) {
             <div class="preflight__skip">
               {{ dryRun()?.preview?.skipped_duplicate ?? 0 }} already enrolled with the same due date
+              @if ((dryRun()?.preview?.skipped_ended ?? 0) > 0) { · {{ dryRun()?.preview?.skipped_ended }} finished or ended before (skipped) }
               @if ((dryRun()?.preview?.skipped_deactivated_user ?? 0) > 0) { · {{ dryRun()?.preview?.skipped_deactivated_user }} deactivated user{{ dryRun()?.preview?.skipped_deactivated_user === 1 ? '' : 's' }} excluded }
             </div>
           }
@@ -232,9 +233,12 @@
         <div class="result-grid">
           <div class="result-cell"><div class="result-num result-num--green">{{ r.created }}</div><div class="result-lbl">Created</div></div>
           <div class="result-cell"><div class="result-num result-num--amber">{{ r.updated_due_date }}</div><div class="result-lbl">Updated</div></div>
-          <div class="result-cell"><div class="result-num result-num--grey">{{ r.skipped_duplicate + r.skipped_deactivated_user }}</div><div class="result-lbl">Skipped</div></div>
+          <div class="result-cell"><div class="result-num result-num--grey">{{ r.skipped_duplicate + (r.skipped_ended ?? 0) + r.skipped_deactivated_user }}</div><div class="result-lbl">Skipped</div></div>
           <div class="result-cell"><div class="result-num result-num--blue">{{ r.intent_count }}</div><div class="result-lbl">Total</div></div>
         </div>
+        @if ((r.skipped_ended ?? 0) > 0) {
+          <div class="preflight__skip">{{ r.skipped_ended }} finished or ended before, so skipped. A cancelled or expired enrolment can be re-enrolled from that person's enrolment page.</div>
+        }
         <div class="next-label">What's next?</div>
         <div class="next-cards">
           <button class="next-card" (click)="assignMore()">

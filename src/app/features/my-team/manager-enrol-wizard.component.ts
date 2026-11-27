@@ -57,7 +57,6 @@ export class ManagerEnrolWizardComponent implements OnInit {
   readonly preview = signal<EnrolPreview | null>(null);
   readonly previewLoading = signal(false);
   readonly notifyInApp = signal(true);
-  readonly notifyEmail = signal(false);
 
   // step 4 — done
   readonly result = signal<EnrolResult | null>(null);
@@ -200,11 +199,11 @@ export class ManagerEnrolWizardComponent implements OnInit {
   // ---- step 4 result helpers ----
   resultTitle(): string {
     const s = this.result()?.summary; if (!s) return 'Enrolment complete';
-    const skipped = s.skipped_duplicate + s.skipped_deactivated_user;
+    const skipped = s.skipped_duplicate + (s.skipped_ended ?? 0) + s.skipped_deactivated_user;
     if (skipped === 0) return `${s.created} ${s.created === 1 ? 'member' : 'members'} enrolled`;
     return `${s.created} of ${s.intent_count} members enrolled, ${skipped} skipped`;
   }
-  skippedCount(): number { const s = this.result()?.summary; return s ? s.skipped_duplicate + s.skipped_deactivated_user : 0; }
+  skippedCount(): number { const s = this.result()?.summary; return s ? s.skipped_duplicate + (s.skipped_ended ?? 0) + s.skipped_deactivated_user : 0; }
   outcomes(): EnrolOutcome[] { return this.result()?.outcomes ?? []; }
   outcomeIcon(o: EnrolOutcome): 'success' | 'skipped' { return o.outcome === 'created' || o.outcome === 'updated_due_date' ? 'success' : 'skipped'; }
   outcomeReason(o: EnrolOutcome): string {
@@ -212,12 +211,13 @@ export class ManagerEnrolWizardComponent implements OnInit {
       case 'created': return o.due_date ? `Enrolled, due ${this.fmtDate(o.due_date)}` : 'Enrolled';
       case 'updated_due_date': return `Already enrolled — due date updated${o.due_date ? ' to ' + this.fmtDate(o.due_date) : ''}`;
       case 'skipped_duplicate': return 'Skipped: already enrolled in this course';
+      case 'skipped_ended': return 'Skipped: finished or ended this course before';
       case 'skipped_inactive': return 'Skipped: account is inactive';
       default: return '';
     }
   }
   outcomeMeta(o: EnrolOutcome): string {
-    if (o.outcome === 'skipped_duplicate' || o.outcome === 'skipped_inactive') return 'no change';
+    if (o.outcome === 'skipped_duplicate' || o.outcome === 'skipped_ended' || o.outcome === 'skipped_inactive') return 'no change';
     return o.enrolment_id ? 'enr_' + o.enrolment_id.slice(0, 6) : '';
   }
   fmtDate(iso: string | null): string { if (!iso) return ''; const d = new Date(iso); return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
@@ -229,7 +229,7 @@ export class ManagerEnrolWizardComponent implements OnInit {
   enrolAnother(): void {
     this.step.set(1); this.selectedCourse.set(null); this.selectedReports.set(new Set()); this.reports.set([]);
     this.dueMode.set('none'); this.absoluteDate.set(''); this.relativeDays.set(null); this.hideEnrolled.set(true);
-    this.notifyInApp.set(true); this.notifyEmail.set(false);
+    this.notifyInApp.set(true);
     this.preview.set(null); this.result.set(null); this.idempotencyKey = '';
   }
 
@@ -248,7 +248,7 @@ export class ManagerEnrolWizardComponent implements OnInit {
   selectedReportList(): DirectReport[] { return this.reports().filter((r) => this.selectedReports().has(r.user_id)); }
   /** Members that will actually be created (excludes pre-flight conflicts). */
   enrolCount(): number { const p = this.preview(); return p ? p.preview.created : this.selectedCount(); }
-  conflictCount(): number { const p = this.preview(); return p ? p.preview.skipped_duplicate + p.preview.updated_due_date + p.preview.skipped_deactivated_user : 0; }
+  conflictCount(): number { const p = this.preview(); return p ? p.preview.skipped_duplicate + (p.preview.skipped_ended ?? 0) + p.preview.skipped_deactivated_user + p.preview.updated_due_date : 0; }
   editSelection(): void { this.step.set(2); }
   dueSummary(): string {
     if (this.dueMode() === 'absolute') return this.absoluteDate() ? `By ${this.absoluteDate()}` : 'Specific date';

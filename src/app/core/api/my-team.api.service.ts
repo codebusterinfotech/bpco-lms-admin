@@ -44,17 +44,17 @@ export interface DirectReport {
   enrolment_status?: 'enrolled' | 'completed' | null;
 }
 export interface EnrolPreview {
-  preview: { created: number; updated_due_date: number; skipped_duplicate: number; skipped_deactivated_user: number; intent_count: number };
+  preview: { created: number; updated_due_date: number; skipped_duplicate: number; skipped_ended: number; skipped_deactivated_user: number; intent_count: number };
   sample_conflicts: { user_id: string; user_name: string | null; reason: string }[];
   resolved_target_size: number;
   warnings?: { code: string; message: string }[];
 }
 export interface EnrolOutcome {
-  user_id: string; user_name: string | null; outcome: 'created' | 'updated_due_date' | 'skipped_duplicate' | 'skipped_inactive';
+  user_id: string; user_name: string | null; outcome: 'created' | 'updated_due_date' | 'skipped_duplicate' | 'skipped_ended' | 'skipped_inactive';
   enrolment_id: string | null; due_date: string | null;
 }
 export interface EnrolResult {
-  summary: { created: number; updated_due_date: number; skipped_duplicate: number; skipped_deactivated_user: number; intent_count: number };
+  summary: { created: number; updated_due_date: number; skipped_duplicate: number; skipped_ended: number; skipped_deactivated_user: number; intent_count: number };
   created_enrolment_ids: string[];
   outcomes: EnrolOutcome[];
 }

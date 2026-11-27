@@ -25,8 +25,6 @@
 .confirm-input:focus { outline: none; border-color: #DC2626; box-shadow: 0 0 0 3px rgba(220,38,38,0.12); }
 .confirm-input--ok { border-color: #10B981; background: #F0FDF4; }
 
-.notify-strip { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.875rem; font-size: 0.75rem; color: #64748B; }
-.notify-strip svg { width: 14px; height: 14px; color: #94A3B8; }
 
 /* ===== Bulk (05b) ===== */
 .pile-banner { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 9px; padding: 0.75rem 0.875rem; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.875rem; }

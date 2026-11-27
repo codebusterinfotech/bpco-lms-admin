@@ -224,7 +224,7 @@ export class AssignLearnersModalComponent implements OnInit {
 
   get skipCount(): number {
     const p = this.dryRun()?.preview;
-    return p ? p.skipped_duplicate + p.skipped_deactivated_user : 0;
+    return p ? p.skipped_duplicate + (p.skipped_ended ?? 0) + p.skipped_deactivated_user : 0;
   }
 
   async submit(): Promise<void> {

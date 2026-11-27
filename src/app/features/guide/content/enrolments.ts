@@ -6,7 +6,7 @@
 // that moment), overdue.service.ts (hourly), cancel (progress kept, audit reason), re-enrol (OP144 rule,
 // preserve or fresh, old enrolment kept), enrolment-expiry.service.ts (hourly), course settings
 // (validity, re-enrolment policy, after access ends), sent-notices.ts (in-app notices).
-// Left out on purpose: the cancel "notified by email" text (nothing is sent, OP159); Dashboard Assign (OP158).
+// OP159 (batch 40): earlier finished, cancelled or expired enrolments are skipped; card "Days from today".
 import { GuideTopicContent } from '../guide.types';
 
 export const ENROLMENTS: GuideTopicContent = {
@@ -45,7 +45,8 @@ export const ENROLMENTS: GuideTopicContent = {
         {
           kind: 'list',
           items: [
-            '**Not enrolled yet**, or their earlier {{enrolment}} in this course was completed, cancelled or expired: a new enrolment is created.',
+            '**Not enrolled yet:** a new {{enrolment}} is created.',
+            '**Finished, cancelled or expired before** in this course: skipped. A cancelled or expired one can be re-enrolled from their enrolment page.',
             '**Already active in the course** with the same due date: skipped.',
             '**Already active** with a different due date: their due date is changed to the new one.',
             'The Review step shows these counts before anything is saved.',
@@ -63,7 +64,7 @@ export const ENROLMENTS: GuideTopicContent = {
         {
           kind: 'list',
           items: [
-            'When assigning: **No due date**, **Relative to enrolment** (1 to 365 days, counted from the day you assign), **Specific date**, or **Use course default**.',
+            'When assigning: **No due date**, **Days from today** (1 to 365 days, counted from the day you assign), **Specific date**, or **Use course default**.',
             '**Course default:** course **Settings** tab › Default due date (days after enrolment).',
             '[[Change due date]] (on a row or for several rows): clear it, pick a date, or extend it by a number of days.',
             '**Overdue:** an active enrolment past its due date. It is checked every hour. Learners can still finish after the due date.',

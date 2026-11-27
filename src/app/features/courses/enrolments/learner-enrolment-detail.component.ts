@@ -63,6 +63,11 @@ export class LearnerEnrolmentDetailComponent implements OnInit {
   readonly totalTimeSeconds = computed(() =>
     this.modules().flatMap((m) => m.lessons).reduce((s, l) => s + (l.time_spent_seconds ?? 0), 0),
   );
+  /** OP159: the best quiz score of this enrolment, shown in Re-enrol like on the Enrolments tab. */
+  readonly bestQuizScore = computed(() => {
+    const scores = (this.detail()?.quiz_attempts ?? []).map((a) => a.score_percent).filter((x): x is number => x !== null);
+    return scores.length ? Math.round(Math.max(...scores)) : null;
+  });
   readonly attemptsShown = computed(() => {
     const a = this.detail()?.quiz_attempts ?? [];
     return this.showAllAttempts() ? a : a.slice(0, 5);

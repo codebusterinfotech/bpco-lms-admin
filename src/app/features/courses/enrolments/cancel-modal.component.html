@@ -86,17 +86,13 @@
           </div>
           <div class="impact-col impact-col--change">
             <div class="impact-col__head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/></svg> Changed</div>
-            <ul><li>Status → cancelled</li><li>Hidden in default views</li><li>Reminders stopped</li><li>Re-enrolment available later</li></ul>
+            <ul><li>Status → cancelled</li><li>Reminders stopped</li><li>Re-enrolment available later</li></ul>
           </div>
         </div>
 
         <label for="cm-reason-optional-saved-to" class="reason-label">Reason <span>(optional, saved to the audit log)</span></label>
         <textarea id="cm-reason-optional-saved-to" class="reason-input" rows="2" maxlength="280" placeholder="Why is this being cancelled?" [(ngModel)]="reason"></textarea>
 
-        <div class="notify-strip">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg>
-          Learner will be notified by email.
-        </div>
       }
     </div>
 

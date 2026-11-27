@@ -91,3 +91,19 @@ test('OP144 an old cancelled enrolment with a newer active one does not offer Re
   await expect(page.locator('.lstatus')).toHaveText('Active');
   await expect(page.getByTestId('re-enrol-current')).toHaveCount(0);
 });
+
+// OP159: Re-enrol opened from the enrolment page offers "Use course default" and shows the best
+// quiz score, like it does elsewhere (the page did not pass them in).
+test('OP159-04 Re-enrol on the enrolment page offers "Use course default (N days)"', async ({ page }) => {
+  const { courseId, oldId } = await cancelledEnrolment('OP159');
+  const admin = await signedInClient(A.email, A.password);
+  await ok(await admin.patch(`/api/v1/admin/courses/${courseId}`, { data: { default_due_date_offset_days: 21 } }));
+  await admin.dispose();
+
+  await signIn(page);
+  await page.goto(adminUrl(`/courses/${courseId}/enrolments/${oldId}`));
+  await page.locator('.action-item', { hasText: 'Re-enrol' }).click();
+  await expect(page.locator('.mode-card', { hasText: 'Use course default (21 days)' })).toBeVisible();
+  await expect(page.locator('.mode-card', { hasText: 'Days from today' })).toBeVisible();
+  await expect(page.getByText('Drip rules reset')).toHaveCount(0);
+});

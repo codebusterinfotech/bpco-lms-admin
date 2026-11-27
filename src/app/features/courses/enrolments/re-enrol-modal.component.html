@@ -47,12 +47,12 @@
           <input type="radio" name="preserve" [checked]="!preserve()" (change)="preserve.set(false)">
           <div class="preserve-card__main">
             <span class="preserve-card__title">Start fresh</span>
-            <span class="preserve-card__desc">New enrolment at 0%. Learner restarts from lesson 1. Drip rules reset.</span>
+            <span class="preserve-card__desc">New enrolment at 0%. Learner restarts from lesson 1.</span>
           </div>
         </label>
       </div>
 
-      <div class="warn-strip">Quiz attempts and scores never copy across enrolments. The learner will need to retake quizzes for certificate eligibility.</div>
+      <div class="warn-strip">Quiz attempts and scores never copy across enrolments. The learner will need to retake quizzes for certificate eligibility. With either choice, timed unlocks (drip) count again from the re-enrol day.</div>
 
       <!-- Due date -->
       <div class="section-label">New due date</div>
@@ -64,7 +64,7 @@
         <label class="mode-card" [class.mode-card--selected]="dueMode() === 'relative'">
           <input type="radio" name="reDue" [checked]="dueMode() === 'relative'" (change)="dueMode.set('relative')">
           <div class="mode-card__main">
-            <span class="mode-card__title">Relative to enrolment <span class="pill-reco">Recommended</span></span>
+            <span class="mode-card__title">Days from today <span class="pill-reco">Recommended</span></span>
             @if (dueMode() === 'relative') {
               <div class="reveal">In <input type="number" class="days-input" min="1" max="365" [(ngModel)]="relativeDays"> days
                 @if (!relativeValid()) { <span class="field-err">Enter 1 to 365 days</span> }

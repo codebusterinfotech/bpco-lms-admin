@@ -46,7 +46,7 @@ test('LF45 Assign learners counts read right for one learner, module, lesson and
   await modal.locator('.due-card', { hasText: 'Specific date' }).locator('input[type=radio]').check();
   await modal.locator('input[type=date]').fill('2030-01-15');
   await expect(modal.locator('.preview-strip')).toContainText('1 learner due on 15 Jan 2030.');
-  await modal.locator('.due-card', { hasText: 'Relative to enrolment' }).locator('input[type=radio]').check();
+  await modal.locator('.due-card', { hasText: 'Days from today' }).locator('input[type=radio]').check();
   await modal.locator('.days-input').fill('1');
   await expect(modal.locator('.due-reveal').first()).toHaveText(/^\s*In\s+day from enrolment date\s*$/); // the 1 is in the input box
   await expect(modal.locator('.preview-strip')).toContainText('Each learner will have until 1 day after their enrolment date.');
