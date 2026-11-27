@@ -39,6 +39,7 @@
               <span class="tile"><app-guide-icon [name]="t.icon" /></span>
               <span class="topic__name">{{ t.title }}</span>
               @if (t.soon) { <span class="soon">Soon</span> }
+              @if (t.id === 'whats-new' && news.unread()) { <span class="newdot" title="Something new" data-testid="guide-news-dot"></span> }
             </a>
           }
         </div>

@@ -148,6 +148,41 @@
         }
       </div>
     }
+    @case ('glossary') {
+      <nav class="az" aria-label="Glossary letters">
+        @for (x of letters; track x.l) {
+          <button type="button" class="az__l" [disabled]="!x.has" (click)="goToLetter(x.l)" [attr.aria-label]="'Words starting with ' + x.l">{{ x.l }}</button>
+        }
+      </nav>
+      <dl class="terms">
+        @for (g of terms; track g.key; let first = $first) {
+          <div class="termcard" [id]="'guide-g-' + g.key" [attr.data-term-card]="g.key"
+               [attr.data-letter]="(first || terms[$index - 1].title[0].toUpperCase() !== g.title[0].toUpperCase()) ? g.title[0].toUpperCase() : null">
+            <dt class="termcard__t">{{ g.title }}</dt>
+            <dd class="termcard__d">{{ g.text }}</dd>
+            <dd class="termcard__see">More in <a [routerLink]="topicPath(g.see)">{{ topicTitle(g.see) }}</a></dd>
+          </div>
+        }
+      </dl>
+    }
+    @case ('news') {
+      @for (r of news; track r.date) {
+        <section class="release" [attr.aria-label]="newsDate(r.date)">
+          <div class="release__date">{{ newsDate(r.date) }}</div>
+          <div class="release__items">
+            @for (n of r.items; track n.id) {
+              <article class="change" [id]="'guide-n-' + n.id" [attr.data-news]="n.id">
+                <div class="change__top"><span class="kind" [class]="'kind kind--' + n.kind">{{ kindLabel[n.kind] }}</span><span class="change__t">{{ n.title }}</span></div>
+                <p class="change__d"><app-guide-text [text]="n.text" /></p>
+                @if (n.link; as l) {
+                  <a class="change__go" [routerLink]="topicPath(l.topic)" [fragment]="l.fragment">{{ l.label }} <app-guide-icon name="arrow" class="step__arrow" /></a>
+                }
+              </article>
+            }
+          </div>
+        </section>
+      }
+    }
     @case ('topics') {
       <div class="topicsgrid">
         @for (t of topicCards; track t.id) {

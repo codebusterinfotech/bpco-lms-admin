@@ -356,3 +356,70 @@ test('OP97-18 search: nothing found offers words to try, and one role can widen 
   await expect(showFor(page).getByRole('radio', { name: 'Everyone' })).toHaveAttribute('aria-checked', 'true');
   await expect(results(page).locator('[role="option"]').first()).toContainText('Change who signs certificates');
 });
+
+// ---- Part 5: Glossary and What's new (with the blue "something new" dot) ----
+
+test('OP97-19 Glossary: A to Z, a card per word, direct links, and dotted words lead here', async ({ page }) => {
+  await signIn(page, fx.users.admin.email, fx.users.admin.password);
+  await page.goto(adminUrl('/guide/glossary'));
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Glossary' })).toBeVisible();
+  await expect(page.getByTestId('guide-soon')).toHaveCount(0);
+  const cards = article(page).locator('[data-term-card]');
+  await expect(cards).toHaveCount(11);
+  await expect(cards.first().locator('dt')).toHaveText('Category');
+  await expect(article(page).getByRole('button', { name: 'Words starting with X' })).toBeDisabled();
+  await expect(article(page).locator('[data-term-card="cohort"]').getByRole('link', { name: 'People' })).toHaveAttribute('href', '/admin/guide/people');
+
+  await article(page).getByRole('button', { name: 'Words starting with V' }).click();
+  await expect(article(page).locator('[data-term-card="validity"]')).toBeInViewport();
+
+  // A dotted word in a topic opens its card.
+  await page.goto(adminUrl('/guide/getting-around'));
+  await article(page).locator('a.term[data-term="department"]').click();
+  await expect(page).toHaveURL(adminUrl('/guide/glossary#g-department'));
+  await expect(article(page).locator('[data-term-card="department"]')).toBeInViewport();
+});
+
+test("OP97-20 What's new: entries by date, and the blue dot until it is opened", async ({ page }) => {
+  await signIn(page, fx.users.admin.email, fx.users.admin.password);
+  await page.goto(adminUrl('/users'));
+
+  // A browser that has never opened What's new sees the dot on the Guide button.
+  await expect(page.getByTestId('guide-new-dot')).toBeVisible();
+  await page.getByTestId('topbar-guide').click();
+  await expect(page.getByTestId('guide-news-dot')).toBeVisible();
+
+  await topics(page).locator('.topic[data-topic="whats-new"]').click();
+  await expect(page.getByRole('heading', { level: 1, name: "What's new" })).toBeVisible();
+  await expect(article(page).locator('.release__date').first()).toHaveText('27 Nov 2026');
+  await expect(article(page).locator('[data-news="guide"] .kind')).toHaveText('New');
+  await expect(page.getByTestId('guide-new-dot')).toHaveCount(0);
+  await expect(page.getByTestId('guide-news-dot')).toHaveCount(0);
+
+  // Remembered in this browser.
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: "What's new" })).toBeVisible();
+  await expect(page.getByTestId('guide-new-dot')).toHaveCount(0);
+
+  // "Read more" opens the fix it points to.
+  await article(page).locator('[data-news="re-enrol-offered"]').getByRole('link').click();
+  await expect(page).toHaveURL(adminUrl('/guide#f-re-enrol-greyed'));
+  await expect(article(page).locator('[data-fix="re-enrol-greyed"] .fix__body')).toBeVisible();
+});
+
+test("OP97-21 search finds What's new entries and glossary words, and opens them", async ({ page }) => {
+  await signIn(page, fx.users.admin.email, fx.users.admin.password);
+  await page.goto(adminUrl('/guide'));
+  await expect(page.getByRole('heading', { name: 'What do you want to do?' })).toBeVisible();
+
+  await search(page).fill('reorder');
+  await results(page).locator('[role="option"][data-kind="news"]').first().click();
+  await expect(page).toHaveURL(adminUrl('/guide/whats-new#n-course-order'));
+  await expect(article(page).locator('[data-news="course-order"]')).toBeInViewport();
+
+  await search(page).fill('cohort');
+  await results(page).locator('[role="option"][data-kind="term"]').first().click();
+  await expect(page).toHaveURL(adminUrl('/guide/glossary#g-cohort'));
+  await expect(article(page).locator('[data-term-card="cohort"]')).toBeInViewport();
+});

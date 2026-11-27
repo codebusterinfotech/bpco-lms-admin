@@ -2,6 +2,7 @@
 import { GUIDE_CONTENT } from './guide-content';
 import { guideFix } from './guide-fixes';
 import { guideTerm } from './guide-glossary';
+import { GUIDE_NEWS } from './guide-news';
 import { guideRecipe } from './guide-recipes';
 import { buildGuideIndex, guideQueryWords, searchGuide } from './guide-search';
 import { guideTopic } from './guide-topics';
@@ -62,7 +63,14 @@ describe('guide search', () => {
       if (f.startsWith('r-')) expect(guideRecipe(f.slice(2)), f).toBeTruthy();
       else if (f.startsWith('f-')) expect(guideFix(f.slice(2)), f).toBeTruthy();
       else if (f.startsWith('g-')) expect(guideTerm(f.slice(2)), f).toBeTruthy();
+      else if (f.startsWith('n-')) expect(GUIDE_NEWS.some((r) => r.items.some((n) => `n-${n.id}` === f)), f).toBe(true);
       else expect(GUIDE_CONTENT[e.topic]?.sections.some((s) => s.id === f), `${e.topic}#${f}`).toBe(true);
     }
+  });
+
+  it("What's new entries are found and open on the What's new page", () => {
+    const hit = searchGuide(index, 'reorder', everyone).find((h) => h.kind === 'news');
+    expect(hit?.title).toBe('Reordering courses keeps their Updated date');
+    expect(hit?.topic).toBe('whats-new');
   });
 });

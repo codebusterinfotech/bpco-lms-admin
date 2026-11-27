@@ -63,6 +63,7 @@
   &:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
 }
 .topic__name { flex: 1; font-size: 13.5px; }
+.newdot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--color-accent); }
 
 .tile {
   width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;

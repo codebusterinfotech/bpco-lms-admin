@@ -288,6 +288,9 @@
   border-radius: 50%;
   background: var(--color-danger);
   border: 2px solid var(--color-surface);
+
+  /* OP97: something new in the guide's What's new (blue, not an alert). */
+  &--new { background: var(--color-accent); }
 }
 
 .topbar-user {

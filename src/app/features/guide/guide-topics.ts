@@ -27,8 +27,8 @@ export const GUIDE_TOPICS: readonly GuideTopic[] = [
   { id: 'certificates', group: 'run', icon: 'award', title: 'Certificates', roles: ['admin'], soon: true, lede: 'Templates, signatories, issue, re-issue, revoke and verify.', searchWords: 'certificate signatory template revoke reissue verify' },
   { id: 'people', group: 'run', icon: 'users', title: 'People', roles: ['admin', 'manager'], soon: true, lede: 'Users, departments, cohorts and invites.', searchWords: 'user invite department cohort deactivate team' },
   { id: 'storage', group: 'safe', icon: 'database', title: 'Storage and deleting', roles: ['admin', 'instructor'], soon: true, lede: 'What counts towards storage, how long deleted and replaced content is kept.', searchWords: 'storage delete deleted restore limit' },
-  { id: 'glossary', group: 'ref', icon: 'abc', title: 'Glossary', roles: GUIDE_ROLES, soon: true, lede: 'The words used in ElevityHub, each in one line.' },
-  { id: 'whats-new', group: 'ref', icon: 'spark', title: "What's new", roles: GUIDE_ROLES, soon: true, lede: 'New features and fixes, newest first.' },
+  { id: 'glossary', group: 'ref', icon: 'abc', title: 'Glossary', roles: GUIDE_ROLES, lede: 'The words used in ElevityHub, each in one line.' },
+  { id: 'whats-new', group: 'ref', icon: 'spark', title: "What's new", roles: GUIDE_ROLES, lede: 'New features and fixes, newest first.' },
 ];
 
 export const guideTopic = (id: string): GuideTopic | undefined => GUIDE_TOPICS.find((t) => t.id === id);

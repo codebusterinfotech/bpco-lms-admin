@@ -4,6 +4,8 @@ import { ChangeDetectionStrategy, Component, ElementRef, inject, input, linkedSi
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { guideFix } from './guide-fixes';
+import { GUIDE_TERMS } from './guide-glossary';
+import { GUIDE_NEWS, GUIDE_NEWS_KIND_LABEL, guideNewsDate } from './guide-news';
 import { GuideIconComponent } from './guide-icon.component';
 import { GUIDE_RECIPES, guideRecipe } from './guide-recipes';
 import { GuideTextComponent } from './guide-text.component';
@@ -29,6 +31,12 @@ export class GuideBlocksComponent {
   readonly roleLabel = GUIDE_ROLE_LABEL;
   readonly recipes = GUIDE_RECIPES;
   readonly topicCards = GUIDE_TOPICS.filter((t) => t.id !== GUIDE_HOME_ID);
+  readonly terms = [...GUIDE_TERMS].sort((a, b) => a.title.localeCompare(b.title));
+  /** A to Z bar: letters with at least one word are buttons; the rest are greyed out. */
+  readonly letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((l) => ({ l, has: this.terms.some((t) => t.title[0].toUpperCase() === l) }));
+  readonly news = GUIDE_NEWS;
+  readonly kindLabel = GUIDE_NEWS_KIND_LABEL;
+  readonly newsDate = guideNewsDate;
 
   /** One recipe open at a time; follows the address, then the reader's clicks. */
   readonly openRecipe = linkedSignal(() => {
@@ -74,6 +82,21 @@ export class GuideBlocksComponent {
 
   topicLink(t: GuideTopic): string[] {
     return ['/guide', t.id];
+  }
+
+  /** Router link to a topic id (home is /guide). */
+  topicPath(id: string): string[] {
+    return id === GUIDE_HOME_ID ? ['/guide'] : ['/guide', id];
+  }
+
+  /** A to Z: bring the first word with that letter into view and highlight it briefly. */
+  goToLetter(letter: string): void {
+    const el = (this.host.nativeElement as HTMLElement).querySelector<HTMLElement>(`[data-letter="${letter}"]`);
+    if (!el) return;
+    el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    el.classList.remove('is-flash');
+    void el.offsetWidth;
+    el.classList.add('is-flash');
   }
 
   toggleRecipe(id: string): void {

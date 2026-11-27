@@ -4,12 +4,13 @@
 import { GUIDE_CONTENT } from './guide-content';
 import { GUIDE_FIXES, GUIDE_HOME_FIXES } from './guide-fixes';
 import { GUIDE_TERMS, guideTerm } from './guide-glossary';
+import { GUIDE_NEWS } from './guide-news';
 import { GUIDE_RECIPES } from './guide-recipes';
 import { plainGuideText } from './guide-text';
 import { GUIDE_HOME_ID, GUIDE_TOPICS, guideTopic } from './guide-topics';
 import { GuideBlock, GuideIconName, GuideRole, GuideText } from './guide.types';
 
-export type GuideHitKind = 'recipe' | 'fix' | 'menu' | 'section' | 'term' | 'topic';
+export type GuideHitKind = 'recipe' | 'fix' | 'menu' | 'section' | 'term' | 'topic' | 'news';
 
 /** Group order and labels in the results list. */
 export const GUIDE_HIT_GROUPS: readonly { kind: GuideHitKind; label: string }[] = [
@@ -19,6 +20,7 @@ export const GUIDE_HIT_GROUPS: readonly { kind: GuideHitKind; label: string }[] 
   { kind: 'section', label: 'Sections' },
   { kind: 'term', label: 'Glossary' },
   { kind: 'topic', label: 'Topics' },
+  { kind: 'news', label: "What's new" },
 ];
 
 export interface GuideEntry {
@@ -93,6 +95,10 @@ export function buildGuideIndex(): GuideEntry[] {
   for (const g of GUIDE_TERMS) {
     out.push({ kind: 'term', title: g.title, text: g.text, icon: 'abc', roles: glossary?.roles ?? [], topic: 'glossary', fragment: `g-${g.key}`, soon: !!glossary?.soon });
   }
+  const news = guideTopic('whats-new');
+  for (const n of GUIDE_NEWS.flatMap((r) => r.items)) {
+    out.push({ kind: 'news', title: n.title, text: plain(n.text), icon: 'spark', roles: news?.roles ?? [], topic: 'whats-new', fragment: `n-${n.id}`, soon: !!news?.soon });
+  }
   return out;
 }
 
@@ -153,7 +159,7 @@ export function searchGuide(index: readonly GuideEntry[], query: string, visible
   const words = guideQueryWords(query);
   if (!words.length) return [];
   const tests = words.map((alts) => alts.map(wordStart));
-  const bonus: Record<GuideHitKind, number> = { recipe: 3, fix: 3, menu: 1, section: 0, term: 1, topic: 0 };
+  const bonus: Record<GuideHitKind, number> = { recipe: 3, fix: 3, menu: 1, section: 0, term: 1, topic: 0, news: -1 };
   return index
     .filter((e) => visible(e.roles))
     .map((e) => {

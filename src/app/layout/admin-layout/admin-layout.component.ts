@@ -13,6 +13,7 @@ import {
 import { TenantContextService } from '../../core/tenant/tenant-context.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { learnerAppUrl } from '../../core/auth/role.guard';
+import { GuideNewsService } from '../../features/guide/guide-news';
 import { ExportToastStackComponent } from '../../shared/export-toast/export-toast-stack.component';
 import { NotificationsApiService, AdminNotification } from '../../core/api/notifications.api.service';
 import { NotificationStreamKeeper } from './notification-stream-keeper';
@@ -43,6 +44,8 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
   /** 90%+ of a plan limit (BP-1.8). */
   protected readonly nearLimit = computed(() => nearLimitLines(this.auth.workspace()));
   private router = inject(Router);
+  /** OP97: blue dot on the Guide button until What's new has been opened. */
+  protected readonly guideNews = inject(GuideNewsService);
   private notifApi = inject(NotificationsApiService);
 
   readonly collapsed = signal(false);

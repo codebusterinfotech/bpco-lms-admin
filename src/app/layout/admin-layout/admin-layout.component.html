@@ -140,12 +140,13 @@
       </div>
 
       <div class="topbar-actions">
-        <a class="topbar-icon-btn" routerLink="/guide" routerLinkActive="topbar-icon-btn--on" aria-label="Guide" title="Guide" data-testid="topbar-guide">
+        <a class="topbar-icon-btn" routerLink="/guide" routerLinkActive="topbar-icon-btn--on" [attr.aria-label]="guideNews.unread() ? 'Guide, with something new to read' : 'Guide'" [title]="guideNews.unread() ? 'Guide: something new' : 'Guide'" data-testid="topbar-guide">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="10" />
             <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3" />
             <line x1="12" y1="17" x2="12.01" y2="17" />
           </svg>
+          @if (guideNews.unread()) { <span class="topbar-icon-btn-dot topbar-icon-btn-dot--new" data-testid="guide-new-dot"></span> }
         </a>
         <div class="notif-wrap">
           <button class="topbar-icon-btn" type="button" aria-label="Notifications" (click)="toggleNotif()">

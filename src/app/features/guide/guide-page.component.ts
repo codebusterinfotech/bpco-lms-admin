@@ -12,6 +12,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { GuideBlocksComponent } from './guide-blocks.component';
 import { GUIDE_CONTENT } from './guide-content';
 import { GuideIconComponent } from './guide-icon.component';
+import { GuideNewsService } from './guide-news';
 import { GuideHit } from './guide-search';
 import { GuideSearchComponent } from './guide-search.component';
 import { GUIDE_GROUPS, GUIDE_HOME_ID, GUIDE_TOPICS, guideTopic } from './guide-topics';
@@ -58,6 +59,8 @@ export class GuidePageComponent implements OnInit {
   private host = inject(ElementRef<HTMLElement>);
   private injector = inject(Injector);
   private destroyRef = inject(DestroyRef);
+  /** Blue dot on What's new until it is opened. */
+  readonly news = inject(GuideNewsService);
 
   readonly roleLabel = GUIDE_ROLE_LABEL;
   readonly roles = GUIDE_ROLES;
@@ -99,6 +102,7 @@ export class GuidePageComponent implements OnInit {
       }
       const changed = id !== this.topicId();
       this.topicId.set(id);
+      if (id === 'whats-new') this.news.markSeen();
       if (changed || !this.fragment) this.afterRender(() => (this.fragment ? this.scrollToSection(this.fragment) : this.scrollToTop()));
     });
     this.route.fragment.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((f) => {

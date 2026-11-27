@@ -51,7 +51,11 @@ export type GuideBlock =
   /** "Why can't I…?" fixes by id (guide-fixes.ts); `showTopic` names the topic each one belongs to. */
   | { kind: 'fixes'; ids: readonly string[]; showTopic?: boolean }
   /** Cards for every topic but the home page. */
-  | { kind: 'topics' };
+  | { kind: 'topics' }
+  /** Every glossary word (guide-glossary.ts) with an A to Z bar. */
+  | { kind: 'glossary' }
+  /** Every What's new entry (guide-news.ts), newest first. */
+  | { kind: 'news' };
 
 /** A "How do I…?" recipe: a common job in numbered steps, each naming the exact button. */
 export interface GuideRecipe {
