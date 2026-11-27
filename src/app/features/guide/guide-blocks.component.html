@@ -89,5 +89,75 @@
         }
       </div>
     }
+    @case ('recipes') {
+      @if (!anyVisible(recipes)) {
+        <p class="p empty" data-testid="guide-recipes-empty">No step-by-step jobs for this role yet. Pick <b>Everyone</b> above to see them all.</p>
+      }
+      <div class="recipes">
+        @for (r of recipes; track r.id) {
+          @if (visible(r.roles)) {
+            <div class="recipe" [class.is-open]="openRecipe() === r.id" [attr.data-recipe]="r.id" [id]="'guide-r-' + r.id">
+              <button type="button" class="recipe__head" [attr.aria-expanded]="openRecipe() === r.id" [attr.aria-controls]="'guide-r-steps-' + r.id" (click)="toggleRecipe(r.id)">
+                <span class="tile"><app-guide-icon [name]="r.icon" /></span>
+                <span class="recipe__titles"><span class="recipe__t">{{ r.title }}</span><span class="recipe__d">{{ r.summary }}</span></span>
+                <span class="recipe__meta">{{ r.steps.length }} steps · {{ r.minutes }} min <app-guide-icon name="arrow" class="recipe__chev" /></span>
+              </button>
+              @if (openRecipe() === r.id) {
+                <div class="recipe__steps" [id]="'guide-r-steps-' + r.id">
+                  <ol class="steps">
+                    @for (s of r.steps; track $index; let i = $index) {
+                      <li class="step">
+                        <span class="step__n">{{ i + 1 }}</span>
+                        <div class="step__body">
+                          <app-guide-text [text]="s.text" />
+                          @if (s.open && canOpen({ roles: r.roles })) {
+                            &ngsp;<a class="step__go" [routerLink]="s.open.route">{{ s.open.label }} <app-guide-icon name="arrow" class="step__arrow" /></a>
+                          }
+                        </div>
+                      </li>
+                    }
+                  </ol>
+                  <div class="done-line">
+                    <span aria-hidden="true">✓</span>&ngsp;<app-guide-text [text]="r.done" />
+                    @if (r.next && visible(recipeRoles(r.next))) {
+                      &ngsp;<button type="button" class="step__go" (click)="goToRecipe(r.next)">Next: {{ recipeTitle(r.next) }} <app-guide-icon name="arrow" class="step__arrow" /></button>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        }
+      </div>
+    }
+    @case ('fixes') {
+      <div class="fixes">
+        @for (f of fixes(b.ids); track f.id) {
+          <details class="fix" [id]="'guide-f-' + f.id" [attr.data-fix]="f.id" [open]="focus() === 'f-' + f.id">
+            <summary>
+              <span class="fix__q" aria-hidden="true">?</span>
+              <span class="fix__question">{{ f.question }}</span>
+              @if (b.showTopic) { <span class="fix__topic">{{ topicTitle(f.topic) }}</span> }
+              <app-guide-icon name="arrow" class="fix__chev" />
+            </summary>
+            <div class="fix__body">
+              <div class="fix__row"><b>Why</b><span><app-guide-text [text]="f.why" /></span></div>
+              <div class="fix__row"><b>Fix</b><span><app-guide-text [text]="f.fix" /></span></div>
+            </div>
+          </details>
+        }
+      </div>
+    }
+    @case ('topics') {
+      <div class="topicsgrid">
+        @for (t of topicCards; track t.id) {
+          <a class="tcard" [routerLink]="topicLink(t)" [class.is-dim]="!visible(t.roles)" [attr.data-topic-card]="t.id">
+            <span class="tile"><app-guide-icon [name]="t.icon" /></span>
+            <span class="tcard__t">{{ t.title }} @if (t.soon) { <span class="soon">Soon</span> }</span>
+            <span class="tcard__d">{{ t.lede }}</span>
+          </a>
+        }
+      </div>
+    }
   }
 }

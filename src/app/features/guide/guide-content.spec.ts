@@ -1,6 +1,8 @@
 // OP97: the guide is static data; these checks keep it consistent as topics are added.
 import { routes } from '../../app.routes';
 import { GUIDE_CONTENT } from './guide-content';
+import { GUIDE_FIXES, GUIDE_HOME_FIXES, guideFix } from './guide-fixes';
+import { GUIDE_RECIPES, guideRecipe } from './guide-recipes';
 import { GUIDE_TERMS, guideTerm } from './guide-glossary';
 import { parseGuideText, plainGuideText } from './guide-text';
 import { GUIDE_TOPICS, guideTopic } from './guide-topics';
@@ -20,6 +22,11 @@ function texts(blocks: readonly GuideBlock[]): GuideText[] {
     }
   });
 }
+/** Text of the recipes and fixes too. */
+const extraTexts = (): GuideText[] => [
+  ...GUIDE_RECIPES.flatMap((r) => [...r.steps.map((s) => s.text), r.done]),
+  ...GUIDE_FIXES.flatMap((f) => [f.why, f.fix]),
+];
 const allBlocks = () => Object.values(GUIDE_CONTENT).flatMap((c) => [...(c.intro ?? []), ...c.sections.flatMap((s) => s.blocks)]);
 
 describe('guide text markup', () => {
@@ -53,7 +60,7 @@ describe('guide content', () => {
   });
 
   it('every glossary word used in the text exists', () => {
-    const used = texts(allBlocks()).flatMap((t) => parseGuideText(t)).filter((t) => t.kind === 'term');
+    const used = [...texts(allBlocks()), ...extraTexts()].flatMap((t) => parseGuideText(t)).filter((t) => t.kind === 'term');
     expect(used.length).toBeGreaterThan(0);
     for (const t of used) expect(guideTerm((t as { key: string }).key), (t as { key: string }).key).toBeTruthy();
   });
@@ -68,6 +75,7 @@ describe('guide content', () => {
     const cards = allBlocks().flatMap((b) => (b.kind === 'cards' ? b.items : []));
     expect(cards.length).toBeGreaterThan(0);
     for (const c of cards) expect(paths.has(c.route), `${c.name} → ${c.route}`).toBe(true);
+    for (const r of GUIDE_RECIPES) for (const s of r.steps) if (s.open) expect(paths.has(s.open.route), `${r.id} → ${s.open.route}`).toBe(true);
   });
 
   it('section ids are unique within each topic', () => {
@@ -75,5 +83,14 @@ describe('guide content', () => {
       const ids = c.sections.map((s) => s.id);
       expect(new Set(ids).size, id).toBe(ids.length);
     }
+  });
+
+  it('recipes and fixes point to things that exist', () => {
+    expect(new Set(GUIDE_RECIPES.map((r) => r.id)).size).toBe(GUIDE_RECIPES.length);
+    expect(new Set(GUIDE_FIXES.map((f) => f.id)).size).toBe(GUIDE_FIXES.length);
+    for (const r of GUIDE_RECIPES) if (r.next) expect(guideRecipe(r.next), r.id).toBeTruthy();
+    for (const f of GUIDE_FIXES) expect(guideTopic(f.topic), f.id).toBeTruthy();
+    const listed = allBlocks().flatMap((b) => (b.kind === 'fixes' ? b.ids : []));
+    for (const id of [...GUIDE_HOME_FIXES, ...listed]) expect(guideFix(id), id).toBeTruthy();
   });
 });

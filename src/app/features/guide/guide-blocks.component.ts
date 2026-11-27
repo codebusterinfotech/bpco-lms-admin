@@ -1,11 +1,14 @@
 // src/app/features/guide/guide-blocks.component.ts
 // OP97: draws a list of guide content blocks (see GuideBlock in guide.types.ts).
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, input, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { guideFix } from './guide-fixes';
 import { GuideIconComponent } from './guide-icon.component';
+import { GUIDE_RECIPES, guideRecipe } from './guide-recipes';
 import { GuideTextComponent } from './guide-text.component';
-import { GUIDE_ROLE_LABEL, GUIDE_ROLES, GuideAudience, GuideBlock, GuideCard, GuideRole } from './guide.types';
+import { GUIDE_HOME_ID, GUIDE_TOPICS, guideTopic } from './guide-topics';
+import { GUIDE_ROLE_LABEL, GUIDE_ROLES, GuideAudience, GuideBlock, GuideCard, GuideFix, GuideRole, GuideTopic } from './guide.types';
 
 @Component({
   selector: 'app-guide-blocks',
@@ -16,11 +19,22 @@ import { GUIDE_ROLE_LABEL, GUIDE_ROLES, GuideAudience, GuideBlock, GuideCard, Gu
 })
 export class GuideBlocksComponent {
   private auth = inject(AuthService);
+  private host = inject(ElementRef<HTMLElement>);
 
   readonly blocks = input.required<readonly GuideBlock[]>();
   readonly audience = input<GuideAudience>('all');
+  /** The address #fragment: "r-<recipe>" opens that recipe, "f-<fix>" opens that fix. */
+  readonly focus = input<string | null>(null);
 
   readonly roleLabel = GUIDE_ROLE_LABEL;
+  readonly recipes = GUIDE_RECIPES;
+  readonly topicCards = GUIDE_TOPICS.filter((t) => t.id !== GUIDE_HOME_ID);
+
+  /** One recipe open at a time; follows the address, then the reader's clicks. */
+  readonly openRecipe = linkedSignal(() => {
+    const f = this.focus();
+    return f?.startsWith('r-') ? f.slice(2) : null;
+  });
 
   visible(roles: readonly GuideRole[]): boolean {
     const a = this.audience();
@@ -37,8 +51,40 @@ export class GuideBlocksComponent {
   }
 
   /** "Open" only when the reader's own roles may open that page (admins may open all). */
-  canOpen(card: GuideCard): boolean {
+  canOpen(card: Pick<GuideCard, 'roles'>): boolean {
     if (this.auth.isAdminRole) return true;
     return card.roles.some((r) => (r === 'instructor' && this.auth.isInstructorRole) || (r === 'manager' && this.auth.isManagerRole));
+  }
+
+  fixes(ids: readonly string[]): GuideFix[] {
+    return ids.map((id) => guideFix(id)).filter((f): f is GuideFix => !!f && this.visible(f.roles));
+  }
+
+  topicTitle(id: string): string {
+    return guideTopic(id)?.title ?? '';
+  }
+
+  recipeTitle(id: string): string {
+    return guideRecipe(id)?.title ?? '';
+  }
+
+  recipeRoles(id: string): readonly GuideRole[] {
+    return guideRecipe(id)?.roles ?? [];
+  }
+
+  topicLink(t: GuideTopic): string[] {
+    return ['/guide', t.id];
+  }
+
+  toggleRecipe(id: string): void {
+    this.openRecipe.update((open) => (open === id ? null : id));
+  }
+
+  /** "Next" at the end of a recipe: open that recipe and bring it into view. */
+  goToRecipe(id: string): void {
+    this.openRecipe.set(id);
+    requestAnimationFrame(() =>
+      (this.host.nativeElement as HTMLElement).querySelector(`[data-recipe="${id}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }),
+    );
   }
 }

@@ -121,8 +121,8 @@ test('OP97-06 Getting around: sections, menu cards with Open links, and a glossa
   await expect(page.getByRole('heading', { level: 1, name: 'Getting around' })).toBeVisible();
   await expect(page.getByTestId('guide-soon')).toHaveCount(0);
   await expect(topics(page).locator('.topic[data-topic="getting-around"] .soon')).toHaveCount(0);
-  expect(await sectionIds(page)).toEqual(['who', 'menu', 'topbar', 'messages']);
-  await expect(rail(page).locator('a')).toHaveText(['Who can open it', 'The side menu', 'The top bar', 'Messages you may see']);
+  expect(await sectionIds(page)).toEqual(['who', 'menu', 'topbar', 'messages', 'fixes']);
+  await expect(rail(page).locator('a')).toHaveText(['Who can open it', 'The side menu', 'The top bar', 'Messages you may see', "Why can't I…?"]);
 
   // A menu card opens its page.
   const users = article(page).locator('[data-card="Users"]');
@@ -162,8 +162,8 @@ test('OP97-08 Show for one role hides other roles\' sections, cards and empty he
 
   await showFor(page).getByRole('radio', { name: 'Instructor' }).click();
   await expect(page.getByTestId('guide-filtered')).toContainText('Showing the Instructor view.');
-  expect(await sectionIds(page)).toEqual(['who', 'menu', 'topbar']);
-  await expect(rail(page).locator('a')).toHaveCount(3);
+  expect(await sectionIds(page)).toEqual(['who', 'menu', 'topbar', 'fixes']);
+  await expect(rail(page).locator('a')).toHaveCount(4);
   await expect(article(page).locator('[data-card="Users"]')).toHaveCount(0);
   await expect(article(page).locator('[data-card="Courses"]')).toHaveCount(1);
   await expect(article(page).locator('h3', { hasText: 'Workspace' })).toHaveCount(0); // all its cards are hidden
@@ -171,7 +171,7 @@ test('OP97-08 Show for one role hides other roles\' sections, cards and empty he
 
   await page.getByRole('button', { name: 'Show everything' }).click();
   await expect(showFor(page).getByRole('radio', { name: 'Everyone' })).toHaveAttribute('aria-checked', 'true');
-  expect(await sectionIds(page)).toEqual(['who', 'menu', 'topbar', 'messages']);
+  expect(await sectionIds(page)).toEqual(['who', 'menu', 'topbar', 'messages', 'fixes']);
   await expect(page.getByTestId('guide-filtered')).toHaveCount(0);
 });
 
@@ -203,4 +203,79 @@ test('OP97-10 Open links show only for pages the reader may open', async ({ page
   await expect(article(page).locator('[data-card="Courses"]').getByRole('link', { name: 'Open Courses' })).toHaveCount(1);
   await expect(article(page).locator('[data-card="Users"]')).toHaveCount(1);
   await expect(article(page).locator('[data-card="Users"]').getByRole('link')).toHaveCount(0);
+});
+
+// ---- Part 3: Guide home with "How do I…?" recipes and "Why can't I…?" fixes ----
+
+const recipe = (page: Page, id: string) => article(page).locator(`[data-recipe="${id}"]`);
+const fix = (page: Page, id: string) => article(page).locator(`[data-fix="${id}"]`);
+
+test('OP97-11 Guide home: recipes open into steps one at a time, with Open links and a next recipe', async ({ page }) => {
+  await signIn(page, fx.users.admin.email, fx.users.admin.password);
+  await page.goto(adminUrl('/guide'));
+  await expect(page.getByRole('heading', { name: 'What do you want to do?' })).toBeVisible();
+
+  expect(await sectionIds(page)).toEqual(['how', 'fixes', 'topics']);
+  await expect(article(page).locator('[data-recipe]')).toHaveCount(5);
+  await expect(article(page).locator('.recipe__steps')).toHaveCount(0);
+
+  await recipe(page, 'first-course').locator('.recipe__head').click();
+  await expect(recipe(page, 'first-course').locator('.recipe__head')).toHaveAttribute('aria-expanded', 'true');
+  await expect(recipe(page, 'first-course').locator('.step')).toHaveCount(4);
+  await expect(recipe(page, 'first-course').locator('.step').first()).toContainText('New course');
+  await expect(recipe(page, 'first-course').getByRole('link', { name: 'Open Courses' })).toHaveAttribute('href', '/admin/courses');
+
+  // "Next" opens the following job and closes this one.
+  await recipe(page, 'first-course').getByRole('button', { name: /Next: Assign a course to a department/ }).click();
+  await expect(recipe(page, 'assign-department').locator('.step')).toHaveCount(4);
+  await expect(recipe(page, 'first-course').locator('.recipe__steps')).toHaveCount(0);
+
+  // A second click closes it.
+  await recipe(page, 'assign-department').locator('.recipe__head').click();
+  await expect(article(page).locator('.recipe__steps')).toHaveCount(0);
+});
+
+test("OP97-12 Why can't I: fixes open to the reason and the fix, on the home and in their topic", async ({ page }) => {
+  await signIn(page, fx.users.admin.email, fx.users.admin.password);
+  await page.goto(adminUrl('/guide'));
+
+  const home = article(page).locator('section[data-section="fixes"] [data-fix]');
+  await expect(home).toHaveCount(4);
+  await expect(fix(page, 're-enrol-greyed').locator('.fix__topic')).toHaveText('Enrolments');
+  await expect(fix(page, 're-enrol-greyed').locator('.fix__body')).toBeHidden();
+  await fix(page, 're-enrol-greyed').locator('summary').click();
+  await expect(fix(page, 're-enrol-greyed').locator('.fix__body')).toBeVisible();
+  await expect(fix(page, 're-enrol-greyed').locator('.fix__body')).toContainText('Open current enrolment');
+
+  await page.goto(adminUrl('/guide/getting-around'));
+  await expect(article(page).locator('section[data-section="fixes"] [data-fix]')).toHaveCount(4);
+  await expect(article(page).locator('section[data-section="fixes"] .fix__topic')).toHaveCount(0);
+});
+
+test('OP97-13 a direct link opens a recipe or a fix', async ({ page }) => {
+  await signIn(page, fx.users.admin.email, fx.users.admin.password);
+
+  await page.goto(adminUrl('/guide#r-re-enrol'));
+  await expect(recipe(page, 're-enrol').locator('.step')).toHaveCount(3);
+  await expect(recipe(page, 're-enrol')).toBeInViewport();
+
+  await page.goto(adminUrl('/guide#f-certificate-waiting'));
+  await expect(fix(page, 'certificate-waiting').locator('.fix__body')).toBeVisible();
+  await expect(fix(page, 'certificate-waiting')).toBeInViewport();
+});
+
+test("OP97-14 Show for one role keeps only that role's recipes and fixes on the home", async ({ page }) => {
+  await signIn(page, fx.users.admin.email, fx.users.admin.password);
+  await page.goto(adminUrl('/guide'));
+
+  await showFor(page).getByRole('radio', { name: 'Instructor' }).click();
+  await expect(article(page).locator('[data-recipe]')).toHaveCount(1);
+  await expect(recipe(page, 'first-course')).toHaveCount(1);
+  await expect(article(page).locator('section[data-section="fixes"] [data-fix]')).toHaveCount(1);
+  await expect(article(page).locator('[data-topic-card="certificates"]')).toHaveClass(/is-dim/);
+
+  await showFor(page).getByRole('radio', { name: 'Manager' }).click();
+  await expect(article(page).locator('[data-recipe]')).toHaveCount(0);
+  await expect(page.getByTestId('guide-recipes-empty')).toBeVisible();
+  await expect(article(page).locator('section[data-section="fixes"] [data-fix]')).toHaveCount(2);
 });

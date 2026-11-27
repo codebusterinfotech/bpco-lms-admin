@@ -105,6 +105,90 @@
 .msg__link { font-weight: 600; text-decoration: underline; }
 .msg__what { padding: 10px 14px; font-size: 13px; color: #475569; line-height: 1.55; b { color: var(--color-text); } }
 
+.empty { color: var(--color-text-muted); font-size: 13.5px; }
+
+/* "How do I…?" recipes: cards that open into numbered steps (an open one spans the full width). */
+.recipes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 12px; }
+.recipe {
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; overflow: hidden;
+  scroll-margin-top: 16px; transition: border-color 0.12s, box-shadow 0.12s;
+  &:hover { border-color: #bfdbfe; }
+  &.is-open { grid-column: 1 / -1; border-color: #93c5fd; box-shadow: 0 8px 22px rgba(30, 42, 74, 0.08); }
+}
+.recipe__head {
+  display: flex; gap: 12px; align-items: center; width: 100%; padding: 14px 16px;
+  border: none; background: none; font: inherit; text-align: left; cursor: pointer; color: inherit;
+  &:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; border-radius: 12px; }
+}
+.recipe__titles { display: flex; flex-direction: column; min-width: 0; }
+.recipe__t { font-weight: 700; font-size: 14px; color: var(--color-text); }
+.recipe__d { font-size: 12.5px; color: var(--color-text-muted); margin-top: 2px; }
+.recipe__meta { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--color-text-light); white-space: nowrap; }
+.recipe__chev { width: 14px; height: 14px; transition: transform 0.15s; }
+.recipe.is-open .recipe__chev { transform: rotate(90deg); }
+.recipe__steps { border-top: 1px solid var(--color-border); padding: 16px 18px 18px; }
+.steps { list-style: none; margin: 0; padding: 0; }
+.step {
+  position: relative; display: flex; gap: 14px; padding-bottom: 16px;
+  &::before { content: ''; position: absolute; left: 13px; top: 28px; bottom: 0; width: 2px; background: var(--color-border); }
+  &:last-child { padding-bottom: 0; &::before { display: none; } }
+}
+.step__n {
+  position: relative; z-index: 1; width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+  background: var(--color-accent-soft); color: var(--color-accent-hover); font-weight: 700; font-size: 13px; display: grid; place-items: center;
+}
+.step__body { padding-top: 4px; font-size: 13.5px; line-height: 1.65; color: #334155; }
+.step__go {
+  display: inline-flex; align-items: center; gap: 4px; border: none; background: none; padding: 0; font: inherit;
+  font-size: 12.5px; font-weight: 600; color: var(--color-accent-hover); text-decoration: none; cursor: pointer;
+  &:hover { text-decoration: underline; }
+}
+.step__arrow { width: 12px; height: 12px; }
+.done-line {
+  margin-top: 16px; padding: 9px 12px; border-radius: 10px; font-size: 13px; line-height: 1.6;
+  color: #065f46; background: #ecfdf5; border: 1px solid #a7f3d0;
+}
+
+/* "Why can't I…?" fixes */
+.fixes { display: grid; gap: 8px; margin-top: 12px; }
+.fix {
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; scroll-margin-top: 16px;
+  &[open] { border-color: #fde68a; }
+}
+.fix summary {
+  display: flex; align-items: center; gap: 10px; padding: 12px 16px; cursor: pointer; list-style: none;
+  font-weight: 600; font-size: 14px; color: var(--color-text);
+  &::-webkit-details-marker { display: none; }
+  &:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; border-radius: 12px; }
+}
+.fix__q {
+  width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center;
+  background: var(--color-warning-soft); color: #b45309; font-size: 12px; font-weight: 800;
+}
+.fix__topic { font-size: 11px; font-weight: 600; color: var(--color-text-light); }
+.fix__chev { width: 14px; height: 14px; margin-left: auto; color: var(--color-text-light); transition: transform 0.15s; }
+.fix[open] .fix__chev { transform: rotate(90deg); }
+.fix__body { display: grid; gap: 6px; padding: 0 16px 14px 48px; font-size: 13.5px; line-height: 1.65; color: #334155; }
+.fix__row { display: flex; gap: 8px; }
+.fix__row > b { width: 40px; flex-shrink: 0; padding-top: 2px; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-text-muted); }
+
+/* Topic cards */
+.topicsgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+.tcard {
+  display: block; padding: 14px; text-decoration: none; color: inherit;
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px;
+  &:hover { border-color: #bfdbfe; }
+  &.is-dim { opacity: 0.45; }
+  .tile { width: 28px; height: 28px; border-radius: 8px; app-guide-icon { width: 15px; height: 15px; } }
+}
+.tcard__t { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13.5px; margin-top: 10px; color: var(--color-text); }
+.tcard__d { display: block; font-size: 12.5px; color: var(--color-text-muted); margin-top: 3px; line-height: 1.5; }
+.soon {
+  font-size: 10px; font-weight: 600; color: var(--color-text-light);
+  border: 1px solid var(--color-border); border-radius: 999px; padding: 0 6px; white-space: nowrap;
+}
+
 @media (max-width: 1100px) {
-  .quick, .rolegrid, .cards { grid-template-columns: 1fr; }
+  .quick, .rolegrid, .cards, .recipes { grid-template-columns: 1fr; }
+  .topicsgrid { grid-template-columns: 1fr 1fr; }
 }

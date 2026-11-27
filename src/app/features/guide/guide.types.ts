@@ -45,7 +45,39 @@ export type GuideBlock =
   /** The annotated top bar picture with numbered pins. */
   | { kind: 'topbar'; pins: readonly { title: string; text: GuideText }[] }
   /** Previews of the messages at the top of the admin pages, each with what to do. */
-  | { kind: 'banners'; items: readonly { tone: 'info' | 'due' | 'stop' | 'lock'; banner: GuideText; link?: string; whatLabel: string; what: GuideText }[] };
+  | { kind: 'banners'; items: readonly { tone: 'info' | 'due' | 'stop' | 'lock'; banner: GuideText; link?: string; whatLabel: string; what: GuideText }[] }
+  /** All "How do I…?" recipes (guide-recipes.ts), as cards that open into steps. */
+  | { kind: 'recipes' }
+  /** "Why can't I…?" fixes by id (guide-fixes.ts); `showTopic` names the topic each one belongs to. */
+  | { kind: 'fixes'; ids: readonly string[]; showTopic?: boolean }
+  /** Cards for every topic but the home page. */
+  | { kind: 'topics' };
+
+/** A "How do I…?" recipe: a common job in numbered steps, each naming the exact button. */
+export interface GuideRecipe {
+  id: string;
+  icon: GuideIconName;
+  title: string;
+  summary: string;
+  roles: readonly GuideRole[];
+  minutes: number;
+  steps: readonly { text: GuideText; open?: { label: string; route: string } }[];
+  /** What happens at the end (green line). */
+  done: GuideText;
+  /** Recipe to do next, if any. */
+  next?: string;
+}
+
+/** A "Why can't I…?" fix: what people see, the real reason, and what to do. */
+export interface GuideFix {
+  id: string;
+  question: string;
+  why: GuideText;
+  fix: GuideText;
+  roles: readonly GuideRole[];
+  /** Topic it belongs to. */
+  topic: string;
+}
 
 export interface GuideCard {
   icon: GuideIconName;

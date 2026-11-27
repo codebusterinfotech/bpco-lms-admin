@@ -81,8 +81,8 @@ export class GuidePageComponent implements OnInit {
   readonly groupLabel = computed(() => GUIDE_GROUPS.find((g) => g.id === this.topic().group)?.label ?? '');
   readonly prev = computed(() => GUIDE_TOPICS[GUIDE_TOPICS.indexOf(this.topic()) - 1] ?? null);
   readonly next = computed(() => GUIDE_TOPICS[GUIDE_TOPICS.indexOf(this.topic()) + 1] ?? null);
-  /** Home page "Browse topics" cards: every topic but home. */
-  readonly browseTopics = GUIDE_TOPICS.filter((t) => t.id !== GUIDE_HOME_ID);
+  /** The address #fragment: a section, or "r-<recipe>" / "f-<fix>" (opened by the blocks). */
+  readonly focus = signal<string | null>(null);
 
   private fragment: string | null = null;
   private scroller: HTMLElement | null = null;
@@ -101,6 +101,7 @@ export class GuidePageComponent implements OnInit {
     });
     this.route.fragment.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((f) => {
       this.fragment = f;
+      this.focus.set(f);
       if (f) this.afterRender(() => this.scrollToSection(f));
     });
 

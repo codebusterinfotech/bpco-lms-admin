@@ -114,5 +114,11 @@ export const GETTING_AROUND: GuideTopicContent = {
         },
       ],
     },
+    {
+      id: 'fixes',
+      title: "Why can't I…?",
+      roles: GUIDE_ROLES,
+      blocks: [{ kind: 'fixes', ids: ['cant-open-admin', 'menu-item-missing', 'switch-workspace-missing', 'two-factor-first'] }],
+    },
   ],
 };
