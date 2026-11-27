@@ -131,6 +131,8 @@ const OTHER_WORDS: Readonly<Record<string, readonly string[]>> = {
   deadline: ['due date', 'due'], late: ['overdue'], expiry: ['expired', 'validity'], expire: ['expired', 'validity'],
   add: ['invite'], hire: ['invite'], joiner: ['invite', 'cohort'], csv: ['import'], excel: ['import'], spreadsheet: ['import'],
   boss: ['reporting manager', 'manager'], team: ['my team'],
+  space: ['storage'], quota: ['storage', 'plan'], gb: ['storage'], full: ['storage'], trash: ['delete', 'deleted'], bin: ['delete', 'deleted'],
+  restore: ['deleted'], undelete: ['restore', 'deleted'], retention: ['kept', 'keep deleted'], purge: ['removed', 'delete'],
   diploma: ['certificate'], award: ['certificate'], signed: ['signatory'], qr: ['verify'], reissue: ['re-issue'], revoked: ['revoke'],
   unenrol: ['cancel'], unenroll: ['cancel'], reminder: ['remind', 'reminder'], nudge: ['reminder'],
 };

@@ -32,7 +32,9 @@ describe('guide search', () => {
 
   it('other words count: 2FA finds two-factor, remove finds delete, left finds deactivate', () => {
     expect(titles('2FA')).toEqual(expect.arrayContaining(['fix:Every page sends me to two-factor setup', 'term:Two-factor sign-in', 'menu:General']));
-    expect(titles('remove')).toContain('topic:Storage and deleting');
+    // Once every topic is written, the top results for "remove" are the Storage sections themselves.
+    const remove = searchGuide(index, 'remove', everyone);
+    expect(remove.some((h) => h.topic === 'storage' && /delet/i.test(h.title))).toBe(true);
     expect(titles('someone left')).toContain('recipe:Deactivate someone who left');
   });
 
@@ -111,5 +113,13 @@ describe('guide search', () => {
   it('topic i: people words find the People topic and its fixes', () => {
     expect(searchGuide(index, 'csv', everyone).some((h) => h.topic === 'people' && h.fragment === 'users')).toBe(true);
     expect(searchGuide(index, 'reporting manager', everyone).some((h) => h.kind === 'fix' && h.fragment === 'f-manager-not-listed')).toBe(true);
+  });
+  it('topic f: storage and deleting words find the Storage topic and its fixes', () => {
+    expect(searchGuide(index, 'quota', everyone).some((h) => h.topic === 'storage' && h.fragment === 'counts')).toBe(true);
+    // "retention" finds the keep-time parts only, not every text with the word "keep" (seen in the browser).
+    const retention = searchGuide(index, 'retention', everyone);
+    expect(retention.some((h) => h.topic === 'storage' && h.fragment === 'keep')).toBe(true);
+    expect(retention.some((h) => h.kind === 'fix')).toBe(false);
+    expect(searchGuide(index, "can't delete a lesson", everyone).some((h) => h.kind === 'fix' && h.fragment === 'f-lesson-cant-delete')).toBe(true);
   });
 });

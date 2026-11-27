@@ -632,3 +632,23 @@ test('OP97-32 Show for one role leaves out quick-start steps that link to sectio
   await page.goto(adminUrl('/guide/enrolments'));
   await expect(article(page).locator('.qstep')).toHaveCount(3);
 });
+
+// ---- Topic f: Storage and deleting ----
+
+test('OP97-33 Storage and deleting: written, with what counts, low storage, replacing, deleting, keep time and its fixes', async ({ page }) => {
+  await signIn(page, fx.users.admin.email, fx.users.admin.password);
+  await page.goto(adminUrl('/guide/storage'));
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Storage and deleting' })).toBeVisible();
+  await expect(page.getByTestId('guide-soon')).toHaveCount(0);
+  expect(await sectionIds(page)).toEqual(['counts', 'low', 'replace', 'delete-lesson', 'delete-course', 'keep', 'fixes']);
+  await expect(article(page).locator('section[data-section="replace"]')).toContainText('7 days');
+  await expect(article(page).locator('section[data-section="keep"]')).toContainText('30 days unless you change it, from 1 to 3650');
+  await expect(article(page).locator('section[data-section="delete-course"] .callout--warn')).toContainText('No restore');
+  await expect(article(page).locator('[data-card="General"]').getByRole('link', { name: 'Open General' })).toHaveAttribute('href', '/admin/settings');
+  await expect(article(page).locator('section[data-section="fixes"] [data-fix]')).toHaveCount(2);
+
+  // Every topic is written now, except Quizzes (on hold until the quiz audit, OP160).
+  await expect(topics(page).locator('.topic .soon')).toHaveCount(1);
+  await expect(topics(page).locator('.topic[data-topic="quizzes"] .soon')).toHaveCount(1);
+});

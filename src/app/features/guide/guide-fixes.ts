@@ -112,6 +112,20 @@ export const GUIDE_FIXES: readonly GuideFix[] = [
     why: "Your plan's user limit is reached.",
     fix: 'Upgrade your plan, or deactivate someone who has left.',
   },
+  // Topic f (approved 2026-11-28): lessons.service.ts (progress blocks a delete unless the workspace setting
+  // is on), workspace-limits (storage full refuses uploads), upload limits.
+  {
+    id: 'lesson-cant-delete', topic: 'storage', roles: ['admin', 'instructor'],
+    question: "I can't delete a lesson",
+    why: 'Learners have started it.',
+    fix: 'An admin can turn on **Allow deleting lessons that have learner progress** in `Settings › General`.',
+  },
+  {
+    id: 'upload-refused', topic: 'storage', roles: ['admin', 'instructor'],
+    question: "I can't upload a file",
+    why: 'Storage is full, or the file is over its size limit.',
+    fix: 'Upgrade your plan or delete old content; check the limit shown in the upload box.',
+  },
 ];
 
 /** Fixes shown on the Guide home. */
