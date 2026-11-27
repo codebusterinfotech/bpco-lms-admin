@@ -80,6 +80,8 @@ export class GuidePageComponent implements OnInit {
   readonly topic = computed<GuideTopic>(() => guideTopic(this.topicId()) ?? GUIDE_TOPICS[0]);
   readonly content = computed(() => GUIDE_CONTENT[this.topic().id] ?? null);
   readonly visibleSections = computed<GuideSection[]>(() => (this.content()?.sections ?? []).filter((s) => this.visible(s.roles)));
+  /** Sections hidden by "Show for": quick-start steps that link to one are left out (topic i, manager view). */
+  readonly hiddenSectionIds = computed<string[]>(() => (this.content()?.sections ?? []).filter((s) => !this.visible(s.roles)).map((s) => s.id));
   readonly groups = computed(() =>
     GUIDE_GROUPS.map((g) => ({ ...g, topics: GUIDE_TOPICS.filter((t) => t.group === g.id) })),
   );

@@ -1,8 +1,10 @@
 @for (b of blocks(); track $index) {
   @switch (b.kind) {
     @case ('quick') {
+      @if (quickSteps(b.steps); as steps) {
+      @if (steps.length) {
       <div class="quick">
-        @for (s of b.steps; track $index; let i = $index) {
+        @for (s of steps; track $index; let i = $index) {
           <div class="qstep">
             <span class="qstep__n">{{ i + 1 }}</span>
             <div class="qstep__t">{{ s.title }}</div>
@@ -11,6 +13,8 @@
           </div>
         }
       </div>
+      }
+      }
     }
     @case ('p') { <p class="p"><app-guide-text [text]="b.text" /></p> }
     @case ('h3') { <h3 class="h3">{{ b.text }}</h3> }

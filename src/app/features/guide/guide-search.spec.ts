@@ -108,4 +108,8 @@ describe('guide search', () => {
     expect(searchGuide(index, 'name wrong certificate', everyone).some((h) => h.kind === 'fix' && h.fragment === 'f-cert-name-wrong')).toBe(true);
     expect(searchGuide(index, 'revoked', everyone).some((h) => h.topic === 'certificates' && h.fragment === 'reissue')).toBe(true);
   });
+  it('topic i: people words find the People topic and its fixes', () => {
+    expect(searchGuide(index, 'csv', everyone).some((h) => h.topic === 'people' && h.fragment === 'users')).toBe(true);
+    expect(searchGuide(index, 'reporting manager', everyone).some((h) => h.kind === 'fix' && h.fragment === 'f-manager-not-listed')).toBe(true);
+  });
 });

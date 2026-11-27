@@ -27,6 +27,8 @@ export class GuideBlocksComponent {
   readonly audience = input<GuideAudience>('all');
   /** The address #fragment: "r-<recipe>" opens that recipe, "f-<fix>" opens that fix. */
   readonly focus = input<string | null>(null);
+  /** Sections hidden by "Show for"; quick-start steps that link to one are left out. */
+  readonly hiddenSections = input<readonly string[]>([]);
 
   readonly roleLabel = GUIDE_ROLE_LABEL;
   readonly recipes = GUIDE_RECIPES;
@@ -47,6 +49,12 @@ export class GuideBlocksComponent {
   visible(roles: readonly GuideRole[]): boolean {
     const a = this.audience();
     return a === 'all' || roles.includes(a);
+  }
+
+  /** Quick-start steps for the reader: a step that links to a hidden section is left out. */
+  quickSteps<T extends { section?: string }>(steps: readonly T[]): T[] {
+    const hidden = this.hiddenSections();
+    return steps.filter((s) => !s.section || !hidden.includes(s.section));
   }
 
   anyVisible(items: readonly { roles: readonly GuideRole[] }[]): boolean {

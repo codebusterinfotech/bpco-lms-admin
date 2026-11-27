@@ -84,7 +84,7 @@
         }
 
         @if (content(); as c) {
-          @if (c.intro) { <app-guide-blocks [blocks]="c.intro" [audience]="audience()" [focus]="focus()" /> }
+          @if (c.intro) { <app-guide-blocks [blocks]="c.intro" [audience]="audience()" [focus]="focus()" [hiddenSections]="hiddenSectionIds()" /> }
           @for (s of visibleSections(); track s.id) {
             <section class="sec" [id]="domId(s.id)" [attr.data-section]="s.id">
               <h2>

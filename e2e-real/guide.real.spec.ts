@@ -135,7 +135,7 @@ test('OP97-06 Getting around: sections, menu cards with Open links, and a glossa
   await term.scrollIntoViewIfNeeded();
   await term.hover();
   await expect(term.locator('.term__pop')).toBeVisible();
-  await expect(term.locator('.term__pop')).toContainText('Each person belongs to one department.');
+  await expect(term.locator('.term__pop')).toContainText('Each person can be in one department, or none.');
 
   // The quick-start step goes to its section.
   await article(page).getByRole('link', { name: 'Tour the menu' }).click();
@@ -598,4 +598,37 @@ test('OP97-30 Certificates: written, with signatories, issuing, per-course setti
   // Topic c no longer mentions a certificate given on passing a quiz (no such setting on screen).
   await page.goto(adminUrl('/guide/publishing#checklist'));
   await expect(article(page).locator('section[data-section="checklist"]')).not.toContainText('passing a quiz');
+});
+
+// ---- Topic i: People ----
+
+test('OP97-31 People: written, with users, deactivating, the user limit, departments, cohorts, My Team and its fixes', async ({ page }) => {
+  await signIn(page, fx.users.admin.email, fx.users.admin.password);
+  await page.goto(adminUrl('/guide/people'));
+
+  await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeVisible();
+  await expect(page.getByTestId('guide-soon')).toHaveCount(0);
+  expect(await sectionIds(page)).toEqual(['users', 'deactivate', 'limit', 'departments', 'cohorts', 'my-team', 'fixes']);
+  await expect(article(page).locator('[data-card="Users"]').getByRole('link', { name: 'Open Users' })).toHaveAttribute('href', '/admin/users');
+  await expect(article(page).locator('section[data-section="fixes"] [data-fix]')).toHaveCount(2);
+
+  // The glossary word Department now allows no department.
+  const dept = article(page).locator('a.term[data-term="department"]').first();
+  await dept.scrollIntoViewIfNeeded();
+  await dept.hover();
+  await expect(dept.locator('.term__pop')).toContainText('one department, or none');
+});
+
+test('OP97-32 Show for one role leaves out quick-start steps that link to sections it hides', async ({ page }) => {
+  await signIn(page, fx.users.admin.email, fx.users.admin.password);
+  await page.goto(adminUrl('/guide/people'));
+  await expect(article(page).locator('.qstep')).toHaveCount(3);
+
+  await showFor(page).getByRole('radio', { name: 'Manager' }).click();
+  await expect(article(page).locator('section[data-section]')).toHaveCount(1);
+  await expect(article(page).locator('.qstep')).toHaveCount(0);
+
+  // Enrolments: every step links to a part managers also see.
+  await page.goto(adminUrl('/guide/enrolments'));
+  await expect(article(page).locator('.qstep')).toHaveCount(3);
 });

@@ -129,6 +129,8 @@ const OTHER_WORDS: Readonly<Record<string, readonly string[]>> = {
   live: ['publish', 'published'], launch: ['publish'], unpublish: ['archive'], hide: ['archive'], retire: ['archive'],
   'read-only': ['archived'], locked: ['fixed', 'read-only'],
   deadline: ['due date', 'due'], late: ['overdue'], expiry: ['expired', 'validity'], expire: ['expired', 'validity'],
+  add: ['invite'], hire: ['invite'], joiner: ['invite', 'cohort'], csv: ['import'], excel: ['import'], spreadsheet: ['import'],
+  boss: ['reporting manager', 'manager'], team: ['my team'],
   diploma: ['certificate'], award: ['certificate'], signed: ['signatory'], qr: ['verify'], reissue: ['re-issue'], revoked: ['revoke'],
   unenrol: ['cancel'], unenroll: ['cancel'], reminder: ['remind', 'reminder'], nudge: ['reminder'],
 };

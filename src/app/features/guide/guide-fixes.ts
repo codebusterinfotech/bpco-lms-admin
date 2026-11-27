@@ -98,6 +98,20 @@ export const GUIDE_FIXES: readonly GuideFix[] = [
     why: 'Certificates keep the details from the day they were issued.',
     fix: 'Correct the name in `Users`, then [[Re-issue]] the certificate in `Reports Hub › Certificate Issuance`.',
   },
+  // Topic i (approved 2026-11-28): users-admin.service.ts (reporting manager must hold the Manager role),
+  // workspace-limits (user limit).
+  {
+    id: 'manager-not-listed', topic: 'people', roles: ['admin'],
+    question: "I can't pick someone as reporting manager",
+    why: 'Only people with the Manager role are listed.',
+    fix: 'Give them the Manager role in [[Edit user]] first.',
+  },
+  {
+    id: 'user-limit', topic: 'people', roles: ['admin'],
+    question: "I can't add a new person",
+    why: "Your plan's user limit is reached.",
+    fix: 'Upgrade your plan, or deactivate someone who has left.',
+  },
 ];
 
 /** Fixes shown on the Guide home. */

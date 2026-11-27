@@ -9,7 +9,7 @@ export const GUIDE_TERMS: readonly GuideTerm[] = [
   { key: 'category', title: 'Category', text: 'A group for courses, such as Safety or Onboarding. Every course has one.', see: 'getting-around' },
   { key: 'collaborator', title: 'Collaborator', text: "Someone an admin added to a course so they can edit it. They cannot change the owner or delete the course.", see: 'courses' },
   { key: 'cohort', title: 'Cohort', text: 'A named group of people, such as a joining batch. Assign a course to the whole group at once.', see: 'people' },
-  { key: 'department', title: 'Department', text: 'A part of your company, such as Sales. Each person belongs to one department.', see: 'people' },
+  { key: 'department', title: 'Department', text: 'A part of your company, such as Sales. Each person can be in one department, or none.', see: 'people' },
   { key: 'draft', title: 'Draft', text: 'A course still being built. It cannot be assigned until it is published.', see: 'publishing' },
   { key: 'drip', title: 'Drip', text: 'Lessons that open over time or in order, instead of all at once.', see: 'drip' },
   { key: 'enrolment', title: 'Enrolment', text: "One person's place in one course, with their progress and due date.", see: 'enrolments' },
