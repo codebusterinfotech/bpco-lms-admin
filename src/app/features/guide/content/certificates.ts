@@ -93,7 +93,7 @@ export const CERTIFICATES: GuideTopicContent = {
         {
           kind: 'list',
           items: [
-            '[[Re-issue]]: keeps the same ID and issue date, and refreshes the learner\'s name, course title, signatory and template on a new PDF. Give a reason (kept in the Audit log); you can choose to notify the learner. Use it after fixing a name or changing the template: template changes reach only certificates issued or re-issued after the change.',
+            '[[Re-issue]]: keeps the same ID, issue date and expiry date, and refreshes the learner\'s name, course title, signatory and template on a new PDF. Give a reason (kept in the Audit log); you can choose to notify the learner. Use it after fixing a name or changing the template: template changes reach only certificates issued or re-issued after the change.',
           ],
         },
         { kind: 'callout', tone: 'warn', title: 'Revoke is permanent', text: '[[Revoke]] deletes the PDF, the verify page shows it as revoked, and the learner sees a Revoked badge. Give a reason. The learner is not notified.' },

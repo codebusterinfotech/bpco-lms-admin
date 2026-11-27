@@ -2,7 +2,7 @@
 <div class="page-head">
   <nav class="crumbs"><span>Settings</span><span class="sep">/</span><span class="current">Certificates</span></nav>
   <h1>Certificates</h1>
-  <p>Configure how certificates look, who signs them, and which courses issue them. Template changes apply to new certificates and regenerate cached ones on next download.</p>
+  <p>Configure how certificates look, who signs them, and which courses issue them. Template changes apply to certificates issued from now on. Certificates already issued keep their look until you re-issue them.</p>
 </div>
 
 @if (loading()) {
@@ -53,12 +53,12 @@
         <div class="field">
           <div class="label-row"><label for="cs-subtitle">Subtitle</label><span class="counter">Optional · {{ subtitle.length }} / 200</span></div>
           <input id="cs-subtitle" type="text" [(ngModel)]="subtitle" maxlength="200">
-          <div class="helper">Small text above the learner name.</div>
+          <div class="helper">Small text below the learner name, above the course title.</div>
         </div>
         <div class="field">
           <div class="label-row"><label for="cs-secondary-line">Secondary line</label><span class="counter">Optional · {{ secondary.length }} / 200</span></div>
           <input id="cs-secondary-line" type="text" [(ngModel)]="secondary" maxlength="200" placeholder="e.g. Awarded on completion of the course">
-          <div class="helper">Extra line under the subtitle.</div>
+          <div class="helper">Extra line under the course title.</div>
         </div>
 
         <div class="field-row">
@@ -79,7 +79,7 @@
               <div class="logo-mini">
                 @if (template()?.logo_url; as u) { <img [src]="u" alt="Workspace logo" /> } @else { A }
               </div>
-              <div class="logo-meta"><div class="name">{{ template()?.logo_url ? 'Custom logo' : 'No logo set' }}</div><div class="size">Set in Settings → Branding · rendered top-left on the certificate</div></div>
+              <div class="logo-meta"><div class="name">{{ template()?.logo_url ? 'Custom logo' : 'No logo set' }}</div><div class="size">Set in Settings › General › Branding · shown top-left on the certificate</div></div>
             </div>
           </div>
         </div>
@@ -91,7 +91,8 @@
         <div class="field">
           <label for="cs-signatory">Signatory</label>
           <select id="cs-signatory" #defaultSelect [(ngModel)]="defaultSigId">
-            <option value="">— None —</option>
+            <!-- OP155: a default cannot be removed, only replaced, so "None" is offered only before there is one. -->
+            @if (!defaultSigId) { <option value="" disabled>Choose a signatory</option> }
             @for (s of activeSignatories(); track s.id) { <option [value]="s.id">{{ s.full_name }}, {{ s.designation }}</option> }
           </select>
           <div class="helper">Only active signatories appear here. Manage the full list below.</div>
@@ -120,7 +121,7 @@
   <!-- SIGNATORIES -->
   <section class="sig-section">
     <div class="section-head">
-      <div><h2>Signatories</h2><p>People who can sign certificates. The default is used unless a course sets an override.</p></div>
+      <div><h2>Signatories</h2><p>People who can sign certificates. The default is used unless a course sets an override. To archive the default, make another signatory the default first.</p></div>
       <div class="section-actions">
         <label class="toggle-archived"><input type="checkbox" [ngModel]="showArchived()" (ngModelChange)="toggleShowArchived()"> Show archived</label>
         <button class="btn btn-primary" (click)="openAdd()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg> Add signatory</button>
@@ -156,7 +157,8 @@
                 <div class="row-menu">
                   <button (click)="openEdit(s)">Edit</button>
                   @if (!s.is_default && !s.archived_at) { <button (click)="makeDefault(s)">Make default</button> }
-                  @if (!s.archived_at) { <button class="danger" (click)="archive(s)">Archive</button> }
+                  <!-- OP155: the default cannot be archived (the API refuses); make another signatory the default first. -->
+                  @if (!s.archived_at && !s.is_default) { <button class="danger" (click)="archive(s)">Archive</button> }
                 </div>
               }
             </div>
