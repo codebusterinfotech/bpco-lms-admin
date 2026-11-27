@@ -20,13 +20,64 @@ export interface GuideGroup {
 /** Icon names drawn by GuideIconComponent. */
 export type GuideIconName =
   | 'guide' | 'home' | 'compass' | 'book' | 'rocket' | 'lock' | 'quiz' | 'userplus' | 'award'
-  | 'users' | 'database' | 'abc' | 'spark' | 'clock';
+  | 'users' | 'database' | 'abc' | 'spark' | 'clock'
+  | 'dash' | 'building' | 'layers' | 'team' | 'tag' | 'chart' | 'list' | 'settings' | 'bell'
+  | 'shield' | 'swap' | 'link' | 'arrow' | 'tip' | 'info' | 'warn' | 'pause';
+
+/**
+ * Guide text with a small safe markup (rendered by GuideTextComponent, never as HTML):
+ * **bold**, [[Button label]] for a button chip, {{term}} or {{term|shown words}} for a glossary word,
+ * and `Menu › Page` for a menu path.
+ */
+export type GuideText = string;
+
+export type GuideBlock =
+  /** Numbered "quick start" boxes at the top of a topic; `section` links to a section of the same topic. */
+  | { kind: 'quick'; steps: readonly { title: string; text: GuideText; section?: string; linkText?: string }[] }
+  | { kind: 'p'; text: GuideText }
+  | { kind: 'h3'; text: string }
+  | { kind: 'callout'; tone: 'tip' | 'note' | 'warn'; title: string; text: GuideText }
+  /** One card per role: what that role can do and which menu items it sees. */
+  | { kind: 'roles'; items: readonly { role: GuideRole; text: GuideText; chips: readonly string[] }[] }
+  /** Menu cards: icon, name, text, who sees it, and an "Open" link into the app. The optional title
+   *  is a small heading shown only while at least one card is visible for the "Show for" choice. */
+  | { kind: 'cards'; title?: string; items: readonly GuideCard[] }
+  /** The annotated top bar picture with numbered pins. */
+  | { kind: 'topbar'; pins: readonly { title: string; text: GuideText }[] }
+  /** Previews of the messages at the top of the admin pages, each with what to do. */
+  | { kind: 'banners'; items: readonly { tone: 'info' | 'due' | 'stop' | 'lock'; banner: GuideText; link?: string; whatLabel: string; what: GuideText }[] };
+
+export interface GuideCard {
+  icon: GuideIconName;
+  name: string;
+  text: GuideText;
+  /** Who sees this menu item; the role pills show only when not everyone does. */
+  roles: readonly GuideRole[];
+  /** Admin app route the "Open" link goes to; shown only when the reader may open that page. */
+  route: string;
+}
 
 /** A section inside a topic: one "On this page" entry and one copyable link (#id). */
 export interface GuideSection {
   id: string;
   title: string;
   roles: readonly GuideRole[];
+  blocks: readonly GuideBlock[];
+}
+
+/** The written body of a topic. */
+export interface GuideTopicContent {
+  intro?: readonly GuideBlock[];
+  sections: readonly GuideSection[];
+}
+
+/** One glossary word: hover meaning in the text, and an entry on the Glossary page. */
+export interface GuideTerm {
+  key: string;
+  title: string;
+  text: string;
+  /** Topic id with more about it. */
+  see: string;
 }
 
 /** A topic: one page of the guide, at /guide/:id (the home page is id "home" at /guide). */
@@ -44,5 +95,4 @@ export interface GuideTopic {
   soon?: boolean;
   /** Extra words for search (part 4), for topics not written yet. */
   searchWords?: string;
-  sections?: readonly GuideSection[];
 }

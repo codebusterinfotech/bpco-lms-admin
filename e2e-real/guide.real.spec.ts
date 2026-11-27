@@ -107,3 +107,100 @@ test('OP97-04 an instructor and a manager open the guide; Show for starts on the
   await expect(showFor(other).getByRole('radio', { name: 'Manager' })).toHaveAttribute('aria-checked', 'true');
   await other.close();
 });
+
+// ---- Part 2: written topics (content blocks), glossary words, copy link, "On this page" ----
+
+const article = (page: Page) => page.getByTestId('guide-article');
+const sectionIds = (page: Page) => article(page).locator('section[data-section]').evaluateAll((els) => els.map((e) => e.getAttribute('data-section')));
+const rail = (page: Page) => page.getByTestId('guide-on-this-page');
+
+test('OP97-06 Getting around: sections, menu cards with Open links, and a glossary word with its meaning', async ({ page }) => {
+  await signIn(page, fx.users.admin.email, fx.users.admin.password);
+  await page.goto(adminUrl('/guide/getting-around'));
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Getting around' })).toBeVisible();
+  await expect(page.getByTestId('guide-soon')).toHaveCount(0);
+  await expect(topics(page).locator('.topic[data-topic="getting-around"] .soon')).toHaveCount(0);
+  expect(await sectionIds(page)).toEqual(['who', 'menu', 'topbar', 'messages']);
+  await expect(rail(page).locator('a')).toHaveText(['Who can open it', 'The side menu', 'The top bar', 'Messages you may see']);
+
+  // A menu card opens its page.
+  const users = article(page).locator('[data-card="Users"]');
+  await expect(users.getByRole('link', { name: 'Open Users' })).toHaveAttribute('href', '/admin/users');
+
+  // A glossary word: dotted, its meaning on hover, links to the Glossary.
+  const term = article(page).locator('a.term[data-term="department"]');
+  await expect(term).toHaveAttribute('href', '/admin/guide/glossary#g-department');
+  await term.scrollIntoViewIfNeeded();
+  await term.hover();
+  await expect(term.locator('.term__pop')).toBeVisible();
+  await expect(term.locator('.term__pop')).toContainText('Each person belongs to one department.');
+
+  // The quick-start step goes to its section.
+  await article(page).getByRole('link', { name: 'Tour the menu' }).click();
+  await expect(page).toHaveURL(adminUrl('/guide/getting-around#menu'));
+});
+
+test('OP97-07 a direct link opens at its section, and On this page follows', async ({ page }) => {
+  await page.setViewportSize({ width: 1536, height: 860 }); // "On this page" shows on screens wider than 1280 px
+  await signIn(page, fx.users.admin.email, fx.users.admin.password);
+  await page.goto(adminUrl('/guide/getting-around#messages'));
+
+  const messages = article(page).locator('section[data-section="messages"]');
+  await expect(messages).toBeInViewport();
+  await expect(rail(page).locator('a.is-active')).toHaveText('Messages you may see');
+
+  await rail(page).getByRole('link', { name: 'Who can open it' }).click();
+  await expect(page).toHaveURL(adminUrl('/guide/getting-around#who'));
+  await expect(article(page).locator('section[data-section="who"]')).toBeInViewport();
+  await expect(rail(page).locator('a.is-active')).toHaveText('Who can open it');
+});
+
+test('OP97-08 Show for one role hides other roles\' sections, cards and empty headings; Show everything brings them back', async ({ page }) => {
+  await signIn(page, fx.users.admin.email, fx.users.admin.password);
+  await page.goto(adminUrl('/guide/getting-around'));
+
+  await showFor(page).getByRole('radio', { name: 'Instructor' }).click();
+  await expect(page.getByTestId('guide-filtered')).toContainText('Showing the Instructor view.');
+  expect(await sectionIds(page)).toEqual(['who', 'menu', 'topbar']);
+  await expect(rail(page).locator('a')).toHaveCount(3);
+  await expect(article(page).locator('[data-card="Users"]')).toHaveCount(0);
+  await expect(article(page).locator('[data-card="Courses"]')).toHaveCount(1);
+  await expect(article(page).locator('h3', { hasText: 'Workspace' })).toHaveCount(0); // all its cards are hidden
+  await expect(article(page).locator('.rolecard')).toHaveCount(1);
+
+  await page.getByRole('button', { name: 'Show everything' }).click();
+  await expect(showFor(page).getByRole('radio', { name: 'Everyone' })).toHaveAttribute('aria-checked', 'true');
+  expect(await sectionIds(page)).toEqual(['who', 'menu', 'topbar', 'messages']);
+  await expect(page.getByTestId('guide-filtered')).toHaveCount(0);
+});
+
+test.describe('copy link', () => {
+  test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
+
+  test('OP97-09 the link button on a heading copies a direct link to that section', async ({ page }) => {
+    await signIn(page, fx.users.admin.email, fx.users.admin.password);
+    await page.goto(adminUrl('/guide/getting-around'));
+    const heading = article(page).locator('section[data-section="menu"] h2');
+    await heading.hover();
+    await heading.getByTestId('guide-copy-link').click();
+    await expect(page.getByText('Link copied')).toBeVisible();
+    // The workspace address is plain http (no clipboard API there, so the page copies another way);
+    // read the clipboard from a localhost page, which the browser treats as secure.
+    const reader = await page.context().newPage();
+    await reader.goto('http://localhost:4200/admin/login');
+    expect(await reader.evaluate(() => navigator.clipboard.readText())).toBe(adminUrl('/guide/getting-around#menu'));
+    await reader.close();
+  });
+});
+
+test('OP97-10 Open links show only for pages the reader may open', async ({ page }) => {
+  const instructor = await member(['instructor'], 'open-links');
+  await signIn(page, instructor, PASSWORD);
+  await page.goto(adminUrl('/guide/getting-around'));
+  await showFor(page).getByRole('radio', { name: 'Everyone' }).click();
+
+  await expect(article(page).locator('[data-card="Courses"]').getByRole('link', { name: 'Open Courses' })).toHaveCount(1);
+  await expect(article(page).locator('[data-card="Users"]')).toHaveCount(1);
+  await expect(article(page).locator('[data-card="Users"]').getByRole('link')).toHaveCount(0);
+});

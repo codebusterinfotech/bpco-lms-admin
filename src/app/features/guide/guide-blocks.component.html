@@ -1,0 +1,93 @@
+@for (b of blocks(); track $index) {
+  @switch (b.kind) {
+    @case ('quick') {
+      <div class="quick">
+        @for (s of b.steps; track $index; let i = $index) {
+          <div class="qstep">
+            <span class="qstep__n">{{ i + 1 }}</span>
+            <div class="qstep__t">{{ s.title }}</div>
+            <div class="qstep__d"><app-guide-text [text]="s.text" /></div>
+            @if (s.section) { <a class="qstep__go" [routerLink]="[]" [fragment]="s.section">{{ s.linkText }}</a> }
+          </div>
+        }
+      </div>
+    }
+    @case ('p') { <p class="p"><app-guide-text [text]="b.text" /></p> }
+    @case ('h3') { <h3 class="h3">{{ b.text }}</h3> }
+    @case ('callout') {
+      <div class="callout" [class]="'callout callout--' + b.tone" [attr.role]="b.tone === 'warn' ? 'note' : null">
+        <app-guide-icon class="callout__icon" [name]="b.tone === 'tip' ? 'tip' : b.tone === 'warn' ? 'warn' : 'info'" />
+        <div><b class="callout__t">{{ b.title }}</b><app-guide-text [text]="b.text" /></div>
+      </div>
+    }
+    @case ('roles') {
+      <div class="rolegrid">
+        @for (r of b.items; track r.role) {
+          @if (visible([r.role])) {
+            <div class="rolecard" [attr.data-role]="r.role">
+              <span class="rtag" [class]="'rtag rtag--' + r.role"><i></i>{{ roleLabel[r.role] }}</span>
+              <div class="rolecard__d"><app-guide-text [text]="r.text" /></div>
+              <div class="chips">@for (c of r.chips; track c) { <span class="chip">{{ c }}</span> }</div>
+            </div>
+          }
+        }
+      </div>
+    }
+    @case ('cards') {
+      @if (b.title && anyVisible(b.items)) { <h3 class="h3">{{ b.title }}</h3> }
+      <div class="cards">
+        @for (c of b.items; track c.name) {
+          @if (visible(c.roles)) {
+            <div class="card" [attr.data-card]="c.name">
+              <span class="tile"><app-guide-icon [name]="c.icon" /></span>
+              <div class="card__body">
+                <div class="card__top">
+                  <span class="card__name">{{ c.name }}</span>
+                  @if (limited(c.roles)) {
+                    @for (r of c.roles; track r) { <span class="rtag rtag--sm" [class]="'rtag rtag--sm rtag--' + r"><i></i>{{ roleLabel[r] }}</span> }
+                  }
+                </div>
+                <div class="card__d"><app-guide-text [text]="c.text" /></div>
+                @if (canOpen(c)) {
+                  <a class="card__open" [routerLink]="c.route">Open {{ c.name }} <app-guide-icon name="arrow" class="card__arrow" /></a>
+                }
+              </div>
+            </div>
+          }
+        }
+      </div>
+    }
+    @case ('topbar') {
+      <div class="anno">
+        <div class="anno__bar" aria-hidden="true">
+          <span class="anno__left"><span class="pin">1</span><span class="anno__ws">W</span><b>Your workspace</b></span>
+          <span class="anno__right">
+            <span class="anno__item"><span class="pin">2</span><app-guide-icon name="quiz" class="anno__icon" /></span>
+            <span class="anno__item"><span class="pin">3</span><app-guide-icon name="bell" class="anno__icon" /></span>
+            <span class="anno__item"><span class="pin">4</span><span class="anno__avatar">YN</span>Your name</span>
+          </span>
+        </div>
+        <ol class="anno__list">
+          @for (p of b.pins; track $index; let i = $index) {
+            <li class="anno__row"><span class="pin">{{ i + 1 }}</span><div><b>{{ p.title }}</b>&ngsp;<app-guide-text [text]="p.text" /></div></li>
+          }
+        </ol>
+      </div>
+    }
+    @case ('banners') {
+      <div class="msgs">
+        @for (m of b.items; track $index) {
+          <div class="msg">
+            <div class="msg__banner" [class]="'msg__banner msg__banner--' + m.tone">
+              @if (m.tone === 'stop') { <app-guide-icon name="pause" class="msg__icon" /> }
+              @if (m.tone === 'lock') { <app-guide-icon name="shield" class="msg__icon" /> }
+              <span><app-guide-text [text]="m.banner" /></span>
+              @if (m.link) { <span class="msg__link">{{ m.link }}</span> }
+            </div>
+            <div class="msg__what"><b>{{ m.whatLabel }}</b>&ngsp;<app-guide-text [text]="m.what" /></div>
+          </div>
+        }
+      </div>
+    }
+  }
+}

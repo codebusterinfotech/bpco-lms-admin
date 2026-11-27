@@ -84,7 +84,31 @@
             }
           </div>
 
-          @if (topic().soon) {
+          @if (audience() !== 'all') {
+            <div class="filtered" data-testid="guide-filtered">
+              <app-guide-icon name="info" class="filtered__icon" />
+              <div><b>Showing the {{ audienceLabel() }} view.</b> Parts for other roles are hidden.
+                <button type="button" class="filtered__all" (click)="setAudience('all')">Show everything</button></div>
+            </div>
+          }
+
+          @if (content(); as c) {
+            @if (c.intro) { <app-guide-blocks [blocks]="c.intro" [audience]="audience()" /> }
+            @for (s of visibleSections(); track s.id) {
+              <section class="sec" [id]="domId(s.id)" [attr.data-section]="s.id">
+                <h2>
+                  {{ s.title }}
+                  @if (s.roles.length < roles.length) {
+                    @for (r of s.roles; track r) { <span class="rtag rtag--h" [class]="'rtag rtag--h rtag--' + r"><i></i>{{ roleLabel[r] }}</span> }
+                  }
+                  <button type="button" class="anchor" (click)="copyLink(s)" [attr.aria-label]="'Copy link to ' + s.title" title="Copy link to this section" data-testid="guide-copy-link">
+                    <app-guide-icon name="link" />
+                  </button>
+                </h2>
+                <app-guide-blocks [blocks]="s.blocks" [audience]="audience()" />
+              </section>
+            }
+          } @else {
             <div class="soonbox" data-testid="guide-soon">
               <b>Coming soon</b>
               This topic is being written. It will cover: {{ topic().lede }}
@@ -101,6 +125,15 @@
           </nav>
         }
       </article>
+
+      @if (visibleSections().length) {
+        <aside class="rail" aria-label="On this page" data-testid="guide-on-this-page">
+          <div class="rail__label">On this page</div>
+          @for (s of visibleSections(); track s.id) {
+            <a [routerLink]="[]" [fragment]="s.id" (click)="goSection(s.id)" [class.is-active]="activeSection() === s.id" [attr.aria-current]="activeSection() === s.id ? 'location' : null">{{ s.title }}</a>
+          }
+        </aside>
+      }
     </main>
   </div>
 </div>

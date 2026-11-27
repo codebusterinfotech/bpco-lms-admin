@@ -15,7 +15,7 @@ export const GUIDE_GROUPS: readonly GuideGroup[] = [
 export const GUIDE_TOPICS: readonly GuideTopic[] = [
   { id: GUIDE_HOME_ID, group: 'start', icon: 'home', title: 'Guide home', roles: GUIDE_ROLES, lede: 'Jobs, fixes and topics, in one place.' },
   {
-    id: 'getting-around', group: 'start', icon: 'compass', title: 'Getting around', roles: GUIDE_ROLES, soon: true,
+    id: 'getting-around', group: 'start', icon: 'compass', title: 'Getting around', roles: GUIDE_ROLES, minutes: 3,
     lede: 'Find your way in three minutes: who can open the admin panel, what each menu item is for, and the messages you may see at the top.',
     searchWords: 'menu sidebar roles top bar bell switch workspace trial plan limit paused two-factor',
   },
