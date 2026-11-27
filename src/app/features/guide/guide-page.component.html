@@ -1,0 +1,106 @@
+<div class="guide">
+  <header class="ghead">
+    <div class="ghead__row">
+      <a class="ghead__brand" [routerLink]="['/guide']" data-testid="guide-brand">
+        <span class="ghead__icon"><app-guide-icon name="guide" /></span>
+        <span>
+          <span class="ghead__title">ElevityHub Guide</span>
+          <span class="ghead__sub">How the admin panel works, in plain words</span>
+        </span>
+      </a>
+    </div>
+    <div class="roles">
+      <span id="guide-show-for">Show for</span>
+      <div class="seg" role="radiogroup" aria-labelledby="guide-show-for" data-testid="guide-show-for">
+        <button type="button" role="radio" [attr.aria-checked]="audience() === 'all'" [class.is-on]="audience() === 'all'" (click)="setAudience('all')">Everyone</button>
+        @for (r of roles; track r) {
+          <button type="button" role="radio" [attr.aria-checked]="audience() === r" [class.is-on]="audience() === r" (click)="setAudience(r)">{{ roleLabel[r] }}</button>
+        }
+      </div>
+      <span class="roles__hint">Starts on your own role</span>
+    </div>
+  </header>
+
+  <div class="gbody">
+    <nav class="gnav" aria-label="Guide topics" data-testid="guide-topics">
+      @for (g of groups(); track g.id) {
+        <div class="gnav__group">
+          <div class="gnav__glabel">{{ g.label }}</div>
+          @for (t of g.topics; track t.id) {
+            <a
+              class="topic"
+              [routerLink]="link(t)"
+              [class.is-active]="t.id === topic().id"
+              [class.is-dim]="!visible(t.roles)"
+              [attr.aria-current]="t.id === topic().id ? 'page' : null"
+              [attr.data-topic]="t.id"
+            >
+              <span class="tile"><app-guide-icon [name]="t.icon" /></span>
+              <span class="topic__name">{{ t.title }}</span>
+              @if (t.soon) { <span class="soon">Soon</span> }
+            </a>
+          }
+        </div>
+      }
+    </nav>
+
+    <main class="gmain">
+      <article class="article" data-testid="guide-article">
+        @if (topic().id === homeId) {
+          <div class="hero">
+            <span class="tile tile--xl"><app-guide-icon name="guide" /></span>
+            <div>
+              <h1>What do you want to do?</h1>
+              <p>Browse the topics below. Step-by-step help for common jobs, quick fixes and search are on their way.</p>
+            </div>
+          </div>
+          <section class="sec">
+            <h2>Browse topics</h2>
+            <div class="topicsgrid">
+              @for (t of browseTopics; track t.id) {
+                <a class="tcard" [routerLink]="link(t)" [class.is-dim]="!visible(t.roles)">
+                  <span class="tile"><app-guide-icon [name]="t.icon" /></span>
+                  <span class="tcard__t">{{ t.title }} @if (t.soon) { <span class="soon">Soon</span> }</span>
+                  <span class="tcard__d">{{ t.lede }}</span>
+                </a>
+              }
+            </div>
+          </section>
+        } @else {
+          <div class="crumbs">Guide <span aria-hidden="true">›</span> <b>{{ groupLabel() }}</b></div>
+          <div class="a-head">
+            <span class="tile tile--lg"><app-guide-icon [name]="topic().icon" /></span>
+            <div>
+              <h1 class="a-title">{{ topic().title }}</h1>
+              <p class="a-lede">{{ topic().lede }}</p>
+            </div>
+          </div>
+          <div class="meta">
+            @for (r of topic().roles; track r) {
+              <span class="rtag" [class]="'rtag rtag--' + r"><i></i>{{ roleLabel[r] }}</span>
+            }
+            @if (topic().minutes && !topic().soon) {
+              <span class="mtext"><app-guide-icon name="clock" class="mtext__icon" /> {{ topic().minutes }} min read</span>
+            }
+          </div>
+
+          @if (topic().soon) {
+            <div class="soonbox" data-testid="guide-soon">
+              <b>Coming soon</b>
+              This topic is being written. It will cover: {{ topic().lede }}
+            </div>
+          }
+
+          <nav class="pn" aria-label="Previous and next topic">
+            @if (prev(); as p) {
+              <a [routerLink]="link(p)" data-testid="guide-prev"><small>Previous</small><span>← {{ p.title }}</span></a>
+            } @else { <span></span> }
+            @if (next(); as n) {
+              <a class="next" [routerLink]="link(n)" data-testid="guide-next"><small>Next</small><span>{{ n.title }} →</span></a>
+            }
+          </nav>
+        }
+      </article>
+    </main>
+  </div>
+</div>

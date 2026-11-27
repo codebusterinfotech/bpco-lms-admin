@@ -7,6 +7,9 @@
   position: relative;
   display: grid;
   grid-template-columns: 248px 1fr;
+  /* OP97: the one row is exactly the screen height; without this it grew to fit a long side menu,
+     so the menu never scrolled and its bottom links (Guide, Switch to learner) fell off short screens. */
+  grid-template-rows: minmax(0, 1fr);
   height: 100vh;
   transition: grid-template-columns var(--transition-base);
 
@@ -25,6 +28,9 @@
   display: flex;
   flex-direction: column;
   padding: var(--space-6) var(--space-4);
+  /* OP97: never taller than the screen, so the menu list scrolls and Guide and
+     "Switch to learner" stay visible at the bottom on short screens. */
+  min-height: 0;
 }
 
 .sidebar__collapse {
@@ -98,6 +104,8 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
@@ -162,6 +170,13 @@
   flex-shrink: 0;
   background: rgba(255, 255, 255, 0.06);
 }
+
+/* OP97: Guide, just above "Switch to learner". */
+.nav-guide {
+  margin-top: var(--space-3);
+  flex-shrink: 0;
+}
+.nav-guide + .nav-switch { margin-top: var(--space-1); }
 
 /* Collapsed: hide text, center icons */
 .collapsed {
@@ -254,6 +269,13 @@
   &:hover {
     background: var(--color-surface-alt);
     color: var(--color-primary);
+  }
+
+  /* OP97: the Guide "?" while the guide is open. */
+  &--on,
+  &--on:hover {
+    background: var(--color-accent-soft);
+    color: var(--color-accent-hover);
   }
 }
 

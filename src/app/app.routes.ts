@@ -266,6 +266,17 @@ export const routes: Routes = [
             (m) => m.AuditComponent,
           ),
       },
+      {
+        // OP97: the admin guide, for every role that can open the admin panel (parent guard only).
+        path: 'guide',
+        title: 'Guide · ElevityHub Admin',
+        loadComponent: () => import('./features/guide/guide-page.component').then((m) => m.GuidePageComponent),
+      },
+      {
+        path: 'guide/:topic',
+        title: 'Guide · ElevityHub Admin',
+        loadComponent: () => import('./features/guide/guide-page.component').then((m) => m.GuidePageComponent),
+      },
     ],
   },
 
