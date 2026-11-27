@@ -67,8 +67,8 @@ export class DepartmentsComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     await this.reload();
     try {
-      const users = await this.usersApi.list({ pageSize: 100, status: 'active,locked' });
-      this.headOptions.set(users.items.map((u) => ({ label: `${u.name} · ${u.email}`, value: u.id })));
+      const users = await this.usersApi.listAll({ status: 'active,locked' });
+      this.headOptions.set(users.map((u) => ({ label: `${u.name} · ${u.email}`, value: u.id })));
     } catch {
       /* non-fatal */
     }

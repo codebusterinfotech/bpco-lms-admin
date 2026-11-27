@@ -85,8 +85,8 @@ export class OverdueAtRiskReportComponent implements OnInit {
       this.courseOptions.set([{ label: 'All courses', value: 'all' }, ...items.map((x) => ({ label: x.title, value: x.id }))]);
     } catch { /* */ }
     if (this.auth.isAdminRole) try {
-      const mg = await this.usersApi.list({ role: 'manager', pageSize: 100 } as never);
-      this.managerOptions.set([{ label: 'All managers', value: 'all' }, ...mg.items.map((x) => ({ label: x.name, value: x.id }))]);
+      const mg = await this.usersApi.listAll({ role: 'manager' });
+      this.managerOptions.set([{ label: 'All managers', value: 'all' }, ...mg.map((x) => ({ label: x.name, value: x.id }))]);
     } catch { /* */ }
   }
 

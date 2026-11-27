@@ -62,8 +62,8 @@ export class BulkUserModalComponent implements OnInit {
           .filter((c) => c.status === 'published')
           .map((c) => ({ id: c.id, name: c.title, meta: c.category?.name ?? new PluralPipe().transform(c.lesson_count, 'lesson') })));
       } else {
-        const res = await this.api.list({ role: 'manager', pageSize: 100 });
-        this.options.set(res.items.map((u) => ({ id: u.id, name: u.name, meta: u.designation ?? u.email })));
+        const res = await this.api.listAll({ role: 'manager' });
+        this.options.set(res.map((u) => ({ id: u.id, name: u.name, meta: u.designation ?? u.email })));
       }
     } catch {
       this.error.set('Could not load options.');

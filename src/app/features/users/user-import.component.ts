@@ -8,6 +8,7 @@ import { MessageService } from 'primeng/api';
 import { apiError } from '../../core/api/api-error';
 import { ImportReport, ImportRowReport, ImportRowResult, ImportUserRow } from '../../core/api/org.types';
 import { UsersApiService } from '../../core/api/users.api.service';
+import { roleLabel } from '../../shared/people-labels';
 import {
   downloadText,
   errorRowsTable,
@@ -204,7 +205,6 @@ export class UserImportComponent {
   }
 
   roleText(r: ImportRowReport): string {
-    const names: Record<string, string> = { tenant_admin: 'Admin', manager: 'Manager', instructor: 'Instructor', learner: 'Learner' };
-    return (r.roles ?? ['learner']).map((x) => names[x] ?? x).join(', ');
+    return (r.roles ?? ['learner']).map(roleLabel).join(', ');
   }
 }

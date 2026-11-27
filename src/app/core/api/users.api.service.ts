@@ -37,6 +37,20 @@ export class UsersApiService {
     return firstValueFrom(this.http.get<Paginated<UserDto>>(this.base, { params }));
   }
 
+  /**
+   * OP157 (user 4a): everyone who matches, for pickers. The API sends at most 100 a page, so
+   * the pickers used to show only the first 100 people; this reads every page.
+   */
+  async listAll(query: Omit<UsersQuery, 'page' | 'pageSize'>): Promise<UserDto[]> {
+    const pageSize = 100;
+    const first = await this.list({ ...query, page: 1, pageSize });
+    if (first.totalPages <= 1) return first.items;
+    const rest = await Promise.all(
+      Array.from({ length: first.totalPages - 1 }, (_, i) => this.list({ ...query, page: i + 2, pageSize })),
+    );
+    return [...first.items, ...rest.flatMap((r) => r.items)];
+  }
+
   get(id: string): Promise<UserDetailDto> {
     return firstValueFrom(this.http.get<UserDetailDto>(`${this.base}/${id}`));
   }

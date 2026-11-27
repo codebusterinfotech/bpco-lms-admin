@@ -39,8 +39,8 @@ export class CourseCollaboratorsComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     await this.reload();
     if (this.isAdmin) try {
-      const users = await this.usersApi.list({ pageSize: 100, status: 'active' });
-      this.userOptions.set(users.items.map((u) => ({ label: `${u.name} · ${u.email}`, value: u.id })));
+      const users = await this.usersApi.listAll({ status: 'active' });
+      this.userOptions.set(users.map((u) => ({ label: `${u.name} · ${u.email}`, value: u.id })));
     } catch { /* non-fatal */ }
   }
 

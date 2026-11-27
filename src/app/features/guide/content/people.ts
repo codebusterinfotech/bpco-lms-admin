@@ -5,7 +5,7 @@
 // out, enrolments kept, removed from cohorts, head cleared; last-admin rule; manager must hold the Manager
 // role; no delete), workspace-limits (active, pending, locked count; banner at 90%), departments (delete
 // moves people), cohorts (members at that moment, archive has no way back), My Team (direct reports).
-// Left out on purpose: the cohort archive "You can restore it later" text and other OP157 points.
+// OP157 (batch 40) made the cohort archive and deactivate confirms say the same as this topic.
 import { GuideTopicContent } from '../guide.types';
 
 export const PEOPLE: GuideTopicContent = {

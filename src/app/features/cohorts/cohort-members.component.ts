@@ -12,6 +12,7 @@ import { DepartmentsApiService } from '../../core/api/departments.api.service';
 import { apiError } from '../../core/api/api-error';
 import * as dates from '../../shared/format/dates';
 import { KeyActivateDirective } from '../../shared/a11y/key-activate.directive';
+import { ROLE_LABEL } from '../../shared/people-labels';
 
 interface PickUser {
   id: string;
@@ -25,11 +26,6 @@ interface PickDept {
   count: number;
 }
 
-const ROLE_LABEL: Record<string, string> = {
-  tenant_admin: 'Workspace Admin',
-  instructor: 'Instructor',
-  learner: 'Learner',
-};
 
 /**
  * Manage cohort members (Module 2). Matches admin-ui-packet/mockups/cohort-members-desktop.html
@@ -100,10 +96,10 @@ export class CohortMembersComponent implements OnInit {
     await this.reload();
     try {
       const [users, depts] = await Promise.all([
-        this.usersApi.list({ pageSize: 100, status: 'active,locked,pending_invite' }),
+        this.usersApi.listAll({ status: 'active,locked,pending_invite' }),
         this.deptApi.list(),
       ]);
-      this.allUsers.set(users.items.map((u) => ({ id: u.id, name: u.name, email: u.email, dept: u.department?.name ?? null })));
+      this.allUsers.set(users.map((u) => ({ id: u.id, name: u.name, email: u.email, dept: u.department?.name ?? null })));
       this.allDepts.set(depts.items.map((d) => ({ id: d.id, name: d.name, count: d.userCount })));
     } catch {
       /* non-fatal */

@@ -4,6 +4,9 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Select } from 'primeng/select';
+import { ConfirmDialog } from 'primeng/confirmdialog';
+import { ConfirmationService } from 'primeng/api';
+import { deactivateOneMessage } from '../../shared/people-labels';
 import { SelectAutoFilterDirective } from '../../shared/select-auto-filter.directive';
 import { UsersApiService } from '../../core/api/users.api.service';
 import { DepartmentsApiService } from '../../core/api/departments.api.service';
@@ -23,7 +26,7 @@ interface SelectOption {
  */
 @Component({
   selector: 'app-user-edit',
-  imports: [SelectAutoFilterDirective, TitleCasePipe, FormsModule, RouterLink, Select, UserTabsComponent],
+  imports: [SelectAutoFilterDirective, TitleCasePipe, FormsModule, RouterLink, Select, UserTabsComponent, ConfirmDialog],
   templateUrl: './user-edit.component.html',
   styleUrl: './user-edit.component.scss',
 })
@@ -32,6 +35,7 @@ export class UserEditComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private api = inject(UsersApiService);
   private deptApi = inject(DepartmentsApiService);
+  private confirm = inject(ConfirmationService);
 
   readonly userId = this.route.snapshot.paramMap.get('id') ?? '';
   readonly deptOptions = signal<SelectOption[]>([]);
@@ -70,10 +74,10 @@ export class UserEditComponent implements OnInit {
       const [u, depts, managers] = await Promise.all([
         this.api.get(this.userId),
         this.deptApi.list(),
-        this.api.list({ role: 'manager', pageSize: 100 }),
+        this.api.listAll({ role: 'manager' }),
       ]);
       this.deptOptions.set(depts.items.map((d) => ({ label: d.name, value: d.id })));
-      const opts = managers.items.filter((m) => m.id !== this.userId).map((m) => ({ label: m.name, value: m.id }));
+      const opts = managers.filter((m) => m.id !== this.userId).map((m) => ({ label: m.name, value: m.id }));
       // Keep the current manager visible even if they no longer hold the role.
       if (u.manager && !opts.some((o) => o.value === u.manager!.id)) opts.unshift({ label: u.manager.name, value: u.manager.id });
       this.managerOptions.set(opts);
@@ -108,13 +112,21 @@ export class UserEditComponent implements OnInit {
     void this.router.navigate(['/users']);
   }
 
-  async deactivate(): Promise<void> {
-    try {
-      await this.api.deactivate(this.userId);
-      void this.router.navigate(['/users']);
-    } catch (err) {
-      this.error.set(apiError(err).message ?? 'Could not deactivate the user.');
-    }
+  /** OP157: asks first, with the same words as the Users list (it used to deactivate at once). */
+  deactivate(): void {
+    this.confirm.confirm({
+      header: 'Deactivate user?',
+      message: deactivateOneMessage(this.fullName()),
+      acceptLabel: 'Deactivate', rejectLabel: 'Cancel', acceptButtonStyleClass: 'p-button-danger',
+      accept: async () => {
+        try {
+          await this.api.deactivate(this.userId);
+          void this.router.navigate(['/users']);
+        } catch (err) {
+          this.error.set(apiError(err).message ?? 'Could not deactivate the user.');
+        }
+      },
+    });
   }
 
   async save(): Promise<void> {

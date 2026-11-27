@@ -3,7 +3,7 @@ import { Component, HostListener, OnInit, computed, inject, signal } from '@angu
 import { TitleCasePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { UsersApiService } from '../../core/api/users.api.service';
-import { UserDetailDto, AssignableRole } from '../../core/api/org.types';
+import { UserDetailDto } from '../../core/api/org.types';
 import { apiError } from '../../core/api/api-error';
 import { AuthService } from '../../core/auth/auth.service';
 import { UserTabsComponent } from './user-tabs.component';
@@ -11,8 +11,8 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { ConfirmDialog } from 'primeng/confirmdialog';
 import { passwordOk } from './user-invite.component';
 import { KeyActivateDirective } from '../../shared/a11y/key-activate.directive';
+import { ROLE_LABEL } from '../../shared/people-labels';
 
-const ROLE_LABEL: Record<AssignableRole, string> = { tenant_admin: 'Workspace Admin', manager: 'Manager', instructor: 'Instructor', learner: 'Learner' };
 
 /** User detail page: header + M5 §3 tabs (enrolments / quiz history / activity, via UserTabsComponent). Mockups 04–06 + off-scope 404 (mockup 17). */
 @Component({

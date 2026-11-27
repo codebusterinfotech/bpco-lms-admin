@@ -8,6 +8,7 @@ import { ConfirmationService } from 'primeng/api';
 import { SelectAutoFilterDirective } from '../../shared/select-auto-filter.directive';
 import { CohortDto, CohortsApiService } from '../../core/api/cohorts.api.service';
 import * as dates from '../../shared/format/dates';
+import { archiveCohortMessage } from '../../shared/people-labels';
 
 type SortKey = 'name' | 'memberCount' | 'createdAt';
 type SortDir = 'asc' | 'desc';
@@ -112,7 +113,7 @@ export class CohortsComponent {
     this.openMenuId.set(null);
     this.confirm.confirm({
       header: 'Archive cohort?',
-      message: `Archive “${c.name}”? Members keep their enrolments, but the cohort is hidden from active lists. You can restore it later.`,
+      message: archiveCohortMessage(c.name),
       acceptLabel: 'Archive',
       rejectLabel: 'Cancel',
       acceptButtonStyleClass: 'p-button-danger',

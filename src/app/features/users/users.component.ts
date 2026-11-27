@@ -15,18 +15,13 @@ import { BulkUserModalComponent } from './bulk-user-modal.component';
 import { apiError } from '../../core/api/api-error';
 import * as dates from '../../shared/format/dates';
 import { KeyActivateDirective } from '../../shared/a11y/key-activate.directive';
+import { ROLE_LABEL, deactivateManyMessage, deactivateOneMessage } from '../../shared/people-labels';
 
 type SortKey = 'name' | 'status' | 'lastLogin';
 type SortDir = 'asc' | 'desc';
 
 interface SelectOption<T> { label: string; value: T; }
 
-const ROLE_LABEL: Record<AssignableRole, string> = {
-  tenant_admin: 'Workspace Admin',
-  manager: 'Manager',
-  instructor: 'Instructor',
-  learner: 'Learner',
-};
 const SORT_FIELD: Record<SortKey, string> = { name: 'name', status: 'status', lastLogin: 'lastLoginAt' };
 const COLS_KEY = 'users-list-columns';
 
@@ -186,8 +181,8 @@ export class UsersComponent {
         this.courseOptions.set([{ label: 'Any course', value: 'all' }, ...items.map((c) => ({ label: c.title, value: c.id }))]);
       } catch { /* non-fatal */ }
       try {
-        const mgrs = await this.api.list({ role: 'manager', pageSize: 100 });
-        this.managerOptions.set([{ label: 'All managers', value: 'all' }, ...mgrs.items.map((u) => ({ label: u.name, value: u.id }))]);
+        const mgrs = await this.api.listAll({ role: 'manager' });
+        this.managerOptions.set([{ label: 'All managers', value: 'all' }, ...mgrs.map((u) => ({ label: u.name, value: u.id }))]);
       } catch { /* non-fatal */ }
     }
   }
@@ -266,7 +261,7 @@ export class UsersComponent {
   bulkDeactivate(): void {
     this.actionsOpen.set(false);
     this.confirm.confirm({
-      header: 'Deactivate users?', message: `Deactivate ${this.selected().size} selected user(s)? They'll be signed out immediately.`,
+      header: 'Deactivate users?', message: deactivateManyMessage(this.selected().size),
       acceptLabel: 'Deactivate', rejectLabel: 'Cancel', acceptButtonStyleClass: 'p-button-danger',
       accept: () => void this.runBulk('deactivate', {}),
     });
@@ -307,7 +302,7 @@ export class UsersComponent {
     this.openMenuId.set(null);
     this.confirm.confirm({
       header: 'Deactivate user?',
-      message: `Deactivate ${u.name}? They'll be signed out immediately and can't log in until reactivated. Their data and enrolments are kept.`,
+      message: deactivateOneMessage(u.name),
       acceptLabel: 'Deactivate', rejectLabel: 'Cancel', acceptButtonStyleClass: 'p-button-danger',
       accept: async () => { try { await this.api.deactivate(u.id); this.reload(); } catch { /* */ } },
     });

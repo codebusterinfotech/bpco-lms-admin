@@ -6,6 +6,9 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CohortsApiService } from '../../core/api/cohorts.api.service';
 import { apiError } from '../../core/api/api-error';
 import * as dates from '../../shared/format/dates';
+import { ConfirmDialog } from 'primeng/confirmdialog';
+import { ConfirmationService } from 'primeng/api';
+import { archiveCohortMessage } from '../../shared/people-labels';
 
 /**
  * Create / edit a cohort (Module 2). Matches admin-ui-packet/mockups/cohort-form-desktop.html.
@@ -13,7 +16,7 @@ import * as dates from '../../shared/format/dates';
  */
 @Component({
   selector: 'app-cohort-form',
-  imports: [FormsModule, RouterLink, TitleCasePipe],
+  imports: [FormsModule, RouterLink, TitleCasePipe, ConfirmDialog],
   templateUrl: './cohort-form.component.html',
   styleUrl: './cohort-form.component.scss',
 })
@@ -21,6 +24,7 @@ export class CohortFormComponent implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private api = inject(CohortsApiService);
+  private confirm = inject(ConfirmationService);
 
   readonly cohortId = this.route.snapshot.paramMap.get('id');
   readonly isEdit = computed(() => !!this.cohortId);
@@ -61,10 +65,19 @@ export class CohortFormComponent implements OnInit {
 
   cancel(): void { void this.router.navigate(['/cohorts']); }
 
-  async archive(): Promise<void> {
-    if (!this.cohortId) return;
-    try { await this.api.archive(this.cohortId); void this.router.navigate(['/cohorts']); }
-    catch (err) { this.error.set(apiError(err).message ?? 'Could not archive.'); }
+  /** OP157: asks first, with the same words as the Cohorts list (it used to archive at once). */
+  archive(): void {
+    const id = this.cohortId;
+    if (!id) return;
+    this.confirm.confirm({
+      header: 'Archive cohort?',
+      message: archiveCohortMessage(this.name()),
+      acceptLabel: 'Archive', rejectLabel: 'Cancel', acceptButtonStyleClass: 'p-button-danger',
+      accept: async () => {
+        try { await this.api.archive(id); void this.router.navigate(['/cohorts']); }
+        catch (err) { this.error.set(apiError(err).message ?? 'Could not archive.'); }
+      },
+    });
   }
 
   async submit(): Promise<void> {

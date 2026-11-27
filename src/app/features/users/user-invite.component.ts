@@ -99,8 +99,8 @@ export class UserInviteComponent implements OnInit {
       /* non-fatal */
     }
     try {
-      const managers = await this.api.list({ role: 'manager', pageSize: 100 });
-      this.managerOptions.set(managers.items.map((m) => ({ label: m.name, value: m.id })));
+      const managers = await this.api.listAll({ role: 'manager' });
+      this.managerOptions.set(managers.map((m) => ({ label: m.name, value: m.id })));
     } catch {
       /* non-fatal: the picker stays empty */
     }
