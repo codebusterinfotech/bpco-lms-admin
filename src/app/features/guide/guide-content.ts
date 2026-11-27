@@ -9,6 +9,7 @@ import { PEOPLE } from './content/people';
 import { STORAGE } from './content/storage';
 import { HOME } from './content/home';
 import { PUBLISHING } from './content/publishing';
+import { QUIZZES } from './content/quizzes';
 import { GLOSSARY, WHATS_NEW } from './content/reference';
 import { GuideTopicContent } from './guide.types';
 
@@ -18,6 +19,7 @@ export const GUIDE_CONTENT: Readonly<Record<string, GuideTopicContent>> = {
   courses: COURSES,
   publishing: PUBLISHING,
   drip: DRIP,
+  quizzes: QUIZZES,
   enrolments: ENROLMENTS,
   certificates: CERTIFICATES,
   people: PEOPLE,

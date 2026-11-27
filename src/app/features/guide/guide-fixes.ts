@@ -126,6 +126,31 @@ export const GUIDE_FIXES: readonly GuideFix[] = [
     why: 'Storage is full, or the file is over its size limit.',
     fix: 'Upgrade your plan or delete old content; check the limit shown in the upload box.',
   },
+  // OP97 topic g Quizzes (batch 40, after the quiz audit OP160).
+  {
+    id: 'quiz-out-of-attempts', topic: 'quizzes', roles: ['admin', 'instructor'],
+    question: 'A learner has used all their quiz attempts',
+    why: 'Max attempts is reached and they have not passed.',
+    fix: 'An admin opens their enrolment detail and clicks [[Give one more attempt]]. They can start it at once.',
+  },
+  {
+    id: 'quiz-cooldown', topic: 'quizzes', roles: ['admin', 'instructor'],
+    question: "A learner can't start the quiz again yet",
+    why: 'A cooldown between attempts is set.',
+    fix: 'They can start once the hours have passed, or lower the cooldown in Quiz configuration. An extra attempt from an admin starts at once.',
+  },
+  {
+    id: 'quiz-retake-after-pass', topic: 'quizzes', roles: ['admin', 'instructor'],
+    question: "A learner who passed can't retake the quiz",
+    why: '**Allow retakes after passing** is Off for this quiz.',
+    fix: 'Turn it on in Quiz configuration.',
+  },
+  {
+    id: 'quiz-question-delete', topic: 'quizzes', roles: ['admin', 'instructor'],
+    question: "I can't delete a quiz question",
+    why: 'Learners have already answered it, and their attempts keep their answers.',
+    fix: 'Edit its text or options instead.',
+  },
 ];
 
 /** Fixes shown on the Guide home. */

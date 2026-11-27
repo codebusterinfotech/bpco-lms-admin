@@ -47,14 +47,17 @@ test('OP97-01 an admin opens the guide from the side menu and the top bar; topic
   await expect(page).toHaveURL(adminUrl('/guide'));
 });
 
-test('OP97-02 topic pages: coming soon, previous and next, and a wrong address opens the home', async ({ page }) => {
+test('OP97-02 topic pages: Quizzes is written (topic g), previous and next, and a wrong address opens the home', async ({ page }) => {
   await signIn(page, fx.users.admin.email, fx.users.admin.password);
 
-  // Quizzes stays "Coming soon" until the quiz audit (OP160).
+  // Topic g Quizzes, written after the quiz audit (OP160, batch 40).
   await page.goto(adminUrl('/guide/quizzes'));
   await expect(page.getByRole('heading', { level: 1, name: 'Quizzes' })).toBeVisible();
-  await expect(page.getByTestId('guide-soon')).toContainText('Coming soon');
+  await expect(page.getByTestId('guide-soon')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Give one more attempt' })).toBeVisible();
+  await expect(page.getByText('Allow retakes after passing').first()).toBeVisible();
   await expect(topics(page).locator('.topic.is-active')).toHaveAttribute('data-topic', 'quizzes');
+  await expect(topics(page).locator('.topic[data-topic="quizzes"] .soon')).toHaveCount(0);
 
   await page.getByTestId('guide-next').click();
   await expect(page).toHaveURL(adminUrl('/guide/enrolments'));
@@ -648,7 +651,6 @@ test('OP97-33 Storage and deleting: written, with what counts, low storage, repl
   await expect(article(page).locator('[data-card="General"]').getByRole('link', { name: 'Open General' })).toHaveAttribute('href', '/admin/settings');
   await expect(article(page).locator('section[data-section="fixes"] [data-fix]')).toHaveCount(2);
 
-  // Every topic is written now, except Quizzes (on hold until the quiz audit, OP160).
-  await expect(topics(page).locator('.topic .soon')).toHaveCount(1);
-  await expect(topics(page).locator('.topic[data-topic="quizzes"] .soon')).toHaveCount(1);
+  // Every topic is written now (Quizzes last, after the quiz audit OP160).
+  await expect(topics(page).locator('.topic .soon')).toHaveCount(0);
 });
