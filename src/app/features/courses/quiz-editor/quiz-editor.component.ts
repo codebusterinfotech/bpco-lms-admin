@@ -17,7 +17,10 @@ interface DraftQuestion {
   explanation: string;
   points: number;
   partial_credit_enabled: boolean;
-  options: { option_text: string; is_correct: boolean }[];
+  /** id and picked come from the server (OP153): ids are sent back so saving keeps the options. */
+  options: { id?: string; option_text: string; is_correct: boolean; picked?: boolean }[];
+  /** OP153: learners have this question in a submitted attempt, so it cannot be deleted. */
+  answered?: boolean;
   /** Changed on this page and not saved yet. */
   dirty: boolean;
   /** Goes up on every edit, so a save reply can tell whether the admin typed more meanwhile. */
@@ -30,6 +33,10 @@ export const QUESTION_SAVE_DELAY_MS = 800;
 let tmpSeq = 0;
 
 type NumberField = 'pass_mark_percent' | 'max_attempts' | 'cooldown_hours' | 'time_limit_minutes';
+
+/** OP153 (user 6a): same words as the API's refusals. */
+const ANSWERED_NOTE = 'Learners have already answered this question, so it cannot be deleted. You can still edit its text and options.';
+const PICKED_NOTE = 'Learners picked this option, so it cannot be removed. Change its text or mark it as wrong instead.';
 
 @Component({
   selector: 'app-quiz-editor',
@@ -80,6 +87,8 @@ export class QuizEditorComponent implements OnChanges, OnDestroy {
   readonly questionsOpen = signal(false);
   readonly configOpen = signal(false);
   readonly expandedId = signal<string | null>(null);
+  /** OP153: a short note shown on one question (why it cannot be deleted, or an option removed). */
+  readonly note = signal<{ id: string; message: string } | null>(null);
   readonly savingId = signal<string | null>(null);
   readonly dragId = signal<string | null>(null);
 
@@ -140,7 +149,8 @@ export class QuizEditorComponent implements OnChanges, OnDestroy {
       explanation: q.explanation ?? '',
       points: q.points,
       partial_credit_enabled: q.partial_credit_enabled,
-      options: q.options.map((o) => ({ option_text: o.option_text, is_correct: o.is_correct })),
+      options: q.options.map((o) => ({ id: o.id, option_text: o.option_text, is_correct: o.is_correct, picked: !!o.picked })),
+      answered: !!q.answered,
       dirty: false,
       version: 0,
     };
@@ -223,6 +233,10 @@ export class QuizEditorComponent implements OnChanges, OnDestroy {
   }
   removeOption(q: DraftQuestion, idx: number): void {
     if (q.question_type === 'true_false' || q.options.length <= 2) return;
+    if (q.options[idx].picked) {
+      this.note.set({ id: q.id, message: PICKED_NOTE });
+      return;
+    }
     const wasCorrect = q.options[idx].is_correct;
     q.options.splice(idx, 1);
     if (wasCorrect && !this.isMulti(q) && !q.options.some((o) => o.is_correct))
@@ -295,7 +309,7 @@ export class QuizEditorComponent implements OnChanges, OnDestroy {
       // Half-filled spare options are left out, as the API would drop them anyway.
       options: q.options
         .filter((o) => q.question_type === 'true_false' || o.option_text.trim())
-        .map((o) => ({ option_text: o.option_text, is_correct: o.is_correct })),
+        .map((o) => ({ ...(o.id ? { id: o.id } : {}), option_text: o.option_text, is_correct: o.is_correct })),
     };
     const isNew = q.id.startsWith('tmp_');
     const knownIds = new Set(this.questions().filter((x) => !x.id.startsWith('tmp_')).map((x) => x.id));
@@ -355,6 +369,13 @@ export class QuizEditorComponent implements OnChanges, OnDestroy {
   }
 
   async deleteQuestion(q: DraftQuestion): Promise<void> {
+    // OP153 (user 6a): an answered question stays (learners' attempts keep their answers to it).
+    if (q.answered) {
+      this.note.set({ id: q.id, message: ANSWERED_NOTE });
+      return;
+    }
+    // A saved question is gone for good once deleted, so ask first.
+    if (!q.id.startsWith('tmp_') && !window.confirm('Delete this question? This cannot be undone.')) return;
     const quiz = this.quiz();
     const timer = this.timers.get(q.id);
     if (timer) {

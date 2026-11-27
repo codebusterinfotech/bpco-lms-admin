@@ -234,6 +234,8 @@ export interface QuizOption {
   option_text: string;
   is_correct: boolean;
   sort_order?: number;
+  /** OP153: a learner picked this option in a submitted attempt, so it cannot be removed. */
+  picked?: boolean;
 }
 
 export interface QuizQuestion {
@@ -244,6 +246,8 @@ export interface QuizQuestion {
   points: number;
   partial_credit_enabled: boolean;
   sort_order: number;
+  /** OP153: learners have this question in a submitted attempt, so it cannot be deleted. */
+  answered?: boolean;
   options: QuizOption[];
 }
 
@@ -273,7 +277,8 @@ export interface UpsertQuestionPayload {
   explanation?: string | null;
   points?: number;
   partial_credit_enabled?: boolean;
-  options?: { option_text: string; is_correct: boolean }[];
+  /** OP153: id is sent for options that already exist, so saving keeps them. */
+  options?: { id?: string; option_text: string; is_correct: boolean }[];
 }
 
 export type UpdateQuizPayload = Partial<{

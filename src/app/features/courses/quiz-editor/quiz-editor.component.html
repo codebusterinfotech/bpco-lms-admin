@@ -65,6 +65,9 @@
                 </div>
               </div>
 
+              @if (note()?.id === q.id) {
+                <div class="q-note" role="status">{{ note()!.message }}</div>
+              }
               <div class="q-field">
                 <label [for]="'qe-question-text-' + q.id" class="q-field__label">Question text</label>
                 <input [id]="'qe-question-text-' + q.id" class="q-text-input" type="text" placeholder="Type the question…"
@@ -86,7 +89,8 @@
                         [ngModel]="opt.option_text" (ngModelChange)="opt.option_text = $event; edited(q)"
                         [readonly]="q.question_type === 'true_false'" />
                       @if (q.question_type !== 'true_false' && q.options.length > 2) {
-                        <button class="opt-remove" type="button" title="Remove option" (click)="removeOption(q, oi)">
+                        <button class="opt-remove" type="button" (click)="removeOption(q, oi)"
+                          [title]="opt.picked ? 'Learners picked this option, so it cannot be removed' : 'Remove option'">
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                         </button>
                       }
