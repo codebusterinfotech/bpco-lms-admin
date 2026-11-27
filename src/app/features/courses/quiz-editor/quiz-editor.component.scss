@@ -79,6 +79,7 @@
 .cfg-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.125rem 1.25rem; margin-bottom: 1.25rem; }
 .cfg-field__label { display: block; font-size: 0.75rem; font-weight: 600; color: var(--color-text-muted); margin-bottom: 0.4375rem; }
 .cfg-field__hint { font-size: 0.6875rem; color: var(--color-text-light); margin-top: 0.3125rem; }
+.cfg-field__error { font-size: 0.75rem; color: var(--color-danger); margin-top: 0.3125rem; font-weight: 600; }
 .cfg-suffix input { padding: 0.5rem 0.625rem; border: 1px solid var(--color-border-strong); border-radius: 8px; background: var(--color-surface); color: var(--color-text); font-size: 0.875rem; }
 :host ::ng-deep .eh-select-full { width: 100%; }
 .cfg-suffix { display: flex; align-items: center; gap: 0.5rem; input { width: 90px; text-align: center; } span { font-size: 0.75rem; color: var(--color-text-muted); } }

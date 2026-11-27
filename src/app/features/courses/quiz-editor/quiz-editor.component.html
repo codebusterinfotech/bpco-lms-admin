@@ -147,22 +147,27 @@
     <div class="cfg-grid">
       <div class="cfg-field">
         <label for="qe-pass-mark" class="cfg-field__label">Pass mark</label>
-        <div class="cfg-suffix"><input id="qe-pass-mark" type="number" min="1" max="100" [ngModel]="qz.pass_mark_percent" (ngModelChange)="patchConfig({ pass_mark_percent: +$event })" /><span>%</span></div>
+        <!-- OP160: number fields save on change (leave, Enter, arrows), never per key. -->
+        <div class="cfg-suffix"><input id="qe-pass-mark" type="number" min="1" max="100" step="1" [value]="qz.pass_mark_percent" (change)="saveNumber('pass_mark_percent', $any($event.target))" /><span>%</span></div>
+        @if (cfgError()?.field === 'pass_mark_percent') { <div class="cfg-field__error" role="alert">{{ cfgError()!.message }}</div> }
         <div class="cfg-field__hint">Minimum score to pass.</div>
       </div>
       <div class="cfg-field">
         <label for="qe-max-attempts" class="cfg-field__label">Max attempts</label>
-        <div class="cfg-suffix"><input id="qe-max-attempts" type="number" min="0" [ngModel]="qz.max_attempts ?? 0" (ngModelChange)="patchConfig({ max_attempts: +$event })" /><span>tries</span></div>
+        <div class="cfg-suffix"><input id="qe-max-attempts" type="number" min="0" step="1" [value]="qz.max_attempts ?? 0" (change)="saveNumber('max_attempts', $any($event.target))" /><span>tries</span></div>
+        @if (cfgError()?.field === 'max_attempts') { <div class="cfg-field__error" role="alert">{{ cfgError()!.message }}</div> }
         <div class="cfg-field__hint">Use 0 for unlimited attempts.</div>
       </div>
       <div class="cfg-field">
         <label for="qe-cooldown-between-attempts" class="cfg-field__label">Cooldown between attempts</label>
-        <div class="cfg-suffix"><input id="qe-cooldown-between-attempts" type="number" min="0" [ngModel]="qz.cooldown_hours ?? 0" (ngModelChange)="patchConfig({ cooldown_hours: +$event })" /><span>hours</span></div>
+        <div class="cfg-suffix"><input id="qe-cooldown-between-attempts" type="number" min="0" step="1" [value]="qz.cooldown_hours ?? 0" (change)="saveNumber('cooldown_hours', $any($event.target))" /><span>hours</span></div>
+        @if (cfgError()?.field === 'cooldown_hours') { <div class="cfg-field__error" role="alert">{{ cfgError()!.message }}</div> }
         <div class="cfg-field__hint">0 for no wait.</div>
       </div>
       <div class="cfg-field">
         <label for="qe-time-limit" class="cfg-field__label">Time limit</label>
-        <div class="cfg-suffix"><input id="qe-time-limit" type="number" min="0" [ngModel]="qz.time_limit_minutes ?? 0" (ngModelChange)="patchConfig({ time_limit_minutes: +$event })" /><span>minutes</span></div>
+        <div class="cfg-suffix"><input id="qe-time-limit" type="number" min="0" step="1" [value]="qz.time_limit_minutes ?? 0" (change)="saveNumber('time_limit_minutes', $any($event.target))" /><span>minutes</span></div>
+        @if (cfgError()?.field === 'time_limit_minutes') { <div class="cfg-field__error" role="alert">{{ cfgError()!.message }}</div> }
         <div class="cfg-field__hint">0 for no limit.</div>
       </div>
       <div class="cfg-field">

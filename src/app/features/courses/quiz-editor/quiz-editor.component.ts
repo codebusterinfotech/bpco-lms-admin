@@ -23,6 +23,8 @@ interface DraftQuestion {
 
 let tmpSeq = 0;
 
+type NumberField = 'pass_mark_percent' | 'max_attempts' | 'cooldown_hours' | 'time_limit_minutes';
+
 @Component({
   selector: 'app-quiz-editor',
   imports: [KeyActivateDirective, SelectAutoFilterDirective, FormsModule, Select, HelpTipComponent],
@@ -298,13 +300,44 @@ export class QuizEditorComponent implements OnChanges {
   }
 
   // ---- config autosave ----
+  /** OP160: the number field that holds a wrong value, with a plain message under it. */
+  readonly cfgError = signal<{ field: NumberField; message: string } | null>(null);
+  private cfgSeq = 0;
+
+  /**
+   * OP160 step 2: a number field saves once the admin finishes (leaves the field, presses Enter or
+   * uses the arrows), never per key: typing "60" used to save 6, then 60, and a late reply could
+   * leave 6. A wrong value is not saved; the field goes back to the saved value with a message.
+   */
+  saveNumber(field: NumberField, input: HTMLInputElement): void {
+    const quiz = this.quiz();
+    if (!quiz) return;
+    const isPass = field === 'pass_mark_percent';
+    const raw = input.value.trim();
+    const n = Number(raw);
+    const current = Number(quiz[field] ?? 0);
+    // Empty means 0 ("no limit") on the attempt, cooldown and time fields; the pass mark needs a value.
+    const ok = raw === '' ? !isPass : Number.isInteger(n) && (isPass ? n >= 1 && n <= 100 : n >= 0);
+    if (!ok) {
+      this.cfgError.set({ field, message: isPass ? 'Enter a whole number from 1 to 100.' : 'Enter a whole number, 0 or more.' });
+      input.value = String(current);
+      return;
+    }
+    this.cfgError.set(null);
+    const value = raw === '' ? 0 : n;
+    input.value = String(value);
+    if (value !== current) void this.patchConfig({ [field]: value });
+  }
+
   async patchConfig(patch: Record<string, unknown>): Promise<void> {
     const quiz = this.quiz();
     if (!quiz) return;
     this.quiz.set({ ...quiz, ...(patch as Partial<QuizContent>) });
+    const seq = ++this.cfgSeq;
     try {
       const updated = await this.autosave(() => this.api.updateConfig(quiz.id, patch));
-      this.quiz.set({ ...updated });
+      // Only the newest reply is shown, so an older one arriving late cannot undo a newer change.
+      if (seq === this.cfgSeq) this.quiz.set({ ...updated });
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not save quiz settings.');
     }
