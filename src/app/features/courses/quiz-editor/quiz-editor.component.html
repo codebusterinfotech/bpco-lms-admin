@@ -113,7 +113,7 @@
               </div>
 
               <div class="q-field">
-                <label [for]="'qe-explanation-' + q.id" class="q-field__label">Explanation <span class="q-field__opt">— shown after answering, if explanations are on</span></label>
+                <label [for]="'qe-explanation-' + q.id" class="q-field__label">Explanation <span class="q-field__opt">— shown in the learner's Review answers after they submit, with the correct answers</span></label>
                 <textarea [id]="'qe-explanation-' + q.id" class="q-explain-input" rows="2" placeholder="e.g., Length beats complexity — a passphrase is much harder to brute-force."
                   [ngModel]="q.explanation" (ngModelChange)="q.explanation = $event; edited(q)"></textarea>
               </div>
@@ -210,7 +210,7 @@
         <span class="toggle"><input type="checkbox" [ngModel]="qz.allow_retake_after_pass" (ngModelChange)="patchConfig({ allow_retake_after_pass: $event })" /><span class="toggle__slider"></span></span>
       </label>
       <label class="cfg-toggle">
-        <span><strong>Show explanations</strong><em>Shows each question's explanation in the learner's "Review answers" after they submit.</em></span>
+        <span><strong>Show explanations</strong><em>Shows each question's explanation in the learner's "Review answers" after they submit. Shown only when the correct answers are shown (see Show correct answers), because an explanation gives the answer away.</em></span>
         <span class="toggle"><input type="checkbox" [ngModel]="qz.show_explanations" (ngModelChange)="patchConfig({ show_explanations: $event })" /><span class="toggle__slider"></span></span>
       </label>
     </div>
