@@ -89,4 +89,10 @@ describe('guide search', () => {
     expect(searchGuide(index, 'mp4', only('manager')).some((h) => h.topic === 'courses')).toBe(false);
     expect(searchGuide(index, 'mp4', only('instructor')).some((h) => h.topic === 'courses')).toBe(true);
   });
+  it('topic c: a publishing problem finds its fix in the Publishing topic, and other words count', () => {
+    const first = searchGuide(index, "why can't I publish", everyone)[0];
+    expect(`${first.kind}:${first.topic}#${first.fragment}`).toBe('fix:publishing#f-cant-publish');
+    expect(searchGuide(index, 'unpublish', everyone).some((h) => h.topic === 'publishing' && h.fragment === 'archive')).toBe(true);
+    expect(searchGuide(index, 'slug locked', everyone).some((h) => h.kind === 'fix' && h.fragment === 'f-slug-locked')).toBe(true);
+  });
 });

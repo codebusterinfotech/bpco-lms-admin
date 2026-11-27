@@ -126,6 +126,8 @@ const OTHER_WORDS: Readonly<Record<string, readonly string[]>> = {
   url: ['link', 'slug'], website: ['link'], size: ['limit'], big: ['limit'], large: ['limit'],
   coauthor: ['collaborator'], 'co-author': ['collaborator'], share: ['collaborator'], editor: ['collaborator'],
   thumbnail: ['cover', 'thumbnail'],
+  live: ['publish', 'published'], launch: ['publish'], unpublish: ['archive'], hide: ['archive'], retire: ['archive'],
+  'read-only': ['archived'], locked: ['fixed', 'read-only'],
 };
 const STOP = new Set(['how', 'do', 'i', 'a', 'an', 'the', 'to', 'can', 'cant', "can't", 'why', 'my', 'is', 'of', 'in', 'on', 'for', 'what', 'where']);
 

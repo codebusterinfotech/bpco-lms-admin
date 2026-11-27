@@ -366,8 +366,8 @@ test('OP97-19 Glossary: A to Z, a card per word, direct links, and dotted words 
   await expect(page.getByRole('heading', { level: 1, name: 'Glossary' })).toBeVisible();
   await expect(page.getByTestId('guide-soon')).toHaveCount(0);
   const cards = article(page).locator('[data-term-card]');
-  await expect(cards).toHaveCount(14);
-  await expect(cards.first().locator('dt')).toHaveText('Category');
+  await expect(cards).toHaveCount(15);
+  await expect(cards.first().locator('dt')).toHaveText('Archived');
   await expect(article(page).getByRole('button', { name: 'Words starting with X' })).toBeDisabled();
   await expect(article(page).locator('[data-term-card="cohort"]').getByRole('link', { name: 'People' })).toHaveAttribute('href', '/admin/guide/people');
 
@@ -488,4 +488,54 @@ test('OP97-24 search finds Courses and content by the words people use, and open
   await search(page).fill('slug');
   await expect(results(page).locator('[role="option"][data-kind="term"]', { hasText: 'Slug' })).toBeVisible();
   await expect(results(page).locator('[role="option"][data-kind="section"]', { hasText: 'Create a course' })).toBeVisible();
+});
+
+// ---- Topic c: Publishing (states table, checklist, archiving, its own fixes) ----
+
+test('OP97-25 Publishing: written, with the three states, the checklist, archiving and its fixes', async ({ page }) => {
+  await signIn(page, fx.users.admin.email, fx.users.admin.password);
+  await page.goto(adminUrl('/guide/publishing'));
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Publishing' })).toBeVisible();
+  await expect(page.getByTestId('guide-soon')).toHaveCount(0);
+  await expect(topics(page).locator('.topic[data-topic="publishing"] .soon')).toHaveCount(0);
+  expect(await sectionIds(page)).toEqual(['states', 'checklist', 'publish', 'editing', 'archive', 'fixes']);
+  await expect(article(page).locator('.qstep')).toHaveCount(3);
+
+  const states = article(page).locator('section[data-section="states"] table');
+  await expect(states.locator('tbody th')).toHaveText(['Draft', 'Published', 'Archived']);
+  // The table fits its box (a glossary word's hidden pop-up in a cell made it scroll sideways), and the
+  // word's meaning shows on hover.
+  // The box cannot scroll sideways: either it is not a scroll box, or its content fits. (Headless scrollbars
+  // take no space, so the scrollbar itself cannot be measured.)
+  expect(await states.evaluate((t) => {
+    const box = t.parentElement!;
+    return getComputedStyle(box).overflowX !== 'visible' && box.scrollWidth > box.clientWidth;
+  })).toBe(false);
+  const slug = states.locator('a.term[data-term="slug"]');
+  await slug.hover();
+  await expect(slug.locator('.term__pop')).toBeVisible();
+  await expect(article(page).locator('section[data-section="archive"] .callout--warn')).toContainText('No undo');
+  await expect(article(page).locator('a.term[data-term="archived"]').first()).toHaveAttribute('href', '/admin/guide/glossary#g-archived');
+
+  // Its fixes open to the reason and the fix.
+  const fixes = article(page).locator('section[data-section="fixes"] [data-fix]');
+  await expect(fixes).toHaveCount(3);
+  const cantPublish = article(page).locator('[data-fix="cant-publish"]');
+  await expect(cantPublish.locator('.fix__body')).toBeHidden();
+  await cantPublish.locator('summary').click();
+  await expect(cantPublish.locator('.fix__body')).toContainText('Something in the publish checklist is still red.');
+});
+
+test('OP97-26 search: a publishing problem finds its fix and opens it in the Publishing topic', async ({ page }) => {
+  await signIn(page, fx.users.admin.email, fx.users.admin.password);
+  await page.goto(adminUrl('/guide'));
+
+  await search(page).fill("why can't I publish");
+  const hit = results(page).locator('[role="option"][data-kind="fix"]').first();
+  await expect(hit).toContainText("I can't click Publish course");
+  await hit.click();
+  await expect(page).toHaveURL(adminUrl('/guide/publishing#f-cant-publish'));
+  await expect(article(page).locator('[data-fix="cant-publish"] .fix__body')).toBeVisible();
+  await expect(article(page).locator('[data-fix="cant-publish"] .fix__body')).toContainText('The number on the');
 });

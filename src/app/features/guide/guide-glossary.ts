@@ -5,6 +5,7 @@
 import { GuideTerm } from './guide.types';
 
 export const GUIDE_TERMS: readonly GuideTerm[] = [
+  { key: 'archived', title: 'Archived', text: 'A course that is read-only and can no longer be assigned. Enrolled learners keep access. There is no way back.', see: 'publishing' },
   { key: 'category', title: 'Category', text: 'A group for courses, such as Safety or Onboarding. Every course has one.', see: 'getting-around' },
   { key: 'collaborator', title: 'Collaborator', text: "Someone an admin added to a course so they can edit it. They cannot change the owner or delete the course.", see: 'courses' },
   { key: 'cohort', title: 'Cohort', text: 'A named group of people, such as a joining batch. Assign a course to the whole group at once.', see: 'people' },

@@ -50,6 +50,26 @@ export const GUIDE_FIXES: readonly GuideFix[] = [
     why: 'There is no default {{signatory}}, so the certificate is waiting.',
     fix: 'In `Settings › Certificates` click [[Add signatory]] and tick **Set as default signatory**. Waiting certificates are then issued.',
   },
+  // Topic c (approved 2026-11-28): publish-validator.service.ts (every gate must pass), courses.service.ts
+  // (slug_locked after publish; archived courses read-only, no way back).
+  {
+    id: 'cant-publish', topic: 'publishing', roles: ['admin', 'instructor'],
+    question: "I can't click Publish course",
+    why: 'Something in the publish checklist is still red.',
+    fix: 'The number on the [[Publish]] button shows how many items are left. Fix each red item; then [[Publish course]] works.',
+  },
+  {
+    id: 'slug-locked', topic: 'publishing', roles: ['admin', 'instructor'],
+    question: "I can't change the slug",
+    why: 'The course is {{published}}. The {{slug}} is fixed at publish so links to it keep working.',
+    fix: 'Nothing to fix. The slug can be changed only while the course is a draft.',
+  },
+  {
+    id: 'archived-read-only', topic: 'publishing', roles: ['admin', 'instructor'],
+    question: "I can't edit this course",
+    why: 'It is {{archived}}. Archived courses are read-only.',
+    fix: 'There is no way back from archived. Learners already enrolled keep their access.',
+  },
 ];
 
 /** Fixes shown on the Guide home. */

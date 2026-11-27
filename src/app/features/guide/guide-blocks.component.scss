@@ -10,10 +10,14 @@
 
 /* Bullet list and table (topic b) */
 .list { margin: 8px 0; padding-left: 20px; font-size: 14.5px; line-height: 1.7; color: #334155; li { margin: 3px 0; } b { color: var(--color-text); } }
-.tablewrap { margin: 12px 0; overflow-x: auto; border: 1px solid var(--color-border); border-radius: 12px; }
+/* No overflow box: text wraps, and a glossary word's pop-up in a cell must show over the page (a scroll box
+   both clipped it and, while hidden, made the table scroll sideways). Corners are rounded on the cells. */
+.tablewrap { margin: 12px 0; border: 1px solid var(--color-border); border-radius: 12px; }
 .gtable {
   width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.6; color: #334155;
   th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-top: 1px solid var(--color-border); }
+  thead th:first-child { border-top-left-radius: 11px; }
+  thead th:last-child { border-top-right-radius: 11px; }
   thead th { border-top: 0; background: var(--color-surface-alt); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-text-muted); }
   tbody th { font-weight: 600; color: var(--color-text); white-space: nowrap; }
 }
