@@ -6,14 +6,18 @@
     <div role="button" tabindex="0" appKeyActivate class="lc-card__head lc-card__head--toggle" [class.lc-card__head--flush]="!questionsOpen()" (click)="questionsOpen.set(!questionsOpen())">
       <div>
         <div class="lc-card__title">Questions</div>
-        <div class="lc-card__sub">Click a question to expand and edit. Drag to reorder.</div>
+        <div class="lc-card__sub">Click a question to expand and edit. Drag to reorder. A question saves by itself once it has its text, two options and the right answer.</div>
       </div>
       <span class="q-chevron" [class.q-chevron--open]="questionsOpen()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></span>
     </div>
 
     @if (questionsOpen()) {
     <div class="quiz-summary">
-      <span class="quiz-summary__item"><strong>{{ questions().length }}</strong> question{{ questions().length === 1 ? '' : 's' }}</span>
+      <span class="quiz-summary__item"><strong>{{ savedQuestions().length }}</strong> question{{ savedQuestions().length === 1 ? '' : 's' }}</span>
+      @if (draftCount()) {
+        <span class="quiz-summary__sep"></span>
+        <span class="quiz-summary__item"><strong>{{ draftCount() }}</strong> draft{{ draftCount() === 1 ? '' : 's' }} not saved</span>
+      }
       <span class="quiz-summary__sep"></span>
       <span class="quiz-summary__item"><strong>{{ totalPoints() }}</strong> point{{ totalPoints() === 1 ? '' : 's' }}</span>
       <span class="quiz-summary__sep"></span>
@@ -32,7 +36,12 @@
               [class.q-type-badge--single]="q.question_type === 'single_choice'"
               [class.q-type-badge--multi]="q.question_type === 'multiple_choice'"
               [class.q-type-badge--tf]="q.question_type === 'true_false'">{{ typeLabel(q.question_type) }}</span>
-            @if (q.dirty) { <span class="q-unsaved" title="Unsaved changes">●</span> }
+            <!-- OP160 step 3: questions save by themselves; an unfinished one says what it needs. -->
+            @if (q.dirty && missing(q); as need) {
+              <span class="q-draft" title="Not saved yet">Draft: {{ need }}</span>
+            } @else if (savingId() === q.id) {
+              <span class="q-saving">Saving…</span>
+            }
             <span class="q-chevron" [class.q-chevron--open]="expandedId() === q.id"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></span>
           </div>
 
@@ -45,16 +54,11 @@
                     [ngModel]="q.question_type" (onChange)="onTypeChange(q, $event.value)"
                     optionLabel="label" optionValue="value" appendTo="body" />
                   <span class="q-points-wrap">
-                    <input class="q-points" type="number" min="1" max="100" [ngModel]="q.points" (ngModelChange)="q.points = $event; q.dirty = true" />
+                    <input class="q-points" type="number" min="1" max="100" step="1" [ngModel]="q.points" (ngModelChange)="q.points = $event; edited(q)" />
                     <span class="q-points-label">pts</span>
                   </span>
                 </div>
                 <div class="q-row-head__actions">
-                  <button class="q-mini-btn" type="button" title="Save question"
-                    [disabled]="savingId() === q.id" (click)="saveQuestion(q)">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                    {{ savingId() === q.id ? 'Saving…' : 'Save' }}
-                  </button>
                   <button class="q-mini-btn q-mini-btn--danger" type="button" title="Delete question" (click)="deleteQuestion(q)">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                   </button>
@@ -64,7 +68,7 @@
               <div class="q-field">
                 <label [for]="'qe-question-text-' + q.id" class="q-field__label">Question text</label>
                 <input [id]="'qe-question-text-' + q.id" class="q-text-input" type="text" placeholder="Type the question…"
-                  [ngModel]="q.question_text" (ngModelChange)="q.question_text = $event; q.dirty = true" />
+                  [ngModel]="q.question_text" (ngModelChange)="q.question_text = $event; edited(q)" />
               </div>
 
               <div class="q-field">
@@ -79,7 +83,7 @@
                         [class.opt-marker--correct]="opt.is_correct"
                         title="Mark correct" (click)="markCorrect(q, oi)"></span>
                       <input class="opt-text" type="text" placeholder="Option text…"
-                        [ngModel]="opt.option_text" (ngModelChange)="opt.option_text = $event; q.dirty = true"
+                        [ngModel]="opt.option_text" (ngModelChange)="opt.option_text = $event; edited(q)"
                         [readonly]="q.question_type === 'true_false'" />
                       @if (q.question_type !== 'true_false' && q.options.length > 2) {
                         <button class="opt-remove" type="button" title="Remove option" (click)="removeOption(q, oi)">
@@ -97,7 +101,7 @@
                 }
                 @if (isMulti(q)) {
                   <label class="q-partial">
-                    <input type="checkbox" [ngModel]="q.partial_credit_enabled" (ngModelChange)="q.partial_credit_enabled = $event; q.dirty = true" />
+                    <input type="checkbox" [ngModel]="q.partial_credit_enabled" (ngModelChange)="q.partial_credit_enabled = $event; edited(q)" />
                     Award partial credit for partially-correct answers
                   </label>
                   <app-help-tip label="Partial credit" [text]="partialHelp" />
@@ -107,7 +111,7 @@
               <div class="q-field">
                 <label [for]="'qe-explanation-' + q.id" class="q-field__label">Explanation <span class="q-field__opt">— shown after answering, if explanations are on</span></label>
                 <textarea [id]="'qe-explanation-' + q.id" class="q-explain-input" rows="2" placeholder="e.g., Length beats complexity — a passphrase is much harder to brute-force."
-                  [ngModel]="q.explanation" (ngModelChange)="q.explanation = $event; q.dirty = true"></textarea>
+                  [ngModel]="q.explanation" (ngModelChange)="q.explanation = $event; edited(q)"></textarea>
               </div>
             </div>
           }

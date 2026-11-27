@@ -67,6 +67,10 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
   @Output() durationDetected = new EventEmitter<number>();
   /** LF28: the real clip length (seconds) of this video/audio lesson, or null while not known. */
   @Output() mediaLength = new EventEmitter<number | null>();
+  /** OP160 step 3: a quiz question on this lesson is unfinished (not saved), so leaving would lose it. */
+  @Output() unfinishedChange = new EventEmitter<boolean>();
+  /** OP160 step 3: the quiz editor is saving a question. */
+  readonly quizBusy = signal(false);
 
   private contentApi = inject(LessonContentApiService);
   private auth = inject(AuthService);
@@ -82,7 +86,8 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
     this.videoUploading() ||
     this.audioUploading() ||
     this.pdfUploading() ||
-    this.galUploading(),
+    this.galUploading() ||
+    this.quizBusy(),
   );
 
   constructor() {

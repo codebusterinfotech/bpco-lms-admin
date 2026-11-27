@@ -28,7 +28,9 @@
 .q-drag { display: flex; color: var(--color-text-light); cursor: grab; svg { width: 14px; height: 14px; } }
 .q-num { width: 26px; height: 26px; border-radius: 6px; background: var(--color-bg); color: var(--color-primary); font-size: 0.75rem; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .q-text { flex: 1; min-width: 0; font-size: 0.8125rem; color: var(--color-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.q-unsaved { color: #f59e0b; font-size: 0.75rem; }
+/* OP160 step 3: an unfinished question (not saved yet) and a question being saved. */
+.q-draft { flex-shrink: 0; font-size: 0.6875rem; font-weight: 600; color: #92400e; background: #fef3c7; border: 1px solid #fcd34d; border-radius: 999px; padding: 0.125rem 0.5rem; white-space: nowrap; }
+.q-saving { flex-shrink: 0; font-size: 0.6875rem; color: var(--color-text-light); }
 .q-chevron { display: flex; color: var(--color-text-light); transition: transform 140ms; svg { width: 16px; height: 16px; } }
 .q-chevron--open { transform: rotate(180deg); }
 

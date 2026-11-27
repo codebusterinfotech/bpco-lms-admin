@@ -216,6 +216,8 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   );
   /** Any in-flight autosave or media upload — blocks leaving the page until it settles. */
   readonly busySaving = computed(() => this.inflight() > 0 || this.editorBusy());
+  /** OP160 step 3: the open quiz has an unfinished question that is not saved yet. */
+  readonly editorUnfinished = signal(false);
   readonly coverInfo = signal<string | null>(null);
   readonly coverPreview = signal<string | null>(null);
   readonly thumbInfo = signal<string | null>(null);
@@ -286,7 +288,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   /** Native "Leave site?" prompt on tab close / refresh / hard navigation while a save or upload is running. */
   @HostListener('window:beforeunload', ['$event'])
   onBeforeUnload(e: BeforeUnloadEvent): void {
-    if (this.busySaving()) {
+    if (this.busySaving() || this.editorUnfinished()) {
       e.preventDefault();
       e.returnValue = ''; // required for the browser to show the dialog
     }
@@ -294,10 +296,24 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
 
   /** In-app route guard: confirm before navigating away mid-upload/save. */
   canDeactivate(): boolean {
+    if (this.editorUnfinished()) return this.confirmLeaveEditor();
     if (!this.busySaving()) return true;
     return window.confirm(
       'An upload or save is still in progress. If you leave now, those changes may be lost.\n\nLeave anyway?',
     );
+  }
+
+  /**
+   * OP160 step 3: an unfinished quiz question lives only on this page. Ask before anything that
+   * closes the quiz editor (another lesson, module, tab or page). True = go ahead.
+   */
+  confirmLeaveEditor(): boolean {
+    if (!this.editorUnfinished()) return true;
+    const ok = window.confirm(
+      'You have an unfinished quiz question. It is saved only once it has its text, two options and the right answer.\n\nLeave anyway? The unfinished question will be lost.',
+    );
+    if (ok) this.editorUnfinished.set(false);
+    return ok;
   }
 
   private async load(): Promise<void> {
@@ -369,6 +385,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     this.router.navigate(['/courses']);
   }
   setTab(t: Tab): void {
+    if (t !== this.tab() && !this.confirmLeaveEditor()) return;
     this.tab.set(t);
     // Mirror the tab into the URL so refresh/share lands on the same tab.
     // replaceUrl keeps tab switches out of the back-history, as before.
@@ -392,11 +409,13 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
 
   // ---- selection ----
   selectBasics(): void {
+    if (!this.confirmLeaveEditor()) return;
     this.selKind.set('basics');
     this.selModuleId.set(null);
     this.selLessonId.set(null);
   }
   selectModule(m: TreeModule): void {
+    if (!this.confirmLeaveEditor()) return;
     this.selKind.set('module');
     this.selModuleId.set(m.id);
     this.selLessonId.set(null);
@@ -404,6 +423,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     this.expanded.update((s) => new Set(s).add(m.id));
   }
   selectLesson(l: TreeLesson, moduleId: string): void {
+    if (l.id !== this.selLessonId() && !this.confirmLeaveEditor()) return;
     this.selKind.set('lesson');
     this.selModuleId.set(moduleId);
     this.selLessonId.set(l.id);

@@ -357,7 +357,7 @@
 
                 <!-- content — every editable type provides its own cards -->
                 <app-lesson-editor class="bare-editor" [lessonId]="lid" [contentType]="selType()!"
-                  (busyChange)="editorBusy.set($event)" (changed)="onLessonChanged()"
+                  (busyChange)="editorBusy.set($event)" (unfinishedChange)="editorUnfinished.set($event)" (changed)="onLessonChanged()"
                   (durationDetected)="onMediaDuration($event)" (mediaLength)="lMediaSecs.set($event)" />
 
                 <!-- lesson settings -->

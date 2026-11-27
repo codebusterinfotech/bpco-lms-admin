@@ -626,7 +626,7 @@
         }
       }
       @case ('quiz') {
-        <app-quiz-editor [lessonId]="lessonId" />
+        <app-quiz-editor [lessonId]="lessonId" (busyChange)="quizBusy.set($event)" (unfinishedChange)="unfinishedChange.emit($event)" />
       }
       @default {
         <div class="editor__stub">

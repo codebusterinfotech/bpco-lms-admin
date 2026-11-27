@@ -1,6 +1,6 @@
 // src/app/features/courses/quiz-editor/quiz-editor.component.ts
 import { HelpTipComponent } from '../../../shared/components/help-tip/help-tip.component';
-import { Component, Input, OnChanges, computed, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Select } from 'primeng/select';
 import { SelectAutoFilterDirective } from '../../../shared/select-auto-filter.directive';
@@ -18,8 +18,14 @@ interface DraftQuestion {
   points: number;
   partial_credit_enabled: boolean;
   options: { option_text: string; is_correct: boolean }[];
+  /** Changed on this page and not saved yet. */
   dirty: boolean;
+  /** Goes up on every edit, so a save reply can tell whether the admin typed more meanwhile. */
+  version: number;
 }
+
+/** OP160 step 3: a complete question saves this long after its last change. */
+export const QUESTION_SAVE_DELAY_MS = 800;
 
 let tmpSeq = 0;
 
@@ -31,13 +37,17 @@ type NumberField = 'pass_mark_percent' | 'max_attempts' | 'cooldown_hours' | 'ti
   templateUrl: './quiz-editor.component.html',
   styleUrl: './quiz-editor.component.scss',
 })
-export class QuizEditorComponent implements OnChanges {
+export class QuizEditorComponent implements OnChanges, OnDestroy {
   // LF10, LF11, LF13, LF14 (user 2026-11-05): what these settings do, in plain words.
   readonly partialHelp = 'For questions with more than one right answer: each right tick earns its share of the points and each wrong tick takes a share away (never below 0). Off: all right and nothing wrong, or 0.';
   readonly perScreenHelp = 'One: one question at a time with Previous and Next. All: every question on one page with one Submit.';
   readonly showCorrectHelp = "When learners see the right answers in their 'Review answers' after submitting: always, only after they pass, or never. When hidden, they still see their own answers and which questions they got right or wrong, but not the right option. To make guessing over many tries harder, limit the attempts.";
 
   @Input({ required: true }) lessonId!: string;
+  /** OP160 step 3: true while a question save is waiting or running (the builder shows "Saving…"). */
+  @Output() busyChange = new EventEmitter<boolean>();
+  /** OP160 step 3: true while a question on the page is unfinished, so leaving would lose it. */
+  @Output() unfinishedChange = new EventEmitter<boolean>();
 
   private api = inject(QuizApiService);
 
@@ -73,9 +83,36 @@ export class QuizEditorComponent implements OnChanges {
   readonly savingId = signal<string | null>(null);
   readonly dragId = signal<string | null>(null);
 
+  /** OP160 step 3: the summary counts saved questions (what learners get); new drafts are shown apart. */
+  readonly savedQuestions = computed(() => this.questions().filter((q) => !q.id.startsWith('tmp_')));
+  readonly draftCount = computed(() => this.questions().length - this.savedQuestions().length);
   readonly totalPoints = computed(() =>
-    this.questions().reduce((s, q) => s + (Number(q.points) || 0), 0),
+    this.savedQuestions().reduce((s, q) => s + (Number(q.points) || 0), 0),
   );
+
+  /** Pending question saves by question id (waiting for the pause after typing). */
+  private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
+  private readonly waiting = signal(0);
+  /** Question saves run one at a time, so a new question's server id is never mixed up. */
+  private queue: Promise<void> = Promise.resolve();
+  readonly unfinished = computed(() => this.questions().some((q) => q.dirty && !!this.missing(q)));
+
+  constructor() {
+    effect(() => this.unfinishedChange.emit(this.unfinished()));
+    effect(() => this.busyChange.emit(this.waiting() > 0 || this.inflight() > 0));
+  }
+
+  ngOnDestroy(): void {
+    // Leaving the lesson: send any complete question that was still waiting for the pause.
+    for (const [id, t] of this.timers) {
+      clearTimeout(t);
+      void this.enqueueSave(id);
+    }
+    this.timers.clear();
+    // The admin chose to leave: nothing unfinished is held here any more.
+    this.unfinishedChange.emit(false);
+    this.busyChange.emit(false);
+  }
 
   async ngOnChanges(): Promise<void> {
     this.error.set(null);
@@ -105,6 +142,7 @@ export class QuizEditorComponent implements OnChanges {
       partial_credit_enabled: q.partial_credit_enabled,
       options: q.options.map((o) => ({ option_text: o.option_text, is_correct: o.is_correct })),
       dirty: false,
+      version: 0,
     };
   }
 
@@ -140,6 +178,7 @@ export class QuizEditorComponent implements OnChanges {
               { option_text: '', is_correct: false },
             ],
       dirty: true,
+      version: 0,
     };
     this.questions.update((qs) => [...qs, base]);
     this.expandedId.set(id);
@@ -166,8 +205,7 @@ export class QuizEditorComponent implements OnChanges {
       });
       if (!seen) q.options[0].is_correct = true;
     }
-    q.dirty = true;
-    this.touch();
+    this.edited(q);
   }
 
   markCorrect(q: DraftQuestion, idx: number): void {
@@ -176,14 +214,12 @@ export class QuizEditorComponent implements OnChanges {
     } else {
       q.options.forEach((o, i) => (o.is_correct = i === idx));
     }
-    q.dirty = true;
-    this.touch();
+    this.edited(q);
   }
   addOption(q: DraftQuestion): void {
     if (q.question_type === 'true_false') return;
     q.options.push({ option_text: '', is_correct: false });
-    q.dirty = true;
-    this.touch();
+    this.edited(q);
   }
   removeOption(q: DraftQuestion, idx: number): void {
     if (q.question_type === 'true_false' || q.options.length <= 2) return;
@@ -191,11 +227,29 @@ export class QuizEditorComponent implements OnChanges {
     q.options.splice(idx, 1);
     if (wasCorrect && !this.isMulti(q) && !q.options.some((o) => o.is_correct))
       q.options[0].is_correct = true;
-    q.dirty = true;
-    this.touch();
+    this.edited(q);
   }
   touch(): void {
     this.questions.update((qs) => [...qs]); // nudge change detection on nested mutation
+  }
+
+  /** OP160 step 3: every change marks the question and saves it once the admin pauses (if complete). */
+  edited(q: DraftQuestion): void {
+    q.dirty = true;
+    q.version += 1;
+    this.touch();
+    this.schedule(q.id);
+  }
+
+  private schedule(id: string): void {
+    const old = this.timers.get(id);
+    if (old) clearTimeout(old);
+    else this.waiting.update((n) => n + 1);
+    this.timers.set(id, setTimeout(() => {
+      this.timers.delete(id);
+      this.waiting.update((n) => n - 1);
+      void this.enqueueSave(id);
+    }, QUESTION_SAVE_DELAY_MS));
   }
 
   correctHint(q: DraftQuestion): string {
@@ -204,48 +258,53 @@ export class QuizEditorComponent implements OnChanges {
     return 'pick exactly one correct';
   }
 
-  /** Mirror the backend rules so we surface a clear message instead of a 400 toast. */
-  private validationError(q: DraftQuestion): string | null {
-    if (!q.question_text.trim()) return 'Add the question text before saving.';
-    if (q.question_type !== 'true_false') {
-      const filled = q.options.filter((o) => o.option_text.trim());
-      if (filled.length < 2) return 'Add at least two options.';
-    }
-    if (!q.options.some((o) => o.is_correct)) return 'Mark at least one correct answer.';
+  /**
+   * What a question still needs before it can be saved (same rules as the API), or null when it is
+   * complete. Shown on the question as "Draft: …".
+   */
+  missing(q: DraftQuestion): string | null {
+    if (!q.question_text.trim()) return 'add the question text';
+    if (q.question_type !== 'true_false' && q.options.filter((o) => o.option_text.trim()).length < 2)
+      return 'add at least two options';
+    if (!q.options.some((o) => o.is_correct && (q.question_type === 'true_false' || o.option_text.trim())))
+      return 'mark the right answer';
+    const pts = Number(q.points);
+    if (!Number.isInteger(pts) || pts < 1 || pts > 100) return 'set points as a whole number from 1 to 100';
     return null;
   }
 
-  async saveQuestion(q: DraftQuestion): Promise<void> {
+  /** Saves run one after another; each looks up the question as it is at that moment. */
+  private enqueueSave(id: string): Promise<void> {
+    this.queue = this.queue.then(() => this.saveQuestion(id)).catch(() => undefined);
+    return this.queue;
+  }
+
+  private async saveQuestion(id: string): Promise<void> {
     const quiz = this.quiz();
-    if (!quiz) return;
-    const invalid = this.validationError(q);
-    if (invalid) {
-      this.error.set(invalid);
-      this.expandedId.set(q.id);
-      return;
-    }
+    const q = this.questions().find((x) => x.id === id);
+    if (!quiz || !q || !q.dirty || this.missing(q)) return;
     this.savingId.set(q.id);
     this.error.set(null);
+    const version = q.version;
     const payload = {
       question_type: q.question_type,
       question_text: q.question_text,
       explanation: q.explanation.trim() || null,
-      points: Number(q.points) || 1,
+      points: Number(q.points),
       partial_credit_enabled: q.partial_credit_enabled,
-      options: q.options.map((o) => ({ option_text: o.option_text, is_correct: o.is_correct })),
+      // Half-filled spare options are left out, as the API would drop them anyway.
+      options: q.options
+        .filter((o) => q.question_type === 'true_false' || o.option_text.trim())
+        .map((o) => ({ option_text: o.option_text, is_correct: o.is_correct })),
     };
+    const isNew = q.id.startsWith('tmp_');
+    const knownIds = new Set(this.questions().filter((x) => !x.id.startsWith('tmp_')).map((x) => x.id));
     try {
       const updated = await this.autosave(() =>
-        q.id.startsWith('tmp_')
-          ? this.api.addQuestion(quiz.id, payload)
-          : this.api.updateQuestion(quiz.id, q.id, payload),
+        isNew ? this.api.addQuestion(quiz.id, payload) : this.api.updateQuestion(quiz.id, q.id, payload),
       );
-      this.applyQuiz(updated);
-      // keep the most-recently-added question expanded
-      if (q.id.startsWith('tmp_')) {
-        const last = updated.questions[updated.questions.length - 1];
-        this.expandedId.set(last?.id ?? null);
-      }
+      const serverId = isNew ? updated.questions.find((s) => !knownIds.has(s.id))?.id : q.id;
+      this.syncFromServer(updated, serverId ? { localId: q.id, serverId, version } : undefined);
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not save the question.');
     } finally {
@@ -253,8 +312,56 @@ export class QuizEditorComponent implements OnChanges {
     }
   }
 
+  /**
+   * OP160 step 3: take the server's copy without losing work on this page. Questions not saved yet
+   * (new or edited) stay as they are; a question edited again while its save was running keeps the
+   * newer text and saves again. The order on the page stays as the admin sees it.
+   */
+  private syncFromServer(updated: QuizContent, saved?: { localId: string; serverId: string; version: number }): void {
+    this.quiz.set(updated);
+    const server = new Map(updated.questions.map((s) => [s.id, s]));
+    const next: DraftQuestion[] = [];
+    for (const local of this.questions()) {
+      if (saved && local.id === saved.localId) {
+        const s = server.get(saved.serverId);
+        if (local.version !== saved.version) {
+          next.push({ ...local, id: saved.serverId }); // typed more during the save: keep it, save again
+        } else if (s) {
+          next.push({ ...this.toDraft(s), version: local.version });
+        }
+        continue;
+      }
+      if (local.id.startsWith('tmp_') || local.dirty) {
+        next.push(local);
+        continue;
+      }
+      const s = server.get(local.id);
+      if (s) next.push({ ...this.toDraft(s), version: local.version });
+    }
+    this.questions.set(next);
+    if (!saved) return;
+    if (saved.localId !== saved.serverId) {
+      // A new question got its real id: a save still waiting under the temporary id moves to it.
+      const t = this.timers.get(saved.localId);
+      if (t) {
+        clearTimeout(t);
+        this.timers.delete(saved.localId);
+        this.waiting.update((n) => n - 1);
+      }
+      if (this.expandedId() === saved.localId) this.expandedId.set(saved.serverId);
+    }
+    const again = next.find((x) => x.id === saved.serverId);
+    if (again?.dirty && !this.timers.has(again.id)) this.schedule(again.id);
+  }
+
   async deleteQuestion(q: DraftQuestion): Promise<void> {
     const quiz = this.quiz();
+    const timer = this.timers.get(q.id);
+    if (timer) {
+      clearTimeout(timer);
+      this.timers.delete(q.id);
+      this.waiting.update((n) => n - 1);
+    }
     if (q.id.startsWith('tmp_')) {
       this.questions.update((qs) => qs.filter((x) => x.id !== q.id));
       if (this.expandedId() === q.id) this.expandedId.set(null);
@@ -263,7 +370,8 @@ export class QuizEditorComponent implements OnChanges {
     if (!quiz) return;
     try {
       const updated = await this.autosave(() => this.api.deleteQuestion(quiz.id, q.id));
-      this.applyQuiz(updated);
+      this.questions.update((qs) => qs.filter((x) => x.id !== q.id));
+      this.syncFromServer(updated);
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not delete the question.');
     }
@@ -292,7 +400,7 @@ export class QuizEditorComponent implements OnChanges {
     if (quiz && savedIds.length) {
       try {
         const updated = await this.autosave(() => this.api.reorderQuestions(quiz.id, savedIds));
-        this.applyQuiz(updated);
+        this.syncFromServer(updated); // OP160: keeps unsaved questions and edits
       } catch (err) {
         this.error.set(apiError(err).message ?? 'Could not reorder the questions.');
       }
