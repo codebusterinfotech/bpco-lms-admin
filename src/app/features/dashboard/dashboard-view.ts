@@ -52,7 +52,8 @@ export function setupSteps(s: SetupPayload): SetupStep[] {
     { key: 'course', title: 'Create a course', detail: 'Add lessons: video, PDF, quiz and more.', action: 'Create course', route: '/courses', done: s.courses > 0 },
     { key: 'publish', title: 'Publish it', detail: 'Only published courses can be assigned.', action: 'Open courses', route: '/courses', done: s.published > 0 },
     { key: 'learners', title: 'Add learners', detail: 'Invite by email. They get a sign-in link.', action: 'Invite users', route: '/users/invite', done: s.learners > 0 },
-    { key: 'assign', title: 'Assign a course', detail: 'Pick learners and set a due date if you like.', action: 'Assign', route: '/enrolments', done: s.assigned > 0 },
+    // OP158: assigning lives in each course (Enrolments tab); '/enrolments' was a Coming soon page.
+    { key: 'assign', title: 'Assign a course', detail: 'Open a published course, then Enrolments › Assign learners. A due date is optional.', action: 'Open courses', route: '/courses', done: s.assigned > 0 },
   ];
 }
 

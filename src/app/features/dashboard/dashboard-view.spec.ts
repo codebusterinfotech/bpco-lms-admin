@@ -30,6 +30,15 @@ describe('dashboard view (LF49)', () => {
     expect(v.showSetup(null)).toBe(false);
   });
 
+  it('OP158 "Assign a course" opens Courses and says where assigning is, never the Coming soon page', () => {
+    const s = { logo_set: true, courses: 2, published: 1, learners: 3, assigned: 0, hidden: false };
+    const assign = v.setupSteps(s).find((x) => x.key === 'assign')!;
+    expect(assign.route).toBe('/courses');
+    expect(assign.detail).toContain('Enrolments');
+    expect(assign.detail).toContain('Assign learners');
+    expect(v.setupSteps(s).map((x) => x.route)).not.toContain('/enrolments');
+  });
+
   it('waiting rows: plain titles with the right plural', () => {
     expect(v.waitingTitle(row({ count: 1 }))).toBe('1 learner past their due date');
     expect(v.waitingTitle(row({ type: 'invites_pending', count: 3 }))).toBe('3 invites not accepted');

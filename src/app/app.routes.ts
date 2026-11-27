@@ -216,15 +216,6 @@ export const routes: Routes = [
           import('./features/reports/report-viewer.component').then((m) => m.ReportViewerComponent),
       },
       {
-        path: 'enrolments',
-        title: 'Enrolments · ElevityHub Admin',
-        canActivate: [adminOnlyGuard],
-        loadComponent: () =>
-          import('./features/enrolments/enrolments.component').then(
-            (m) => m.EnrolmentsComponent,
-          ),
-      },
-      {
         path: 'notifications-settings',
         title: 'Notification settings · ElevityHub Admin',
         canActivate: [adminOnlyGuard],
