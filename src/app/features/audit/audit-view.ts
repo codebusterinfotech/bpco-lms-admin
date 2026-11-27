@@ -107,6 +107,7 @@ const ACTIONS: Record<string, string> = {
   'quiz.question_deleted': 'Question deleted',
   'quiz.questions_reordered': 'Questions reordered',
   'quiz.settings_updated': 'Quiz settings changed',
+  'quiz.extra_attempt_granted': 'One more attempt given',
   'certificate_template.updated': 'Certificate design changed',
   'certificate_signatory.added': 'Signatory added',
   'certificate_signatory.updated': 'Signatory edited',

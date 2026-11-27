@@ -137,6 +137,21 @@ export interface EnrolmentDetail {
   course: { id: string; title: string; slug: string; drip_mode: string; validity_period_days: number | null; re_enrolment_policy: string };
   modules: EnrolmentDetailModule[];
   quiz_attempts: EnrolmentDetailAttempt[];
+  /** OP160: per quiz in the course, attempts used and whether "Give one more attempt" applies. */
+  quizzes: EnrolmentDetailQuiz[];
+}
+
+/** OP160 (user 3a): one quiz of the course for this enrolment. */
+export interface EnrolmentDetailQuiz {
+  quiz_id: string;
+  lesson_title: string | null;
+  attempts_used: number;
+  /** The quiz's own limit; null = no limit. */
+  max_attempts: number | null;
+  /** Extra attempts an admin gave this learner. */
+  extra_attempts: number;
+  passed: boolean;
+  can_give_attempt: boolean;
 }
 
 export interface EnrolmentIntent {
@@ -200,6 +215,15 @@ export class EnrolmentsApiService {
   remind(enrolmentId: string): Promise<{ id: string; last_reminded_at: string }> {
     return firstValueFrom(
       this.http.post<{ id: string; last_reminded_at: string }>(`${this.base}/enrolments/${enrolmentId}/remind`, {}),
+    );
+  }
+
+  /** OP160 (user 3a): one more attempt at a quiz whose attempts are all used; refused 409 `extra_attempt_not_needed` otherwise. */
+  giveExtraAttempt(enrolmentId: string, quizId: string): Promise<{ quiz_id: string; extra_attempts: number; max_attempts: number | null }> {
+    return firstValueFrom(
+      this.http.post<{ quiz_id: string; extra_attempts: number; max_attempts: number | null }>(
+        `${this.base}/enrolments/${enrolmentId}/quizzes/${quizId}/extra-attempt`, {},
+      ),
     );
   }
 

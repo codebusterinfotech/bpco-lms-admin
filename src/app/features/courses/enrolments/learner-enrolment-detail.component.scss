@@ -115,6 +115,14 @@
 .attempts-table td { padding: 0.625rem 1.125rem; font-size: 0.8125rem; color: #0F172A; border-bottom: 1px solid #F1F5F9; vertical-align: middle; }
 .attempts-table tr:last-child td { border-bottom: none; }
 .attempts-table tbody tr:hover { background: #FAFBFC; cursor: pointer; }
+/* OP160: "Give one more attempt" rows under the attempts table */
+.extra-attempt { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.75rem 1.125rem; border-top: 1px solid #E2E8F0; background: #FFFBEB; }
+.extra-attempt__text { flex: 1 1 12rem; min-width: 0; }
+.extra-attempt__title { font-size: 0.8125rem; font-weight: 600; color: #0F172A; }
+.extra-attempt__sub { font-size: 0.75rem; color: #92400E; }
+.extra-attempt__btn { padding: 0.4375rem 0.875rem; border-radius: 8px; border: 1px solid #CBD5E1; background: #FFFFFF; color: #0F172A; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+.extra-attempt__btn:hover:not(:disabled) { border-color: #3B82F6; color: #1D4ED8; }
+.extra-attempt__btn:disabled { opacity: 0.6; cursor: default; }
 .attempt-result { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.125rem 0.5rem; border-radius: 999px; font-size: 0.6875rem; font-weight: 700; border: 1px solid; }
 .attempt-result::before { content: ""; width: 6px; height: 6px; border-radius: 50%; }
 .attempt-result--pass { background: #D1FAE5; color: #047857; border-color: #A7F3D0; } .attempt-result--pass::before { background: #10B981; }

@@ -163,6 +163,18 @@
                 }
               </tbody>
             </table>
+            @if (isAdmin) {
+              @for (q of quizzesOutOfAttempts(); track q.quiz_id) {
+                <div class="extra-attempt" data-testid="extra-attempt-row">
+                  <div class="extra-attempt__text">
+                    <div class="extra-attempt__title">{{ q.lesson_title ?? 'Quiz' }}</div>
+                    <div class="extra-attempt__sub">{{ outOfAttemptsText(q) }}</div>
+                  </div>
+                  <button type="button" class="extra-attempt__btn" data-testid="give-extra-attempt" [disabled]="givingAttempt() === q.quiz_id" (click)="giveExtraAttempt(q)">{{ givingAttempt() === q.quiz_id ? 'Giving…' : 'Give one more attempt' }}</button>
+                  <app-help-tip label="Give one more attempt" [text]="extraAttemptHelp" />
+                </div>
+              }
+            }
           </div>
         </div>
       }
@@ -250,3 +262,4 @@
   }
   @if (attemptId(); as aid) { <app-attempt-detail-modal [attemptId]="aid" (closed)="attemptId.set(null)" /> }
 }
+<p-confirmdialog />

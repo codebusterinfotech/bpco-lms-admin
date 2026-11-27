@@ -4,12 +4,14 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TitleCasePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmDialog } from 'primeng/confirmdialog';
 import {
   EnrolmentsApiService,
   EnrolmentDetail,
   EnrolmentDetailAttempt,
   EnrolmentDetailLesson,
+  EnrolmentDetailQuiz,
   EnrolmentIntent,
 } from '../../../core/api/enrolments.api.service';
 import { apiError } from '../../../core/api/api-error';
@@ -24,7 +26,7 @@ import { KeyActivateDirective } from '../../../shared/a11y/key-activate.directiv
 /** Learner enrolment detail (mockup 03). Full-page route. */
 @Component({
   selector: 'app-learner-enrolment-detail',
-  imports: [RouterLink, KeyActivateDirective, PluralPipe, TitleCasePipe, DueDateModalComponent, CancelModalComponent, ReEnrolModalComponent, AttemptDetailModalComponent, HelpTipComponent],
+  imports: [RouterLink, ConfirmDialog, KeyActivateDirective, PluralPipe, TitleCasePipe, DueDateModalComponent, CancelModalComponent, ReEnrolModalComponent, AttemptDetailModalComponent, HelpTipComponent],
   templateUrl: './learner-enrolment-detail.component.html',
   styleUrl: './learner-enrolment-detail.component.scss',
 })
@@ -33,6 +35,7 @@ export class LearnerEnrolmentDetailComponent implements OnInit {
   private router = inject(Router);
   private api = inject(EnrolmentsApiService);
   private toast = inject(MessageService);
+  private confirm = inject(ConfirmationService);
   private auth = inject(AuthService);
   private destroyRef = inject(DestroyRef);
   /** Enrolment actions and the intents history are admin-only; an instructor views the rest (LF3). */
@@ -216,6 +219,46 @@ export class LearnerEnrolmentDetailComponent implements OnInit {
       return this.fmtClock(s);
     }
     return '—';
+  }
+
+  // ---- OP160 (user 3a): "Give one more attempt" ----------------------------
+
+  readonly extraAttemptHelp =
+    'Adds one attempt at this quiz for this learner only. They can start it at once, even if the quiz has a waiting time between attempts, and they get an in-app notification.';
+  readonly givingAttempt = signal<string | null>(null);
+  /** Quizzes this learner has used every attempt of without passing (admins only act on them). */
+  readonly quizzesOutOfAttempts = computed(() => (this.detail()?.quizzes ?? []).filter((q) => q.can_give_attempt));
+
+  quizLimit(q: EnrolmentDetailQuiz): number {
+    return (q.max_attempts ?? 0) + q.extra_attempts;
+  }
+  outOfAttemptsText(q: EnrolmentDetailQuiz): string {
+    const n = this.quizLimit(q);
+    const extra = q.extra_attempts ? ` (${q.extra_attempts} extra given)` : '';
+    return `Used all ${n} attempt${n === 1 ? '' : 's'}${extra} without passing.`;
+  }
+  giveExtraAttempt(q: EnrolmentDetailQuiz): void {
+    const d = this.detail();
+    if (!d || this.givingAttempt()) return;
+    const title = q.lesson_title ?? 'this quiz';
+    this.confirm.confirm({
+      header: 'Give one more attempt?',
+      message: `${d.enrolment.user.name} has used ${this.quizLimit(q) === 1 ? 'their only attempt' : `all ${this.quizLimit(q)} attempts`} at “${title}” without passing. Give them one more? They can start it at once and get an in-app notification.`,
+      acceptLabel: 'Give one more attempt',
+      rejectLabel: 'Cancel',
+      accept: async () => {
+        this.givingAttempt.set(q.quiz_id);
+        try {
+          await this.api.giveExtraAttempt(d.enrolment.id, q.quiz_id);
+          this.toast.add({ severity: 'success', summary: 'One more attempt given', detail: `${d.enrolment.user.name} can take “${title}” again now.`, life: 4000 });
+        } catch (err) {
+          this.toast.add({ severity: 'warn', summary: 'Attempt not given', detail: apiError(err).message, life: 5000 });
+        } finally {
+          this.givingAttempt.set(null);
+          void this.load();
+        }
+      },
+    });
   }
 
   // ---- side panel -----------------------------------------------------------
