@@ -1,0 +1,70 @@
+<div class="search" role="search">
+  <div class="search__box">
+    <app-guide-icon name="search" class="search__icon" />
+    <input
+      #box
+      type="search"
+      class="search__input"
+      placeholder="Search: how do I assign a course, why can't I…, cohort, 2FA"
+      aria-label="Search the guide"
+      role="combobox"
+      aria-autocomplete="list"
+      aria-controls="guide-search-results"
+      [attr.aria-expanded]="showPanel()"
+      [attr.aria-activedescendant]="showPanel() && flat().length ? optionId(active()) : null"
+      autocomplete="off"
+      spellcheck="false"
+      data-testid="guide-search"
+      [value]="query()"
+      (input)="onInput($any($event.target).value)"
+      (keydown)="onKey($event)"
+      (focus)="open.set(true)"
+    />
+    <span class="kbd" aria-hidden="true">Ctrl K</span>
+  </div>
+
+  @if (showPanel()) {
+    <div class="results" id="guide-search-results" role="listbox" aria-label="Search results" data-testid="guide-search-results">
+      @if (flat().length) {
+        @for (g of groups(); track g.kind) {
+          <div class="results__group" role="group" [attr.aria-label]="g.label">
+            <div class="results__label">{{ g.label }}</div>
+            @for (x of g.hits; track x.n) {
+              <div
+                class="result"
+                role="option"
+                [id]="optionId(x.n)"
+                [class.is-active]="x.n === active()"
+                [attr.aria-selected]="x.n === active()"
+                [attr.data-kind]="x.hit.kind"
+                (mouseenter)="active.set(x.n)"
+                (click)="choose(x.hit)"
+              >
+                <span class="result__tile"><app-guide-icon [name]="x.hit.icon" /></span>
+                <span class="result__body">
+                  <span class="result__title">{{ x.hit.title }} @if (x.hit.soon) { <span class="result__soon">Coming soon</span> }</span>
+                  <span class="result__text">@for (s of x.hit.snippet; track $index) {@if (s.mark) {<mark>{{ s.text }}</mark>} @else {<ng-container>{{ s.text }}</ng-container>}}</span>
+                </span>
+              </div>
+            }
+          </div>
+        }
+        <div class="results__foot" aria-hidden="true">
+          <span><span class="kbd">↑</span>&ngsp;<span class="kbd">↓</span> to move</span>
+          <span><span class="kbd">Enter</span> to open</span>
+          <span><span class="kbd">Esc</span> to close</span>
+        </div>
+      } @else {
+        <div class="results__empty" data-testid="guide-search-empty">
+          No results for <b>"{{ query() }}"</b>.
+          <div class="results__try">Try
+            @for (w of suggestions; track w) { <button type="button" (click)="trySuggestion(w)">{{ w }}</button> }
+          </div>
+          @if (audience() !== 'all') {
+            <button type="button" class="results__all" (click)="searchEveryone()">Search everyone's parts, not only this role</button>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>

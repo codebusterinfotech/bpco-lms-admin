@@ -12,6 +12,8 @@ import { AuthService } from '../../core/auth/auth.service';
 import { GuideBlocksComponent } from './guide-blocks.component';
 import { GUIDE_CONTENT } from './guide-content';
 import { GuideIconComponent } from './guide-icon.component';
+import { GuideHit } from './guide-search';
+import { GuideSearchComponent } from './guide-search.component';
 import { GUIDE_GROUPS, GUIDE_HOME_ID, GUIDE_TOPICS, guideTopic } from './guide-topics';
 import { GUIDE_ROLE_LABEL, GUIDE_ROLES, GuideAudience, GuideRole, GuideSection, GuideTopic } from './guide.types';
 
@@ -43,7 +45,7 @@ export const guideSectionDomId = (id: string) => `guide-${id}`;
 
 @Component({
   selector: 'app-guide-page',
-  imports: [RouterLink, GuideIconComponent, GuideBlocksComponent],
+  imports: [RouterLink, GuideIconComponent, GuideBlocksComponent, GuideSearchComponent],
   templateUrl: './guide-page.component.html',
   styleUrl: './guide-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -125,6 +127,16 @@ export class GuidePageComponent implements OnInit {
   setAudience(a: GuideAudience): void {
     this.audience.set(a);
     this.afterRender(() => this.spy());
+  }
+
+  /** A search result: open its topic at the section, recipe or fix, even when the address is already there. */
+  openFromSearch(hit: GuideHit): void {
+    const path = hit.topic === GUIDE_HOME_ID ? ['/guide'] : ['/guide', hit.topic];
+    this.focus.set(null);
+    void this.router.navigate(path, { fragment: hit.fragment ?? undefined }).then(() => {
+      this.focus.set(hit.fragment);
+      this.afterRender(() => (hit.fragment ? this.scrollToSection(hit.fragment) : this.scrollToTop()));
+    });
   }
 
   /** "On this page" click: scroll even when the address already has this #section. */

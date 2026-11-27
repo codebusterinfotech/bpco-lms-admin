@@ -279,3 +279,80 @@ test("OP97-14 Show for one role keeps only that role's recipes and fixes on the 
   await expect(page.getByTestId('guide-recipes-empty')).toBeVisible();
   await expect(article(page).locator('section[data-section="fixes"] [data-fix]')).toHaveCount(2);
 });
+
+// ---- Part 4: search ----
+
+const search = (page: Page) => page.getByTestId('guide-search');
+const results = (page: Page) => page.getByTestId('guide-search-results');
+
+test('OP97-15 search: a job finds its recipe; arrows and Enter open it with its steps', async ({ page }) => {
+  await signIn(page, fx.users.admin.email, fx.users.admin.password);
+  await page.goto(adminUrl('/guide/getting-around'));
+
+  await search(page).fill('signature');
+  await expect(results(page).locator('.results__label').first()).toHaveText('How do I…?');
+  await expect(results(page).locator('[role="option"]').first()).toContainText('Change who signs certificates');
+  await expect(search(page)).toHaveAttribute('aria-expanded', 'true');
+
+  // Arrow down, then back up, then Enter opens the first result.
+  await search(page).press('ArrowDown');
+  await expect(results(page).locator('[role="option"]').nth(1)).toHaveAttribute('aria-selected', 'true');
+  await search(page).press('ArrowUp');
+  await search(page).press('Enter');
+  await expect(page).toHaveURL(adminUrl('/guide#r-signatory'));
+  await expect(article(page).locator('[data-recipe="signatory"] .step')).toHaveCount(3);
+  await expect(results(page)).toHaveCount(0);
+  await expect(search(page)).toHaveValue('');
+});
+
+test('OP97-16 search: other words count, matches are marked, and a menu result opens its section', async ({ page }) => {
+  await signIn(page, fx.users.admin.email, fx.users.admin.password);
+  await page.goto(adminUrl('/guide'));
+
+  await search(page).fill('2FA');
+  await expect(results(page).locator('.results__label')).toContainText(["Why can't I…?", 'Menu']);
+  await expect(results(page).locator('mark').first()).toHaveText(/two-factor/i);
+
+  await results(page).locator('[role="option"][data-kind="menu"]', { hasText: 'General' }).click();
+  await expect(page).toHaveURL(adminUrl('/guide/getting-around#menu'));
+  await expect(article(page).locator('section[data-section="menu"]')).toBeInViewport();
+});
+
+test('OP97-17 search: Ctrl K and / jump to the box; Esc clears it and closes the results', async ({ page }) => {
+  await signIn(page, fx.users.admin.email, fx.users.admin.password);
+  await page.goto(adminUrl('/guide/getting-around'));
+  await expect(page.getByRole('heading', { level: 1, name: 'Getting around' })).toBeVisible();
+
+  await page.locator('body').press('Control+k');
+  await expect(search(page)).toBeFocused();
+  await page.keyboard.type('cohort');
+  await expect(results(page).locator('[role="option"]').first()).toBeVisible();
+  await search(page).press('Escape');
+  await expect(search(page)).toHaveValue('');
+  await expect(results(page)).toHaveCount(0);
+
+  await search(page).blur();
+  await page.locator('body').press('/');
+  await expect(search(page)).toBeFocused();
+});
+
+test('OP97-18 search: nothing found offers words to try, and one role can widen to everyone', async ({ page }) => {
+  await signIn(page, fx.users.admin.email, fx.users.admin.password);
+  await page.goto(adminUrl('/guide'));
+
+  await search(page).fill('xyzzy');
+  await expect(page.getByTestId('guide-search-empty')).toContainText('No results for "xyzzy"');
+  await page.getByTestId('guide-search-empty').getByRole('button', { name: 'cohort' }).click();
+  await expect(search(page)).toHaveValue('cohort');
+  await expect(results(page).locator('[role="option"]').first()).toBeVisible();
+
+  // The default signatory is an admin job (the glossary word itself is for everyone): nothing in the
+  // Manager view, until searching everyone.
+  await search(page).fill('');
+  await showFor(page).getByRole('radio', { name: 'Manager' }).click();
+  await search(page).fill('default signatory');
+  await expect(page.getByTestId('guide-search-empty')).toBeVisible();
+  await page.getByRole('button', { name: "Search everyone's parts, not only this role" }).click();
+  await expect(showFor(page).getByRole('radio', { name: 'Everyone' })).toHaveAttribute('aria-checked', 'true');
+  await expect(results(page).locator('[role="option"]').first()).toContainText('Change who signs certificates');
+});

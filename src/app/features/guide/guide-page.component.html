@@ -8,6 +8,7 @@
           <span class="ghead__sub">How the admin panel works, in plain words</span>
         </span>
       </a>
+      <app-guide-search [audience]="audience()" (opened)="openFromSearch($event)" (showAll)="setAudience('all')" />
     </div>
     <div class="roles">
       <span id="guide-show-for">Show for</span>

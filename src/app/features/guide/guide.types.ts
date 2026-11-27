@@ -22,7 +22,7 @@ export type GuideIconName =
   | 'guide' | 'home' | 'compass' | 'book' | 'rocket' | 'lock' | 'quiz' | 'userplus' | 'award'
   | 'users' | 'database' | 'abc' | 'spark' | 'clock'
   | 'dash' | 'building' | 'layers' | 'team' | 'tag' | 'chart' | 'list' | 'settings' | 'bell'
-  | 'shield' | 'swap' | 'link' | 'arrow' | 'tip' | 'info' | 'warn' | 'pause';
+  | 'shield' | 'swap' | 'link' | 'arrow' | 'tip' | 'info' | 'warn' | 'pause' | 'search';
 
 /**
  * Guide text with a small safe markup (rendered by GuideTextComponent, never as HTML):
