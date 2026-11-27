@@ -129,6 +129,7 @@ const OTHER_WORDS: Readonly<Record<string, readonly string[]>> = {
   live: ['publish', 'published'], launch: ['publish'], unpublish: ['archive'], hide: ['archive'], retire: ['archive'],
   'read-only': ['archived'], locked: ['fixed', 'read-only'],
   deadline: ['due date', 'due'], late: ['overdue'], expiry: ['expired', 'validity'], expire: ['expired', 'validity'],
+  diploma: ['certificate'], award: ['certificate'], signed: ['signatory'], qr: ['verify'], reissue: ['re-issue'], revoked: ['revoke'],
   unenrol: ['cancel'], unenroll: ['cancel'], reminder: ['remind', 'reminder'], nudge: ['reminder'],
 };
 const STOP = new Set(['how', 'do', 'i', 'a', 'an', 'the', 'to', 'can', 'cant', "can't", 'why', 'my', 'is', 'of', 'in', 'on', 'for', 'what', 'where']);

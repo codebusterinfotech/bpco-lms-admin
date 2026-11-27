@@ -104,4 +104,8 @@ describe('guide search', () => {
     expect(searchGuide(index, 'deadline', everyone).some((h) => h.topic === 'enrolments' && h.fragment === 'due')).toBe(true);
     expect(searchGuide(index, 'unenrol', everyone).some((h) => h.topic === 'enrolments' && h.fragment === 'cancel')).toBe(true);
   });
+  it('topic h: a wrong name and other certificate words find the Certificates topic', () => {
+    expect(searchGuide(index, 'name wrong certificate', everyone).some((h) => h.kind === 'fix' && h.fragment === 'f-cert-name-wrong')).toBe(true);
+    expect(searchGuide(index, 'revoked', everyone).some((h) => h.topic === 'certificates' && h.fragment === 'reissue')).toBe(true);
+  });
 });

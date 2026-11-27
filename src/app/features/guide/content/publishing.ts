@@ -51,7 +51,7 @@ export const PUBLISHING: GuideTopicContent = {
             '**Course basics:** title, short description, cover image, category, owner.',
             '**Curriculum:** at least one {{module}}; every module has lessons; every lesson has its content (a video, a file, text, images or a link). If the course has videos: no video failed to process (open the lesson and replace it).',
             '**Assessments** (only if the course has quizzes): every quiz has questions; every question has a correct answer marked.',
-            '**Delivery & certificate:** a {{drip}} mode is set (new courses start on Free). For scheduled drip: the unlock basis is set (see ((drip))). If the certificate is given on passing a quiz: that quiz is chosen (see ((certificates))).',
+            '**Delivery & certificate:** a {{drip}} mode is set (new courses start on Free). For scheduled drip: the unlock basis is set (see ((drip))).',
           ],
         },
         { kind: 'h3', text: "Warnings don't stop you" },

@@ -91,6 +91,13 @@ export const GUIDE_FIXES: readonly GuideFix[] = [
     why: 'The course is still a {{draft}}. The button turns on once the course is published.',
     fix: 'Publish it first (see ((publishing))).',
   },
+  // Topic h (approved 2026-11-28): certificate-issuer snapshots at issue; re-issue refreshes them.
+  {
+    id: 'cert-name-wrong', topic: 'certificates', roles: ['admin'],
+    question: "A learner's name is wrong on their certificate",
+    why: 'Certificates keep the details from the day they were issued.',
+    fix: 'Correct the name in `Users`, then [[Re-issue]] the certificate in `Reports Hub › Certificate Issuance`.',
+  },
 ];
 
 /** Fixes shown on the Guide home. */

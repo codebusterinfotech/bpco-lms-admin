@@ -50,15 +50,16 @@ test('OP97-01 an admin opens the guide from the side menu and the top bar; topic
 test('OP97-02 topic pages: coming soon, previous and next, and a wrong address opens the home', async ({ page }) => {
   await signIn(page, fx.users.admin.email, fx.users.admin.password);
 
-  await page.goto(adminUrl('/guide/certificates'));
-  await expect(page.getByRole('heading', { level: 1, name: 'Certificates' })).toBeVisible();
+  // Quizzes stays "Coming soon" until the quiz audit (OP160).
+  await page.goto(adminUrl('/guide/quizzes'));
+  await expect(page.getByRole('heading', { level: 1, name: 'Quizzes' })).toBeVisible();
   await expect(page.getByTestId('guide-soon')).toContainText('Coming soon');
-  await expect(topics(page).locator('.topic.is-active')).toHaveAttribute('data-topic', 'certificates');
+  await expect(topics(page).locator('.topic.is-active')).toHaveAttribute('data-topic', 'quizzes');
 
   await page.getByTestId('guide-next').click();
-  await expect(page).toHaveURL(adminUrl('/guide/people'));
+  await expect(page).toHaveURL(adminUrl('/guide/enrolments'));
   await page.getByTestId('guide-prev').click();
-  await expect(page).toHaveURL(adminUrl('/guide/certificates'));
+  await expect(page).toHaveURL(adminUrl('/guide/quizzes'));
 
   for (const wrong of ['/guide/no-such-topic', '/guide/home']) {
     await page.goto(adminUrl(wrong));
@@ -579,4 +580,22 @@ test('OP97-29 the department recipe names the Enrolments tab and the Review coun
   const steps = article(page).locator('[data-recipe="assign-department"] .step');
   await expect(steps.nth(1)).toContainText('Open the Enrolments tab');
   await expect(steps.nth(3)).toContainText('Will create');
+});
+
+// ---- Topic h: Certificates ----
+
+test('OP97-30 Certificates: written, with signatories, issuing, per-course settings, re-issue and revoke and its fixes', async ({ page }) => {
+  await signIn(page, fx.users.admin.email, fx.users.admin.password);
+  await page.goto(adminUrl('/guide/certificates'));
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Certificates' })).toBeVisible();
+  await expect(page.getByTestId('guide-soon')).toHaveCount(0);
+  expect(await sectionIds(page)).toEqual(['certificate', 'signatories', 'issued', 'course', 'reissue', 'fixes']);
+  await expect(article(page).locator('[data-card="Certificates"]').getByRole('link', { name: 'Open Certificates' })).toHaveAttribute('href', '/admin/settings/certificates');
+  await expect(article(page).locator('section[data-section="reissue"] .callout--warn')).toContainText('Revoke is permanent');
+  await expect(article(page).locator('section[data-section="fixes"] [data-fix]')).toHaveCount(2);
+
+  // Topic c no longer mentions a certificate given on passing a quiz (no such setting on screen).
+  await page.goto(adminUrl('/guide/publishing#checklist'));
+  await expect(article(page).locator('section[data-section="checklist"]')).not.toContainText('passing a quiz');
 });

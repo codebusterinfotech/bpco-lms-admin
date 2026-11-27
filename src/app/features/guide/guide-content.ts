@@ -4,6 +4,7 @@ import { COURSES } from './content/courses';
 import { GETTING_AROUND } from './content/getting-around';
 import { DRIP } from './content/drip';
 import { ENROLMENTS } from './content/enrolments';
+import { CERTIFICATES } from './content/certificates';
 import { HOME } from './content/home';
 import { PUBLISHING } from './content/publishing';
 import { GLOSSARY, WHATS_NEW } from './content/reference';
@@ -16,6 +17,7 @@ export const GUIDE_CONTENT: Readonly<Record<string, GuideTopicContent>> = {
   publishing: PUBLISHING,
   drip: DRIP,
   enrolments: ENROLMENTS,
+  certificates: CERTIFICATES,
   glossary: GLOSSARY,
   'whats-new': WHATS_NEW,
 };
