@@ -14,6 +14,8 @@ function texts(blocks: readonly GuideBlock[]): GuideText[] {
     switch (b.kind) {
       case 'quick': return b.steps.map((s) => s.text);
       case 'p': case 'callout': return [b.text];
+      case 'list': return [...b.items];
+      case 'table': return b.rows.flatMap((r) => [...r]);
       case 'roles': return b.items.map((i) => i.text);
       case 'cards': return b.items.map((i) => i.text);
       case 'topbar': return b.pins.map((p) => p.text);
@@ -46,6 +48,15 @@ describe('guide text markup', () => {
     ]);
   });
 
+  it('reads ((topic-id)) as a link to another topic, shown with its title in plain words', () => {
+    expect(parseGuideText('See ((publishing)).')).toEqual([
+      { kind: 'text', text: 'See ' },
+      { kind: 'topic', id: 'publishing' },
+      { kind: 'text', text: '.' },
+    ]);
+    expect(plainGuideText('See ((publishing)).', (k) => k)).toBe('See Publishing.');
+  });
+
   it('gives plain words for search', () => {
     expect(plainGuideText('Each {{cohort}} and [[Log out]]', (k) => guideTerm(k)!.title)).toBe('Each cohort and Log out');
   });
@@ -63,6 +74,18 @@ describe('guide content', () => {
     const used = [...texts(allBlocks()), ...extraTexts()].flatMap((t) => parseGuideText(t)).filter((t) => t.kind === 'term');
     expect(used.length).toBeGreaterThan(0);
     for (const t of used) expect(guideTerm((t as { key: string }).key), (t as { key: string }).key).toBeTruthy();
+  });
+
+  it('every topic link in the text points to a real topic', () => {
+    const used = [...texts(allBlocks()), ...extraTexts()].flatMap((t) => parseGuideText(t)).filter((t) => t.kind === 'topic');
+    expect(used.length).toBeGreaterThan(0);
+    for (const t of used) expect(guideTopic((t as { id: string }).id), (t as { id: string }).id).toBeTruthy();
+  });
+
+  it('every table row has one cell per column', () => {
+    const tables = allBlocks().filter((b) => b.kind === 'table');
+    expect(tables.length).toBeGreaterThan(0);
+    for (const t of tables) if (t.kind === 'table') for (const r of t.rows) expect(r.length, r[0]).toBe(t.head.length);
   });
 
   it('every glossary entry points to a topic', () => {

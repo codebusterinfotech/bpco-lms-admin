@@ -9,7 +9,7 @@ import { guideTopic } from './guide-topics';
 import { GuideRole } from './guide.types';
 
 const index = buildGuideIndex();
-const everyone = (_roles: readonly GuideRole[]) => true;
+const everyone: (roles: readonly GuideRole[]) => boolean = () => true;
 const only = (role: GuideRole) => (roles: readonly GuideRole[]) => roles.includes(role);
 const titles = (q: string, visible = everyone) => searchGuide(index, q, visible).map((h) => `${h.kind}:${h.title}`);
 
@@ -72,5 +72,21 @@ describe('guide search', () => {
     const hit = searchGuide(index, 'reorder', everyone).find((h) => h.kind === 'news');
     expect(hit?.title).toBe('Reordering courses keeps their Updated date');
     expect(hit?.topic).toBe('whats-new');
+  });
+  it('topic b: list and table text is found, with the words people use for it', () => {
+    const where = (q: string) => searchGuide(index, q, everyone).filter((h) => h.topic === 'courses').map((h) => h.fragment);
+    expect(where('slug')).toContain('create');
+    expect(where('mp4')).toContain('types');
+    // A file type finds the content types only, not every page that mentions videos.
+    expect(searchGuide(index, 'mp4', everyone).map((h) => `${h.topic}#${h.fragment}`)).toEqual(['courses#types']);
+    expect(where('youtube link')).toContain('types');
+    expect(where('chapter')).toContain('modules');
+    expect(where('co-author')).toContain('collaborators');
+    expect(searchGuide(index, 'slug', everyone).some((h) => h.kind === 'term' && h.title === 'Slug')).toBe(true);
+  });
+
+  it('topic b is for admins and instructors only', () => {
+    expect(searchGuide(index, 'mp4', only('manager')).some((h) => h.topic === 'courses')).toBe(false);
+    expect(searchGuide(index, 'mp4', only('instructor')).some((h) => h.topic === 'courses')).toBe(true);
   });
 });

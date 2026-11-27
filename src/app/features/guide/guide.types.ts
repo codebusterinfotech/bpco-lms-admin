@@ -27,7 +27,7 @@ export type GuideIconName =
 /**
  * Guide text with a small safe markup (rendered by GuideTextComponent, never as HTML):
  * **bold**, [[Button label]] for a button chip, {{term}} or {{term|shown words}} for a glossary word,
- * and `Menu › Page` for a menu path.
+ * `Menu › Page` for a menu path, and ((topic-id)) for a link to another guide topic, shown with its title.
  */
 export type GuideText = string;
 
@@ -36,6 +36,10 @@ export type GuideBlock =
   | { kind: 'quick'; steps: readonly { title: string; text: GuideText; section?: string; linkText?: string }[] }
   | { kind: 'p'; text: GuideText }
   | { kind: 'h3'; text: string }
+  /** A bullet list (topic b). */
+  | { kind: 'list'; items: readonly GuideText[] }
+  /** A small table: column headings and rows of text cells (topic b, the 8 content types). */
+  | { kind: 'table'; head: readonly string[]; rows: readonly (readonly GuideText[])[] }
   | { kind: 'callout'; tone: 'tip' | 'note' | 'warn'; title: string; text: GuideText }
   /** One card per role: what that role can do and which menu items it sees. */
   | { kind: 'roles'; items: readonly { role: GuideRole; text: GuideText; chips: readonly string[] }[] }

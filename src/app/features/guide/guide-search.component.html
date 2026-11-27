@@ -30,6 +30,9 @@
           <div class="results__group" role="group" [attr.aria-label]="g.label">
             <div class="results__label">{{ g.label }}</div>
             @for (x of g.hits; track x.n) {
+              <!-- OP97: combobox pattern. Keys stay on the search box (arrows move, Enter opens, aria-activedescendant
+                   names the option), so the options are not focusable themselves; the click is for the mouse. -->
+              <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
               <div
                 class="result"
                 role="option"

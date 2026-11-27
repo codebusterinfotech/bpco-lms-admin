@@ -51,6 +51,8 @@ function blockText(b: GuideBlock): string[] {
     case 'quick': return b.steps.flatMap((s) => [s.title, plain(s.text)]);
     case 'p': return [plain(b.text)];
     case 'h3': return [b.text];
+    case 'list': return b.items.map(plain);
+    case 'table': return [...b.head, ...b.rows.flatMap((r) => r.map(plain))];
     case 'callout': return [b.title, plain(b.text)];
     case 'roles': return b.items.flatMap((i) => [plain(i.text), ...i.chips]);
     case 'cards': return b.items.flatMap((i) => [i.name, plain(i.text)]);
@@ -116,6 +118,14 @@ const OTHER_WORDS: Readonly<Record<string, readonly string[]>> = {
   left: ['deactivate'], fired: ['deactivate'], leaver: ['deactivate'], resigned: ['deactivate'],
   batch: ['cohort'], group: ['cohort', 'department'], staff: ['user', 'people'], employee: ['user', 'people'],
   learners: ['learner'], users: ['user'], courses: ['course'],
+  chapter: ['module'], section: ['module'], modules: ['module'], lessons: ['lesson'],
+  reorder: ['drag', 'order'], move: ['drag', 'reorder'], sort: ['order'],
+  // File types (MP4, MP3…) are in the text already; mapping them to "video" put unrelated video hits first.
+  podcast: ['audio'], clip: ['video'],
+  document: ['pdf'], article: ['text'], images: ['image', 'gallery'], photo: ['image', 'gallery'], picture: ['image', 'cover'],
+  url: ['link', 'slug'], website: ['link'], size: ['limit'], big: ['limit'], large: ['limit'],
+  coauthor: ['collaborator'], 'co-author': ['collaborator'], share: ['collaborator'], editor: ['collaborator'],
+  thumbnail: ['cover', 'thumbnail'],
 };
 const STOP = new Set(['how', 'do', 'i', 'a', 'an', 'the', 'to', 'can', 'cant', "can't", 'why', 'my', 'is', 'of', 'in', 'on', 'for', 'what', 'where']);
 

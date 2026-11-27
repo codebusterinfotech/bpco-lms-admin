@@ -1,9 +1,11 @@
 // src/app/features/guide/guide-text.component.ts
 // OP97: draws guide text markup (see guide-text.ts) as safe elements. Glossary words get a dotted
 // underline, show their meaning on hover or keyboard focus, and open the Glossary on click.
+// ((topic-id)) is a link to another guide topic (topic b).
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { guideTerm } from './guide-glossary';
+import { guideTopic } from './guide-topics';
 import { parseGuideText } from './guide-text';
 import { GuideText } from './guide.types';
 
@@ -16,6 +18,7 @@ import { GuideText } from './guide.types';
     @case ('ui') {<span class="ui">{{ t.text }}</span>}
     @case ('path') {<span class="path">{{ t.text }}</span>}
     @case ('term') {@if (term(t); as g) {<a class="term" [routerLink]="['/guide', 'glossary']" [fragment]="'g-' + g.key" [attr.data-term]="g.key" [attr.aria-label]="(t.text ?? g.title) + ': ' + g.text">{{ t.text ?? g.title.toLowerCase() }}<span class="term__pop" aria-hidden="true"><b>{{ g.title }}</b>{{ g.text }}<small>Glossary · click for more</small></span></a>} @else {<ng-container>{{ t.text ?? t.key }}</ng-container>}}
+    @case ('topic') {@if (topic(t); as g) {<a class="tlink" [routerLink]="['/guide', g.id]" [attr.data-topic-link]="g.id">{{ g.title }}</a>} @else {<ng-container>{{ t.id }}</ng-container>}}
     @default {<ng-container>{{ t.text }}</ng-container>}
   }}`,
   styles: [`
@@ -36,6 +39,9 @@ import { GuideText } from './guide.types';
     }
     .term__pop b { display: block; color: #fff; margin-bottom: 2px; }
     .term__pop small { display: block; color: #93c5fd; margin-top: 6px; }
+    .tlink { color: var(--color-accent-hover); font-weight: 600; text-decoration: none; }
+    .tlink:hover { text-decoration: underline; }
+    .tlink:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 2px; }
     .term:hover .term__pop, .term:focus-visible .term__pop { opacity: 1; visibility: visible; }
   `],
 })
@@ -45,5 +51,10 @@ export class GuideTextComponent {
 
   term(t: { key: string }) {
     return guideTerm(t.key) ?? null;
+  }
+
+  /** ((topic-id)): a link to that topic, shown with its title. */
+  topic(t: { id: string }) {
+    return guideTopic(t.id) ?? null;
   }
 }

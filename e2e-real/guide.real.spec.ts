@@ -366,7 +366,7 @@ test('OP97-19 Glossary: A to Z, a card per word, direct links, and dotted words 
   await expect(page.getByRole('heading', { level: 1, name: 'Glossary' })).toBeVisible();
   await expect(page.getByTestId('guide-soon')).toHaveCount(0);
   const cards = article(page).locator('[data-term-card]');
-  await expect(cards).toHaveCount(11);
+  await expect(cards).toHaveCount(14);
   await expect(cards.first().locator('dt')).toHaveText('Category');
   await expect(article(page).getByRole('button', { name: 'Words starting with X' })).toBeDisabled();
   await expect(article(page).locator('[data-term-card="cohort"]').getByRole('link', { name: 'People' })).toHaveAttribute('href', '/admin/guide/people');
@@ -422,4 +422,70 @@ test("OP97-21 search finds What's new entries and glossary words, and opens them
   await results(page).locator('[role="option"][data-kind="term"]').first().click();
   await expect(page).toHaveURL(adminUrl('/guide/glossary#g-cohort'));
   await expect(article(page).locator('[data-term-card="cohort"]')).toBeInViewport();
+});
+
+// ---- Topic b: Courses and content (lists, a table, links to other topics) ----
+
+test('OP97-22 Courses and content: written, with its sections, the 8 content types table and links to other topics', async ({ page }) => {
+  await signIn(page, fx.users.admin.email, fx.users.admin.password);
+  await page.goto(adminUrl('/guide'));
+  await topics(page).locator('.topic[data-topic="courses"]').click();
+  await expect(page).toHaveURL(adminUrl('/guide/courses'));
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Courses and content' })).toBeVisible();
+  await expect(page.getByTestId('guide-soon')).toHaveCount(0);
+  await expect(topics(page).locator('.topic[data-topic="courses"] .soon')).toHaveCount(0);
+  expect(await sectionIds(page)).toEqual(['who', 'list', 'create', 'inside', 'basics', 'modules', 'types', 'limits', 'replace', 'collaborators']);
+  await expect(article(page).locator('.qstep')).toHaveCount(5);
+  // Every section is for the same roles as the topic, so the headings repeat no role tags.
+  await expect(article(page).locator('section[data-section] h2 .rtag')).toHaveCount(0);
+
+  // The 8 content types, one row each, in the order of the lesson type picker.
+  const types = article(page).locator('section[data-section="types"] table');
+  await expect(types.locator('thead th')).toHaveText(['Type', 'What you add', 'Done when (by default)']);
+  await expect(types.locator('tbody th')).toHaveText(['Video', 'PDF', 'Audio', 'Text', 'Gallery', 'YouTube', 'Link', 'Quiz']);
+
+  // Bullet lists, glossary words and the Open link.
+  await expect(article(page).locator('section[data-section="create"] ul.list li')).toHaveCount(4);
+  await expect(article(page).locator('a.term[data-term="slug"]')).toHaveAttribute('href', '/admin/guide/glossary#g-slug');
+  await expect(article(page).locator('[data-card="Courses"]').getByRole('link', { name: 'Open Courses' })).toHaveAttribute('href', '/admin/courses');
+
+  // A link to another topic shows its title and opens it.
+  const quizzes = types.locator('a.tlink[data-topic-link="quizzes"]');
+  await expect(quizzes).toHaveText('Quizzes');
+  await quizzes.click();
+  await expect(page).toHaveURL(adminUrl('/guide/quizzes'));
+  await expect(page.getByRole('heading', { level: 1, name: 'Quizzes' })).toBeVisible();
+});
+
+test('OP97-23 an instructor reads Courses and content with an Open Courses link; a manager sees it greyed out', async ({ page, browser }) => {
+  const instructor = await member(['instructor'], 'instructor-b');
+  await signIn(page, instructor, PASSWORD);
+  await page.goto(adminUrl('/guide/courses'));
+  await expect(topics(page).locator('.topic[data-topic="courses"]')).not.toHaveClass(/is-dim/);
+  await expect(article(page).locator('section[data-section]')).toHaveCount(10);
+  await expect(article(page).locator('[data-card="Courses"]').getByRole('link', { name: 'Open Courses' })).toBeVisible();
+
+  const manager = await member(['manager'], 'manager-b');
+  const other = await browser.newPage();
+  await signIn(other, manager, PASSWORD);
+  await other.goto(adminUrl('/guide'));
+  await expect(topics(other).locator('.topic[data-topic="courses"]')).toHaveClass(/is-dim/);
+  await other.close();
+});
+
+test('OP97-24 search finds Courses and content by the words people use, and opens the right section', async ({ page }) => {
+  await signIn(page, fx.users.admin.email, fx.users.admin.password);
+  await page.goto(adminUrl('/guide'));
+
+  await search(page).fill('mp4');
+  const hit = results(page).locator('[role="option"][data-kind="section"]', { hasText: 'The 8 content types' });
+  await expect(hit).toBeVisible();
+  await hit.click();
+  await expect(page).toHaveURL(adminUrl('/guide/courses#types'));
+  await expect(article(page).locator('section[data-section="types"]')).toBeInViewport();
+
+  await search(page).fill('slug');
+  await expect(results(page).locator('[role="option"][data-kind="term"]', { hasText: 'Slug' })).toBeVisible();
+  await expect(results(page).locator('[role="option"][data-kind="section"]', { hasText: 'Create a course' })).toBeVisible();
 });

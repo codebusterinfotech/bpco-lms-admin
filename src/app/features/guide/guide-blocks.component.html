@@ -14,6 +14,21 @@
     }
     @case ('p') { <p class="p"><app-guide-text [text]="b.text" /></p> }
     @case ('h3') { <h3 class="h3">{{ b.text }}</h3> }
+    @case ('list') {
+      <ul class="list">@for (i of b.items; track $index) { <li><app-guide-text [text]="i" /></li> }</ul>
+    }
+    @case ('table') {
+      <div class="tablewrap">
+        <table class="gtable">
+          <thead><tr>@for (h of b.head; track $index) { <th scope="col">{{ h }}</th> }</tr></thead>
+          <tbody>
+            @for (r of b.rows; track $index) {
+              <tr>@for (c of r; track $index; let first = $first) { @if (first) { <th scope="row"><app-guide-text [text]="c" /></th> } @else { <td><app-guide-text [text]="c" /></td> } }</tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
     @case ('callout') {
       <div class="callout" [class]="'callout callout--' + b.tone" [attr.role]="b.tone === 'warn' ? 'note' : null">
         <app-guide-icon class="callout__icon" [name]="b.tone === 'tip' ? 'tip' : b.tone === 'warn' ? 'warn' : 'info'" />
