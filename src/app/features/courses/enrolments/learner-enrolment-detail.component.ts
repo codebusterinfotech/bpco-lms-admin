@@ -1,6 +1,7 @@
 // src/app/features/courses/enrolments/learner-enrolment-detail.component.ts
 import { PluralPipe } from '../../../shared/pipes/plural.pipe';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TitleCasePipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -33,6 +34,7 @@ export class LearnerEnrolmentDetailComponent implements OnInit {
   private api = inject(EnrolmentsApiService);
   private toast = inject(MessageService);
   private auth = inject(AuthService);
+  private destroyRef = inject(DestroyRef);
   /** Enrolment actions and the intents history are admin-only; an instructor views the rest (LF3). */
   get isAdmin(): boolean { return this.auth.isAdminRole; }
 
@@ -67,26 +69,39 @@ export class LearnerEnrolmentDetailComponent implements OnInit {
     return mods.length > 0 && mods.every((m) => this.openModules().has(m.id));
   });
 
-  async ngOnInit(): Promise<void> {
-    this.courseId = this.route.snapshot.paramMap.get('id') ?? '';
-    this.enrolmentId = this.route.snapshot.paramMap.get('enrolmentId') ?? '';
-    await this.load();
+  /**
+   * OP143: Re-enrol moves to the new enrolment's address on this same route, and Angular keeps this
+   * page instead of making a new one, so follow the address rather than reading it once.
+   */
+  ngOnInit(): void {
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((p) => {
+      const enrolmentId = p.get('enrolmentId') ?? '';
+      this.courseId = p.get('id') ?? '';
+      if (enrolmentId === this.enrolmentId && this.detail()) return;
+      this.enrolmentId = enrolmentId;
+      this.showAllAttempts.set(false);
+      this.intents.set([]);
+      this.attemptId.set(null);
+      void this.load();
+    });
   }
 
   async load(): Promise<void> {
+    const id = this.enrolmentId;
     this.loading.set(true);
     try {
-      const d = await this.api.detail(this.enrolmentId);
+      const d = await this.api.detail(id);
+      if (id !== this.enrolmentId) return; // the address moved on while this was loading
       this.detail.set(d);
       this.openModules.set(new Set(d.modules.map((m) => m.id))); // expanded by default
       if (this.isAdmin) try {
         const intents = await this.api.intents(d.course.id, undefined, 20);
-        this.intents.set((intents.data ?? []).filter((i) => i.user.id === d.enrolment.user.id).slice(0, 3));
+        if (id === this.enrolmentId) this.intents.set((intents.data ?? []).filter((i) => i.user.id === d.enrolment.user.id).slice(0, 3));
       } catch { /* non-fatal */ }
     } catch (err) {
-      this.toast.add({ severity: 'error', summary: 'Could not load enrolment', detail: apiError(err).message, life: 4000 });
+      if (id === this.enrolmentId) this.toast.add({ severity: 'error', summary: 'Could not load enrolment', detail: apiError(err).message, life: 4000 });
     } finally {
-      this.loading.set(false);
+      if (id === this.enrolmentId) this.loading.set(false);
     }
   }
 
