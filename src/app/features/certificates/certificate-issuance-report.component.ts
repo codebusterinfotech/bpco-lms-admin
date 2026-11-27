@@ -180,9 +180,10 @@ export class CertificateIssuanceReportComponent implements OnInit {
 
   @HostListener('window:resize')
   onResizeOp120(): void { if (this.menuFor()) this.menuFor.set(null); }
-  openPreview(r: CertIssuanceRow): void { this.menuFor.set(null); this.previewRow.set(r); }
+  openPreview(r: CertIssuanceRow): void { this.menuFor.set(null); if (this.isAdmin) this.previewRow.set(r); }
   async download(r: CertIssuanceRow): Promise<void> {
     this.menuFor.set(null);
+    if (!this.isAdmin) return; // OP155: the API lets only admins and the learner open the file
     try { await this.api.downloadCert(r.certificate_id_text); }
     catch { this.toast.add({ severity: 'error', summary: 'Download unavailable', detail: 'The certificate PDF may still be generating or was revoked.', life: 4000 }); }
   }

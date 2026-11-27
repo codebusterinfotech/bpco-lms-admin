@@ -51,7 +51,8 @@
           @else {
             @for (r of rows(); track r.id) {
               <tr>
-                <td><span role="button" tabindex="0" appKeyActivate class="cert-id" (click)="openPreview(r)">{{ r.certificate_id_text }}</span></td>
+                <!-- OP155 (user 2a): only admins may open a certificate file (the API refuses others), so only they get Preview and Download. -->
+                <td>@if (isAdmin) { <span role="button" tabindex="0" appKeyActivate class="cert-id" (click)="openPreview(r)">{{ r.certificate_id_text }}</span> } @else { <span class="cert-id cert-id--plain">{{ r.certificate_id_text }}</span> }</td>
                 <td><div class="learner-cell"><div class="avatar-mini" [class]="avatarVariant(r.learner.id)">{{ initials(r.learner.full_name) }}</div><div><div class="learner-name">{{ r.learner.full_name }}</div><div class="learner-email">{{ r.learner.email }}</div></div></div></td>
                 <td class="course-title">{{ r.course.title }}</td>
                 <td class="date-cell"><div class="relative">{{ relDate(r.issued_at) }}</div><div class="absolute">{{ absDate(r.issued_at) }}</div></td>
@@ -65,8 +66,10 @@
                     <button class="actions-btn" (click)="toggleMenu(r.id, $event)" aria-label="Certificate actions" [attr.aria-expanded]="menuFor() === r.id"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>
                     @if (menuFor() === r.id) {
                       <div class="row-menu" [style.right.px]="menuPos().right" [style.top.px]="menuPos().top ?? null" [style.bottom.px]="menuPos().bottom ?? null">
-                        <button (click)="openPreview(r)">Preview</button>
-                        <button (click)="download(r)" [disabled]="!r.download_available">Download</button>
+                        @if (isAdmin) {
+                          <button (click)="openPreview(r)">Preview</button>
+                          <button (click)="download(r)" [disabled]="!r.download_available">Download</button>
+                        }
                         <button (click)="verify(r)">Verify</button>
                         @if (isAdmin) {
                           <div class="menu-sep"></div>

@@ -6,8 +6,8 @@
 // without one; re-issue keeps ID and issue date; revoke permanent, PDF deleted, no learner notice),
 // certificate-requests (admin email, learner "being prepared"), certificate-retry (daily),
 // certificate-id.service.ts (CERT-PREFIX-YEAR-8 chars), course settings Certificate section.
-// Left out on purpose: the unused "On quiz pass" trigger and certificate quiz, and Download for managers
-// and instructors (OP155).
+// OP155 (user 1a, 2a): the unused "On quiz pass" trigger and certificate quiz were removed; Preview and
+// Download in the issuance report are for admins only.
 import { GuideTopicContent } from '../guide.types';
 
 export const CERTIFICATES: GuideTopicContent = {
@@ -89,7 +89,7 @@ export const CERTIFICATES: GuideTopicContent = {
       title: 'Re-issue and revoke',
       roles: ['admin'],
       blocks: [
-        { kind: 'p', text: '`Reports Hub` › **Certificate Issuance** lists every certificate with filters. Its ⋮ menu has [[Preview]], [[Download]] and [[Verify]], and for admins:' },
+        { kind: 'p', text: '`Reports Hub` › **Certificate Issuance** lists every certificate with filters. Its ⋮ menu has [[Preview]], [[Download]] and [[Verify]] (managers and instructors who open this report see only [[Verify]]), and:' },
         {
           kind: 'list',
           items: [

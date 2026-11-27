@@ -59,7 +59,6 @@ export interface CourseDetail extends CourseListItem {
   schedule_date_mode?: string | null;
   completion_quiz_id: string | null;
   certificate_trigger: string;
-  certificate_quiz_id: string | null;
   issues_certificate?: boolean;
   certificate_template_override_title?: string | null;
   certificate_template_override_subtitle?: string | null;
@@ -380,7 +379,6 @@ export type UpdateCoursePayload = Partial<{
   schedule_date_mode: string | null;
   completion_quiz_id: string | null;
   certificate_trigger: string;
-  certificate_quiz_id: string | null;
   signatory_name_override: string | null;
   signatory_title_override: string | null;
   signatory_image_url_override: string | null;
