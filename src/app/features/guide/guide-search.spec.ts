@@ -95,4 +95,9 @@ describe('guide search', () => {
     expect(searchGuide(index, 'unpublish', everyone).some((h) => h.topic === 'publishing' && h.fragment === 'archive')).toBe(true);
     expect(searchGuide(index, 'slug locked', everyone).some((h) => h.kind === 'fix' && h.fragment === 'f-slug-locked')).toBe(true);
   });
+  it('topic d: a locked lesson finds its fix, and schedule words find the drip topic', () => {
+    expect(searchGuide(index, 'lesson locked', everyone).some((h) => h.kind === 'fix' && h.fragment === 'f-lesson-locked')).toBe(true);
+    expect(searchGuide(index, 'unlocks field', everyone).some((h) => h.topic === 'drip' && h.fragment === 'f-unlocks-missing')).toBe(true);
+    expect(searchGuide(index, 'fixed date', everyone).some((h) => h.topic === 'drip' && h.fragment === 'scheduled')).toBe(true);
+  });
 });

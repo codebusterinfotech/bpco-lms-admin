@@ -70,6 +70,20 @@ export const GUIDE_FIXES: readonly GuideFix[] = [
     why: 'It is {{archived}}. Archived courses are read-only.',
     fix: 'There is no way back from archived. Learners already enrolled keep their access.',
   },
+  // Topic d (approved 2026-11-28): course-builder unlockLevel (Unlocks only in scheduled modes, at the
+  // chosen granularity), drip.service.ts (locks from the course's drip rules).
+  {
+    id: 'unlocks-missing', topic: 'drip', roles: ['admin', 'instructor'],
+    question: "I can't see the Unlocks field",
+    why: 'It shows only when the drip mode is **Scheduled** or **Scheduled + sequential**, and only at the granularity you chose: on the module page for per module, in Lesson settings for per lesson.',
+    fix: 'Change the drip mode in the course **Settings** tab › Drip mode.',
+  },
+  {
+    id: 'lesson-locked', topic: 'drip', roles: ['admin', 'instructor'],
+    question: 'A learner says a lesson is locked',
+    why: 'A {{drip}} rule is holding it. Their lesson list shows the reason or the date.',
+    fix: "Check the course's drip mode, and the unlock days or dates in the Content tab.",
+  },
 ];
 
 /** Fixes shown on the Guide home. */

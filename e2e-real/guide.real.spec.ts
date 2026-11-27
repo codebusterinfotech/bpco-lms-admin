@@ -539,3 +539,21 @@ test('OP97-26 search: a publishing problem finds its fix and opens it in the Pub
   await expect(article(page).locator('[data-fix="cant-publish"] .fix__body')).toBeVisible();
   await expect(article(page).locator('[data-fix="cant-publish"] .fix__body')).toContainText('The number on the');
 });
+
+// ---- Topic d: Drip and unlock rules ----
+
+test('OP97-27 Drip and unlock rules: written, with the five modes, scheduled settings, the example and its fixes', async ({ page }) => {
+  await signIn(page, fx.users.admin.email, fx.users.admin.password);
+  await page.goto(adminUrl('/guide/drip'));
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Drip and unlock rules' })).toBeVisible();
+  await expect(page.getByTestId('guide-soon')).toHaveCount(0);
+  await expect(topics(page).locator('.topic[data-topic="drip"] .soon')).toHaveCount(0);
+  expect(await sectionIds(page)).toEqual(['modes', 'scheduled', 'example', 'learners', 'changing', 'fixes']);
+  await expect(article(page).locator('section[data-section="modes"] tbody th')).toHaveText(['Free (new courses start here)', 'Sequential by lesson', 'Sequential by module', 'Scheduled', 'Scheduled + sequential']);
+  await expect(article(page).locator('section[data-section="scheduled"] ul.list li')).toHaveCount(6);
+  await expect(article(page).locator('section[data-section="fixes"] [data-fix]')).toHaveCount(2);
+
+  await article(page).getByRole('link', { name: 'Days or a date' }).click();
+  await expect(page).toHaveURL(adminUrl('/guide/drip#scheduled'));
+});
