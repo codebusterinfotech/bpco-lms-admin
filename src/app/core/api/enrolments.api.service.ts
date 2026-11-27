@@ -132,6 +132,8 @@ export interface EnrolmentDetailAttempt {
 }
 export interface EnrolmentDetail {
   enrolment: EnrolmentListItem;
+  /** OP144: the learner's other active enrolment in this course (Re-enrol is refused while it exists); null when none. */
+  active_enrolment_id: string | null;
   course: { id: string; title: string; slug: string; drip_mode: string; validity_period_days: number | null; re_enrolment_policy: string };
   modules: EnrolmentDetailModule[];
   quiz_attempts: EnrolmentDetailAttempt[];

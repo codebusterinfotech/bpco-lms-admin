@@ -3,7 +3,7 @@ import { PluralPipe } from '../../../shared/pipes/plural.pipe';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TitleCasePipe } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import {
   EnrolmentsApiService,
@@ -24,7 +24,7 @@ import { KeyActivateDirective } from '../../../shared/a11y/key-activate.directiv
 /** Learner enrolment detail (mockup 03). Full-page route. */
 @Component({
   selector: 'app-learner-enrolment-detail',
-  imports: [KeyActivateDirective, PluralPipe, TitleCasePipe, DueDateModalComponent, CancelModalComponent, ReEnrolModalComponent, AttemptDetailModalComponent, HelpTipComponent],
+  imports: [RouterLink, KeyActivateDirective, PluralPipe, TitleCasePipe, DueDateModalComponent, CancelModalComponent, ReEnrolModalComponent, AttemptDetailModalComponent, HelpTipComponent],
   templateUrl: './learner-enrolment-detail.component.html',
   styleUrl: './learner-enrolment-detail.component.scss',
 })
@@ -272,9 +272,14 @@ export class LearnerEnrolmentDetailComponent implements OnInit {
   }
   openDue(): void { if (this.enrolment()?.status === 'active') this.showDue.set(true); }
   openCancel(): void { if (this.enrolment()?.status === 'active') this.showCancel.set(true); }
-  openReEnrol(): void {
+  /** OP144: the learner's other active enrolment in this course; the API refuses Re-enrol while it exists. */
+  readonly currentEnrolmentId = computed(() => this.detail()?.active_enrolment_id ?? null);
+  readonly canReEnrol = computed(() => {
     const s = this.enrolment()?.status;
-    if (s === 'cancelled' || s === 'expired') this.showReEnrol.set(true);
+    return (s === 'cancelled' || s === 'expired') && !this.currentEnrolmentId();
+  });
+  openReEnrol(): void {
+    if (this.canReEnrol()) this.showReEnrol.set(true);
   }
   onDueUpdated(): void { this.showDue.set(false); this.toast.add({ severity: 'success', summary: 'Due date updated', life: 3000 }); void this.load(); }
   onCancelled(): void { this.showCancel.set(false); this.toast.add({ severity: 'success', summary: 'Enrolment cancelled', life: 3000 }); void this.load(); }
