@@ -1,4 +1,5 @@
 // src/app/features/courses/analytics/course-analytics.component.ts
+import { PluralPipe } from '../../../shared/pipes/plural.pipe';
 import { Component, Input, OnInit, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -25,7 +26,7 @@ interface MixSlice { key: keyof CompletionMix; label: string; count: number; pct
 /** Course analytics tab (06) + per-quiz attempts drilldown (08). */
 @Component({
   selector: 'app-course-analytics',
-  imports: [KeyActivateDirective, AttemptDetailModalComponent, HelpTipComponent],
+  imports: [KeyActivateDirective, AttemptDetailModalComponent, HelpTipComponent, PluralPipe],
   templateUrl: './course-analytics.component.html',
   styleUrl: './course-analytics.component.scss',
 })

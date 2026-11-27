@@ -96,7 +96,7 @@
               <tbody>
                 @for (q of quizzes(); track q.quiz_id) {
                   <tr (click)="openDrill(q)">
-                    <td><div class="qtitle">{{ q.lesson_title ?? 'Quiz' }}</div><div class="qsub">{{ q.question_count }} questions</div></td>
+                    <td><div class="qtitle">{{ q.lesson_title ?? 'Quiz' }}</div><div class="qsub">{{ q.question_count | plural:'question' }}</div></td>
                     <td class="num">{{ q.attempt_count }}</td>
                     <td class="num">@if (q.pass_rate_percent !== null) { <span [style.color]="passRateColorHex(q.pass_rate_percent)" style="font-weight:700;">{{ q.pass_rate_percent }}%</span> } @else { <span class="rate-zero">No data</span> }</td>
                     <td class="num">{{ q.avg_score_percent !== null ? q.avg_score_percent + '%' : '—' }}</td>
@@ -161,7 +161,7 @@
       <div class="qhead__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
       <div class="qhead__body">
         <div class="qhead__title">{{ q.lesson_title ?? 'Quiz' }}</div>
-        <div class="qhead__sub">{{ q.question_count }} questions · {{ q.total_points }} points</div>
+        <div class="qhead__sub">{{ q.question_count | plural:'question' }} · {{ q.total_points | plural:'point' }}</div>
       </div>
     </div>
 

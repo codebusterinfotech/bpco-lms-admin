@@ -201,15 +201,19 @@ export class LearnerEnrolmentDetailComponent implements OnInit {
 
   // ---- quiz attempts --------------------------------------------------------
 
-  attemptResult(a: EnrolmentDetailAttempt): 'pass' | 'fail' | 'timeout' {
+  // OP154: an attempt still being taken has no result yet; it was shown as "Failed".
+  attemptResult(a: EnrolmentDetailAttempt): 'pass' | 'fail' | 'timeout' | 'progress' {
+    if (a.status === 'in_progress') return 'progress';
     if (a.status === 'timed_out') return 'timeout';
     return a.passed ? 'pass' : 'fail';
   }
   attemptResultLabel(a: EnrolmentDetailAttempt): string {
+    if (a.status === 'in_progress') return 'In progress';
     if (a.status === 'timed_out') return 'Timed out';
     return a.passed ? 'Passed' : 'Failed';
   }
   scoreColor(a: EnrolmentDetailAttempt): string {
+    if (a.status === 'in_progress') return '#64748B';
     if (a.status === 'timed_out') return '#92400E';
     return a.passed ? '#047857' : '#B91C1C';
   }
@@ -235,7 +239,7 @@ export class LearnerEnrolmentDetailComponent implements OnInit {
   outOfAttemptsText(q: EnrolmentDetailQuiz): string {
     const n = this.quizLimit(q);
     const extra = q.extra_attempts ? ` (${q.extra_attempts} extra given)` : '';
-    return `Used all ${n} attempt${n === 1 ? '' : 's'}${extra} without passing.`;
+    return n === 1 ? `Used their only attempt${extra} without passing.` : `Used all ${n} attempts${extra} without passing.`;
   }
   giveExtraAttempt(q: EnrolmentDetailQuiz): void {
     const d = this.detail();

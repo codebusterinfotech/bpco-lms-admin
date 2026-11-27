@@ -51,7 +51,7 @@ test('OP160-01 a learner out of attempts gets one more: the row, the confirm, th
   const row = page.getByTestId('extra-attempt-row');
   await expect(row).toHaveCount(1);
   await expect(row).toContainText('Final check');
-  await expect(row).toContainText('Used all 1 attempt without passing.');
+  await expect(row).toContainText('Used their only attempt without passing.');
   await expect(row.locator('app-help-tip')).toHaveCount(1);
 
   // Cancel in the confirm sends nothing.
@@ -77,4 +77,11 @@ test('OP160-01 a learner out of attempts gets one more: the row, the confirm, th
   expect((lessonView['content'] as { quiz: Record<string, unknown> }).quiz).toMatchObject({ max_attempts: 2, retry_at: null });
   expect((await learner.post(`/api/v1/learner/quizzes/${quiz.id}/attempts`)).status()).toBe(201);
   await learner.dispose();
+
+  // OP154: the attempt being taken now says "In progress", not "Failed".
+  await page.reload();
+  const rows = page.locator('.attempts-table tbody tr');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(1).locator('.attempt-result')).toHaveText('In progress');
+  await expect(rows.nth(0).locator('.attempt-result')).toHaveText('Failed');
 });
