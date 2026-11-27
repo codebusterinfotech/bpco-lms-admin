@@ -106,8 +106,8 @@ export const STORAGE: GuideTopicContent = {
       title: 'How long deleted content is kept',
       roles: ['admin'],
       blocks: [
-        { kind: 'p', text: '`Settings › General` › **Keep deleted videos for (days)**: 30 days unless you change it, from 1 to 3650. Although the name says videos, it applies to all the files of deleted courses, modules and lessons.' },
-        { kind: 'cards', items: [{ icon: 'settings', name: 'General', route: '/settings', roles: ['admin'], text: 'Keep deleted videos for (days), and Allow deleting lessons that have learner progress.' }] },
+        { kind: 'p', text: '`Settings › General` › **Keep files of deleted content for (days)**: 30 days unless you change it, from 1 to 3650. It applies to all the files of deleted courses, modules and lessons.' },
+        { kind: 'cards', items: [{ icon: 'settings', name: 'General', route: '/settings', roles: ['admin'], text: 'Keep files of deleted content for (days), and Allow deleting lessons that have learner progress.' }] },
       ],
     },
     {

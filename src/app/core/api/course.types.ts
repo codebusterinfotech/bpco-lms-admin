@@ -356,6 +356,8 @@ export interface DestructiveImpact {
   /** OP96: false when the API will refuse this delete; the reason says why. */
   can_delete?: boolean;
   blocked_reason?: 'lesson_has_learner_progress' | 'module_has_learner_progress' | null;
+  /** OP156: the workspace's days the files are kept (instructors cannot read the settings). */
+  retention_days?: number;
 }
 
 // ---- update payloads ----

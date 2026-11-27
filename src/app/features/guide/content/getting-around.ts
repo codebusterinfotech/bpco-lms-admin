@@ -70,7 +70,7 @@ export const GETTING_AROUND: GuideTopicContent = {
           kind: 'cards',
           title: 'Settings',
           items: [
-            { icon: 'settings', name: 'General', route: '/settings', roles: ['admin'], text: 'Your workspace logo, whether admins must use {{two-factor|two-factor sign-in}}, and rules for course content: deleting lessons that have learner progress, and how long deleted videos are kept.' },
+            { icon: 'settings', name: 'General', route: '/settings', roles: ['admin'], text: 'Your workspace logo, whether admins must use {{two-factor|two-factor sign-in}}, and rules for course content: deleting lessons that have learner progress, and how long the files of deleted content are kept.' },
             { icon: 'award', name: 'Certificates', route: '/settings/certificates', roles: ['admin'], text: 'The certificate design and the {{signatory|people who sign it}}.' },
             { icon: 'bell', name: 'Notifications', route: '/notifications-settings', roles: ['admin'], text: 'Which notices are sent to learners and which to admins.' },
             { icon: 'shield', name: 'Security', route: '/settings/security', roles: GUIDE_ROLES, text: 'Your own sign-in: two-factor authentication and your password.' },

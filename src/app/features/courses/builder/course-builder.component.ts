@@ -828,7 +828,9 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     this.warnMessage.set('');
     this.warnLoading.set(true);
     this.warnOpen.set(true);
-    if (!this.retentionLoaded) {
+    // OP156: the deleted-courses list is admin-only (an instructor got a "Not allowed" toast); the
+    // impact check below brings the days for everyone.
+    if (!this.retentionLoaded && this.isAdmin) {
       // A failure keeps the default 30; the next dialog tries again.
       this.api.listDeleted().then((r) => {
         this.retentionDays.set(r.retention_days || 30);
@@ -839,6 +841,8 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
       const impact = await this.api.destructiveImpact(this.courseId(), action, targetId);
       this.warnImpact.set(impact);
       this.warnMessage.set(impact.warning_message);
+      // OP156: the real days for everyone; the deleted-courses list it also reads is for admins only.
+      if (impact.retention_days) { this.retentionDays.set(impact.retention_days); this.retentionLoaded = true; }
     } catch {
       this.warnMessage.set('');
     } finally {

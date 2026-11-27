@@ -114,7 +114,7 @@ test.describe('Errors show the real reason once (LF64)', () => {
     await failWith(page, 'PATCH', /\/admin\/tenant-settings$/, 'LF64 settings reason');
     await failWith(page, 'POST', /\/admin\/tenant-settings\/logo$/, 'LF64 logo reason');
 
-    const days = page.getByLabel('Keep deleted videos for, in days');
+    const days = page.getByLabel('Keep files of deleted content for, in days');
     await days.fill('45');
     await days.press('Tab');
     // Inline under the field, and no toast at all.

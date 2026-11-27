@@ -103,12 +103,12 @@
 
       <div class="setting-row">
         <div class="setting-text">
-          <div class="setting-title">Keep deleted videos for (days)</div>
+          <div class="setting-title">Keep files of deleted content for (days)</div>
           <div class="setting-desc">
-            A deleted lesson keeps its video for this long, so the deletion can be undone.
-            Restore the lesson within the window and the video is kept. Once the window passes the
-            video is <strong>permanently deleted</strong> and the lesson can no longer be
-            restored. Between 1 and 3650 days.
+            <!-- OP156: applies to all files of deleted courses, modules and lessons; there is no restore in the admin app. -->
+            When a course, module or lesson is deleted, its videos and files are kept for this many
+            days, then <strong>permanently deleted</strong>. Deleted content can't be restored from
+            the admin app. Between 1 and 3650 days.
           </div>
           @if (retentionError()) {
             <div class="setting-error" role="alert">{{ retentionError() }}</div>
@@ -123,7 +123,7 @@
           [value]="settings()!.bunny_video_delete_after_days"
           [disabled]="saving()"
           (change)="saveRetentionDays($event)"
-          aria-label="Keep deleted videos for, in days"
+          aria-label="Keep files of deleted content for, in days"
         />
       </div>
     </div>
