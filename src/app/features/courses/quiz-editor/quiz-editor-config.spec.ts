@@ -8,7 +8,7 @@ const quiz = {
   id: 'z1', course_id: 'c1', lesson_id: 'l1', title: 'Quiz', instructions: null,
   pass_mark_percent: 70, randomise_question_order: false, randomise_option_order: false,
   max_attempts: null, cooldown_hours: null, time_limit_minutes: null,
-  show_correct_answers: 'always', show_explanations: true, questions_per_screen: 'one',
+  show_correct_answers: 'always', show_explanations: true, questions_per_screen: 'one', allow_retake_after_pass: false,
   question_count: 0, total_points: 0, questions: [],
 };
 
@@ -83,5 +83,16 @@ describe('Quiz configuration number fields (OP160 step 2)', () => {
     await finish('qe-time-limit');
     expect(api.updateConfig).toHaveBeenCalledWith('z1', { time_limit_minutes: 20 });
     expect(el.textContent).not.toContain('Enter a whole number, 0 or more.');
+  });
+
+  it('C-04 "Allow retakes after passing" is a switch with help text, off by default, and saves when turned on', async () => {
+    const { api, el } = await render();
+    const row = [...el.querySelectorAll('.cfg-toggle')].find((r) => r.textContent?.includes('Allow retakes after passing'))!;
+    expect(row.textContent).toContain('once passed, the quiz is complete');
+    const box = row.querySelector<HTMLInputElement>('input[type=checkbox]')!;
+    expect(box.checked).toBe(false);
+    box.click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(api.updateConfig).toHaveBeenCalledWith('z1', { allow_retake_after_pass: true });
   });
 });

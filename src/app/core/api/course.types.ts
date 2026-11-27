@@ -266,6 +266,8 @@ export interface QuizContent {
   show_correct_answers: 'always' | 'never' | 'only_after_pass';
   show_explanations: boolean;
   questions_per_screen: 'one' | 'all';
+  /** OP160: a learner who passed may take the quiz again to improve their score. */
+  allow_retake_after_pass: boolean;
   question_count: number;
   total_points: number;
   questions: QuizQuestion[];
@@ -293,6 +295,7 @@ export type UpdateQuizPayload = Partial<{
   show_correct_answers: 'always' | 'never' | 'only_after_pass';
   show_explanations: boolean;
   questions_per_screen: 'one' | 'all';
+  allow_retake_after_pass: boolean;
 }>;
 
 // ---- collaborators ----

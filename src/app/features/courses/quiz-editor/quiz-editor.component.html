@@ -206,6 +206,10 @@
         <span class="toggle"><input type="checkbox" [ngModel]="qz.randomise_option_order" (ngModelChange)="patchConfig({ randomise_option_order: $event })" /><span class="toggle__slider"></span></span>
       </label>
       <label class="cfg-toggle">
+        <span><strong>Allow retakes after passing</strong><em>On: a learner who passed can take the quiz again to improve their best score, within Max attempts. Off: once passed, the quiz is complete.</em></span>
+        <span class="toggle"><input type="checkbox" [ngModel]="qz.allow_retake_after_pass" (ngModelChange)="patchConfig({ allow_retake_after_pass: $event })" /><span class="toggle__slider"></span></span>
+      </label>
+      <label class="cfg-toggle">
         <span><strong>Show explanations</strong><em>Shows each question's explanation in the learner's "Review answers" after they submit.</em></span>
         <span class="toggle"><input type="checkbox" [ngModel]="qz.show_explanations" (ngModelChange)="patchConfig({ show_explanations: $event })" /><span class="toggle__slider"></span></span>
       </label>
