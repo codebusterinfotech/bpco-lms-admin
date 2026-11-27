@@ -1,0 +1,62 @@
+<div class="cfg-grid">
+  <div class="cfg-field">
+    <label [for]="id('pass-mark')" class="cfg-field__label">Pass mark</label>
+    <!-- OP160: number fields save on change (leave, Enter, arrows), never per key. -->
+    <div class="cfg-suffix"><input [id]="id('pass-mark')" type="number" min="1" max="100" step="1" [disabled]="disabled" [value]="value.pass_mark_percent" (change)="saveNumber('pass_mark_percent', $any($event.target))" /><span>%</span></div>
+    @if (cfgError()?.field === 'pass_mark_percent') { <div class="cfg-field__error" role="alert">{{ cfgError()!.message }}</div> }
+    <div class="cfg-field__hint">Minimum score to pass.</div>
+  </div>
+  <div class="cfg-field">
+    <label [for]="id('max-attempts')" class="cfg-field__label">Max attempts</label>
+    <div class="cfg-suffix"><input [id]="id('max-attempts')" type="number" min="0" step="1" [disabled]="disabled" [value]="value.max_attempts ?? 0" (change)="saveNumber('max_attempts', $any($event.target))" /><span>tries</span></div>
+    @if (cfgError()?.field === 'max_attempts') { <div class="cfg-field__error" role="alert">{{ cfgError()!.message }}</div> }
+    <div class="cfg-field__hint">Use 0 for unlimited attempts.</div>
+  </div>
+  <div class="cfg-field">
+    <label [for]="id('cooldown-between-attempts')" class="cfg-field__label">Cooldown between attempts</label>
+    <div class="cfg-suffix"><input [id]="id('cooldown-between-attempts')" type="number" min="0" step="1" [disabled]="disabled" [value]="value.cooldown_hours ?? 0" (change)="saveNumber('cooldown_hours', $any($event.target))" /><span>hours</span></div>
+    @if (cfgError()?.field === 'cooldown_hours') { <div class="cfg-field__error" role="alert">{{ cfgError()!.message }}</div> }
+    <div class="cfg-field__hint">0 for no wait.</div>
+  </div>
+  <div class="cfg-field">
+    <label [for]="id('time-limit')" class="cfg-field__label">Time limit</label>
+    <div class="cfg-suffix"><input [id]="id('time-limit')" type="number" min="0" step="1" [disabled]="disabled" [value]="value.time_limit_minutes ?? 0" (change)="saveNumber('time_limit_minutes', $any($event.target))" /><span>minutes</span></div>
+    @if (cfgError()?.field === 'time_limit_minutes') { <div class="cfg-field__error" role="alert">{{ cfgError()!.message }}</div> }
+    <div class="cfg-field__hint">0 for no limit.</div>
+  </div>
+  <div class="cfg-field">
+    <!-- OP95: the select is named through ariaLabelledBy; its combobox is not an element a label's "for" can point to. -->
+    <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+    <label [id]="id('questions-per-screen-label')" class="cfg-field__label">Questions per screen <app-help-tip label="Questions per screen" [text]="perScreenHelp" /></label>
+    <p-select [ariaLabelledBy]="id('questions-per-screen-label')" styleClass="eh-select-full" [options]="perScreenOptions" [disabled]="disabled"
+      [ngModel]="value.questions_per_screen" (onChange)="set({ questions_per_screen: $event.value })"
+      optionLabel="label" optionValue="value" appendTo="body" />
+  </div>
+  <div class="cfg-field">
+    <!-- OP95: the select is named through ariaLabelledBy; its combobox is not an element a label's "for" can point to. -->
+    <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+    <label [id]="id('show-correct-answers-label')" class="cfg-field__label">Show correct answers <app-help-tip label="Show correct answers" [text]="showCorrectHelp" /></label>
+    <p-select [ariaLabelledBy]="id('show-correct-answers-label')" styleClass="eh-select-full" [options]="showAnswersOptions" [disabled]="disabled"
+      [ngModel]="value.show_correct_answers" (onChange)="set({ show_correct_answers: $event.value })"
+      optionLabel="label" optionValue="value" appendTo="body" />
+  </div>
+</div>
+
+<div class="cfg-toggles">
+  <label class="cfg-toggle">
+    <span><strong>Randomize question order</strong><em>Each attempt shows the questions in a different order. A learner who leaves and comes back sees the same order.</em></span>
+    <span class="toggle"><input type="checkbox" [disabled]="disabled" [ngModel]="value.randomise_question_order" (ngModelChange)="set({ randomise_question_order: $event })" /><span class="toggle__slider"></span></span>
+  </label>
+  <label class="cfg-toggle">
+    <span><strong>Randomize option order</strong><em>Answer choices are shuffled for each attempt.</em></span>
+    <span class="toggle"><input type="checkbox" [disabled]="disabled" [ngModel]="value.randomise_option_order" (ngModelChange)="set({ randomise_option_order: $event })" /><span class="toggle__slider"></span></span>
+  </label>
+  <label class="cfg-toggle">
+    <span><strong>Allow retakes after passing</strong><em>On: a learner who passed can take the quiz again to improve their best score, within Max attempts. Off: once passed, the quiz is complete.</em></span>
+    <span class="toggle"><input type="checkbox" [disabled]="disabled" [ngModel]="value.allow_retake_after_pass" (ngModelChange)="set({ allow_retake_after_pass: $event })" /><span class="toggle__slider"></span></span>
+  </label>
+  <label class="cfg-toggle">
+    <span><strong>Show explanations</strong><em>Shows each question's explanation in the learner's "Review answers" after they submit. Shown only when the correct answers are shown (see Show correct answers), because an explanation gives the answer away.</em></span>
+    <span class="toggle"><input type="checkbox" [disabled]="disabled" [ngModel]="value.show_explanations" (ngModelChange)="set({ show_explanations: $event })" /><span class="toggle__slider"></span></span>
+  </label>
+</div>

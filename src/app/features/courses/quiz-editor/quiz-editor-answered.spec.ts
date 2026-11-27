@@ -1,6 +1,7 @@
 // OP153 / OP160 step 4 (user 6a): questions learners already answered keep their answer choices,
 // cannot be deleted, and their picked options cannot be removed; other deletes ask first.
 import { TestBed } from '@angular/core/testing';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { QuizApiService } from '../../../core/api/quiz.api.service';
 import { QuizEditorComponent } from './quiz-editor.component';
 
@@ -29,7 +30,7 @@ async function render() {
     deleteQuestion: vi.fn().mockResolvedValue({ ...quiz, questions: [quiz.questions[0]] }),
     reorderQuestions: vi.fn(),
   };
-  TestBed.configureTestingModule({ imports: [QuizEditorComponent], providers: [{ provide: QuizApiService, useValue: api }] });
+  TestBed.configureTestingModule({ imports: [QuizEditorComponent], providers: [{ provide: QuizApiService, useValue: api }, ConfirmationService, MessageService] });
   const fixture = TestBed.createComponent(QuizEditorComponent);
   fixture.componentRef.setInput('lessonId', 'l1');
   fixture.detectChanges();

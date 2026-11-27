@@ -127,5 +127,17 @@
         />
       </div>
     </div>
+
+    <!-- OP160 step 11 (user 2b): workspace Quiz defaults -->
+    <div class="card-body" data-testid="quiz-defaults">
+      <h2>Quiz defaults</h2>
+      <div class="card-sub">
+        Every new quiz starts with these settings; you can still change them on each quiz. Changing
+        them here does not change quizzes that already exist. To give all quizzes of one course the
+        same settings, open one of its quizzes and use "Apply these settings to all quizzes in this
+        course" under Quiz configuration.
+      </div>
+      <app-quiz-settings-fields [value]="settings()!.quiz_defaults" idPrefix="qd" [disabled]="saving()" (changed)="saveQuizDefaults($event)" />
+    </div>
   </div>
 }

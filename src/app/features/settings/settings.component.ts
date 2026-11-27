@@ -5,6 +5,8 @@ import { MessageService } from 'primeng/api';
 import { TenantSettingsApiService, TenantSettings } from '../../core/api/tenant-settings.api.service';
 import { formatBytes, tooLargeMessage, withinLimit } from '../../core/upload/upload-limits';
 import { UploadLimitsStore } from '../../core/upload/upload-limits.store';
+import { QuizSettings } from '../../core/api/course.types';
+import { QuizSettingsFieldsComponent } from '../../shared/components/quiz-settings-fields/quiz-settings-fields.component';
 
 /**
  * Tenant Settings — master switches. Starts with course-content policies;
@@ -12,7 +14,7 @@ import { UploadLimitsStore } from '../../core/upload/upload-limits.store';
  */
 @Component({
   selector: 'app-settings',
-  imports: [],
+  imports: [QuizSettingsFieldsComponent],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
 })
@@ -132,6 +134,26 @@ export class SettingsComponent implements OnInit {
       this.settings.set(prev);
       input.value = String(prev.bunny_video_delete_after_days);
       this.retentionError.set(reasonOf(err, 'Could not save the retention period.'));
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  /**
+   * OP160 step 11 (user 2b): workspace Quiz defaults. Each finished change saves at once, like a
+   * quiz's own Quiz configuration; on failure the saved values come back with the reason.
+   */
+  async saveQuizDefaults(patch: Partial<QuizSettings>): Promise<void> {
+    const prev = this.settings();
+    if (!prev || this.saving()) return;
+    this.saving.set(true);
+    this.settings.set({ ...prev, quiz_defaults: { ...prev.quiz_defaults, ...patch } });
+    try {
+      this.settings.set(await this.api.patch({ quiz_defaults: patch }));
+      this.toast.add({ severity: 'success', summary: 'Quiz defaults saved', detail: 'New quizzes will start with these settings.', life: 3000 });
+    } catch (err) {
+      this.settings.set(prev);
+      this.toast.add({ severity: 'error', summary: 'Save failed', detail: reasonOf(err, 'Could not save the quiz defaults.'), life: 4000 });
     } finally {
       this.saving.set(false);
     }

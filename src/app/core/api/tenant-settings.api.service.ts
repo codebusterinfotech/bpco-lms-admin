@@ -4,6 +4,7 @@ import { SKIP_ERROR_TOAST } from './error.interceptor';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { QuizSettings } from './course.types';
 
 export interface TenantSettings {
   allow_lesson_delete_with_progress: boolean;
@@ -16,6 +17,8 @@ export interface TenantSettings {
   bunny_video_delete_after_days: number;
   /** Admins without 2FA are blocked until they set it up (DEC-24). */
   require_admin_2fa: boolean;
+  /** OP160 step 11: the settings every new quiz starts with. */
+  quiz_defaults: QuizSettings;
 }
 
 /** Tenant master settings + branding (Settings page). */
@@ -28,7 +31,8 @@ export class TenantSettingsApiService {
     return firstValueFrom(this.http.get<TenantSettings>(this.base));
   }
 
-  patch(body: Partial<TenantSettings>): Promise<TenantSettings> {
+  /** Quiz defaults: only the fields sent change (OP160 step 11). */
+  patch(body: Partial<Omit<TenantSettings, 'quiz_defaults'>> & { quiz_defaults?: Partial<QuizSettings> }): Promise<TenantSettings> {
     // LF64: the settings page shows its own message with the reason, so no global toast.
     return firstValueFrom(this.http.patch<TenantSettings>(this.base, body, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) }));
   }

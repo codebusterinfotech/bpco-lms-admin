@@ -1,0 +1,17 @@
+// OP160 step 11: moved from the quiz editor with the fields.
+/* configuration */
+.cfg-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.125rem 1.25rem; margin-bottom: 1.25rem; }
+.cfg-field__label { display: block; font-size: 0.75rem; font-weight: 600; color: var(--color-text-muted); margin-bottom: 0.4375rem; }
+.cfg-field__hint { font-size: 0.6875rem; color: var(--color-text-light); margin-top: 0.3125rem; }
+.cfg-field__error { font-size: 0.75rem; color: var(--color-danger); margin-top: 0.3125rem; font-weight: 600; }
+.cfg-suffix input { padding: 0.5rem 0.625rem; border: 1px solid var(--color-border-strong); border-radius: 8px; background: var(--color-surface); color: var(--color-text); font-size: 0.875rem; }
+:host ::ng-deep .eh-select-full { width: 100%; }
+.cfg-suffix { display: flex; align-items: center; gap: 0.5rem; input { width: 90px; text-align: center; } span { font-size: 0.75rem; color: var(--color-text-muted); } }
+
+.cfg-toggles { display: flex; flex-direction: column; gap: 0.875rem; border-top: 1px solid var(--color-border); padding-top: 1.125rem; }
+.cfg-toggle { display: flex; align-items: center; justify-content: space-between; gap: 1rem; cursor: pointer; span:first-child { display: flex; flex-direction: column; gap: 0.125rem; } strong { font-size: 0.8125rem; font-weight: 600; color: var(--color-text); } em { font-style: normal; font-size: 0.6875rem; color: var(--color-text-muted); } }
+
+/* toggle (mirrors lesson-editor) */
+.toggle { position: relative; display: inline-block; width: 38px; height: 22px; flex-shrink: 0; input { opacity: 0; width: 0; height: 0; } }
+.toggle__slider { position: absolute; inset: 0; background: var(--color-border-strong); border-radius: 999px; transition: 160ms; cursor: pointer; &::before { content: ""; position: absolute; height: 16px; width: 16px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: 160ms; } }
+.toggle input:checked + .toggle__slider { background: var(--color-accent); &::before { transform: translateX(16px); } }

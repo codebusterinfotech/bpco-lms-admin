@@ -270,8 +270,16 @@ export interface QuizContent {
   allow_retake_after_pass: boolean;
   question_count: number;
   total_points: number;
+  /** OP160 step 11: other quizzes in this course ("Apply these settings to all quizzes in this course"). */
+  other_quizzes_in_course: number;
   questions: QuizQuestion[];
 }
+
+/** OP160 step 11: the ten quiz settings, shared by a quiz's configuration and the workspace Quiz defaults. */
+export type QuizSettings = Pick<QuizContent,
+  'pass_mark_percent' | 'max_attempts' | 'cooldown_hours' | 'time_limit_minutes' | 'questions_per_screen' |
+  'show_correct_answers' | 'show_explanations' | 'randomise_question_order' | 'randomise_option_order' |
+  'allow_retake_after_pass'>;
 
 export interface UpsertQuestionPayload {
   question_type: QuestionType;

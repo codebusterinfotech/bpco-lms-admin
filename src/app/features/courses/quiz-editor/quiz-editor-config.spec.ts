@@ -1,6 +1,7 @@
 // OP160 step 2: Quiz configuration number fields save once the admin finishes typing, never per key,
 // and a wrong value gets a plain message instead of being saved or showing a server error.
 import { TestBed } from '@angular/core/testing';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { QuizApiService } from '../../../core/api/quiz.api.service';
 import { QuizEditorComponent } from './quiz-editor.component';
 
@@ -9,15 +10,16 @@ const quiz = {
   pass_mark_percent: 70, randomise_question_order: false, randomise_option_order: false,
   max_attempts: null, cooldown_hours: null, time_limit_minutes: null,
   show_correct_answers: 'always', show_explanations: true, questions_per_screen: 'one', allow_retake_after_pass: false,
-  question_count: 0, total_points: 0, questions: [],
+  question_count: 0, total_points: 0, other_quizzes_in_course: 0, questions: [],
 };
 
-async function render() {
+async function render(over: Record<string, unknown> = {}) {
   const api = {
-    getForLesson: vi.fn().mockResolvedValue(quiz),
+    getForLesson: vi.fn().mockResolvedValue({ ...quiz, ...over }),
+    applyToCourse: vi.fn().mockResolvedValue({ updated: 2 }),
     updateConfig: vi.fn().mockImplementation(async (_id: string, patch: Record<string, unknown>) => ({ ...quiz, ...patch })),
   };
-  TestBed.configureTestingModule({ imports: [QuizEditorComponent], providers: [{ provide: QuizApiService, useValue: api }] });
+  TestBed.configureTestingModule({ imports: [QuizEditorComponent], providers: [{ provide: QuizApiService, useValue: api }, ConfirmationService, MessageService] });
   const fixture = TestBed.createComponent(QuizEditorComponent);
   fixture.componentRef.setInput('lessonId', 'l1');
   fixture.detectChanges(); // runs ngOnChanges: loads the quiz
@@ -44,7 +46,7 @@ async function render() {
     await fixture.whenStable();
     fixture.detectChanges();
   };
-  return { api, el, input, typeKeys, finish };
+  return { api, el, input, typeKeys, finish, fixture };
 }
 
 describe('Quiz configuration number fields (OP160 step 2)', () => {
@@ -94,5 +96,26 @@ describe('Quiz configuration number fields (OP160 step 2)', () => {
     box.click();
     await new Promise((r) => setTimeout(r, 0));
     expect(api.updateConfig).toHaveBeenCalledWith('z1', { allow_retake_after_pass: true });
+  });
+
+  it('C-05 OP160 step 11 "Apply these settings to all quizzes in this course": greyed out for the only quiz, otherwise asks first', async () => {
+    const only = await render();
+    const row = only.el.querySelector('[data-testid=apply-to-course]')!;
+    expect(row.textContent).toContain('This is the only quiz in this course.');
+    expect(row.querySelector('app-help-tip')).not.toBeNull();
+    expect(row.querySelector<HTMLButtonElement>('[data-testid=apply-to-course-btn]')!.disabled).toBe(true);
+    TestBed.resetTestingModule();
+
+    const two = await render({ other_quizzes_in_course: 2 });
+    const row2 = two.el.querySelector('[data-testid=apply-to-course]')!;
+    expect(row2.textContent).toContain('2 other quizzes in this course will get these settings.');
+    const confirm = TestBed.inject(ConfirmationService);
+    let asked: { accept?: () => unknown; message?: string } | undefined;
+    vi.spyOn(confirm, 'confirm').mockImplementation((c) => { asked = c as typeof asked; return confirm; });
+    row2.querySelector<HTMLButtonElement>('[data-testid=apply-to-course-btn]')!.click();
+    expect(asked?.message).toContain('2 other quizzes');
+    expect(two.api.applyToCourse).not.toHaveBeenCalled(); // nothing until Yes
+    await asked!.accept!();
+    expect(two.api.applyToCourse).toHaveBeenCalledWith('z1');
   });
 });

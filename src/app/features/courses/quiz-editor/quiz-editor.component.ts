@@ -8,6 +8,9 @@ import { QuizApiService } from '../../../core/api/quiz.api.service';
 import { QuestionType, QuizContent, QuizQuestion } from '../../../core/api/course.types';
 import { apiError } from '../../../core/api/api-error';
 import { KeyActivateDirective } from '../../../shared/a11y/key-activate.directive';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmDialog } from 'primeng/confirmdialog';
+import { QuizSettingsFieldsComponent } from '../../../shared/components/quiz-settings-fields/quiz-settings-fields.component';
 
 /** Local editable copy of a question (id is 'tmp_*' until first saved). */
 interface DraftQuestion {
@@ -32,7 +35,6 @@ export const QUESTION_SAVE_DELAY_MS = 800;
 
 let tmpSeq = 0;
 
-type NumberField = 'pass_mark_percent' | 'max_attempts' | 'cooldown_hours' | 'time_limit_minutes';
 
 /** OP153 (user 6a): same words as the API's refusals. */
 const ANSWERED_NOTE = 'Learners have already answered this question, so it cannot be deleted. You can still edit its text and options.';
@@ -40,15 +42,13 @@ const PICKED_NOTE = 'Learners picked this option, so it cannot be removed. Chang
 
 @Component({
   selector: 'app-quiz-editor',
-  imports: [KeyActivateDirective, SelectAutoFilterDirective, FormsModule, Select, HelpTipComponent],
+  imports: [KeyActivateDirective, SelectAutoFilterDirective, FormsModule, Select, HelpTipComponent, QuizSettingsFieldsComponent, ConfirmDialog],
   templateUrl: './quiz-editor.component.html',
   styleUrl: './quiz-editor.component.scss',
 })
 export class QuizEditorComponent implements OnChanges, OnDestroy {
   // LF10, LF11, LF13, LF14 (user 2026-11-05): what these settings do, in plain words.
   readonly partialHelp = 'For questions with more than one right answer: each right tick earns its share of the points and each wrong tick takes a share away (never below 0). Off: all right and nothing wrong, or 0.';
-  readonly perScreenHelp = 'One: one question at a time with Previous and Next. All: every question on one page with one Submit.';
-  readonly showCorrectHelp = "When learners see the right answers in their 'Review answers' after submitting: always, only after they pass, or never. When hidden, they still see their own answers and which questions they got right or wrong, but not the right option. Explanations follow this setting too. To make guessing over many tries harder, limit the attempts.";
 
   @Input({ required: true }) lessonId!: string;
   /** OP160 step 3: true while a question save is waiting or running (the builder shows "Saving…"). */
@@ -62,15 +62,6 @@ export class QuizEditorComponent implements OnChanges, OnDestroy {
     { label: 'Single choice', value: 'single_choice' },
     { label: 'Multiple choice', value: 'multiple_choice' },
     { label: 'True / false', value: 'true_false' },
-  ];
-  readonly perScreenOptions = [
-    { label: 'One at a time', value: 'one' },
-    { label: 'All on one page', value: 'all' },
-  ];
-  readonly showAnswersOptions = [
-    { label: 'Always', value: 'always' },
-    { label: 'Only after passing', value: 'only_after_pass' },
-    { label: 'Never', value: 'never' },
   ];
 
   readonly loading = signal(false);
@@ -429,33 +420,41 @@ export class QuizEditorComponent implements OnChanges, OnDestroy {
   }
 
   // ---- config autosave ----
-  /** OP160: the number field that holds a wrong value, with a plain message under it. */
-  readonly cfgError = signal<{ field: NumberField; message: string } | null>(null);
   private cfgSeq = 0;
 
-  /**
-   * OP160 step 2: a number field saves once the admin finishes (leaves the field, presses Enter or
-   * uses the arrows), never per key: typing "60" used to save 6, then 60, and a late reply could
-   * leave 6. A wrong value is not saved; the field goes back to the saved value with a message.
-   */
-  saveNumber(field: NumberField, input: HTMLInputElement): void {
-    const quiz = this.quiz();
-    if (!quiz) return;
-    const isPass = field === 'pass_mark_percent';
-    const raw = input.value.trim();
-    const n = Number(raw);
-    const current = Number(quiz[field] ?? 0);
-    // Empty means 0 ("no limit") on the attempt, cooldown and time fields; the pass mark needs a value.
-    const ok = raw === '' ? !isPass : Number.isInteger(n) && (isPass ? n >= 1 && n <= 100 : n >= 0);
-    if (!ok) {
-      this.cfgError.set({ field, message: isPass ? 'Enter a whole number from 1 to 100.' : 'Enter a whole number, 0 or more.' });
-      input.value = String(current);
-      return;
-    }
-    this.cfgError.set(null);
-    const value = raw === '' ? 0 : n;
-    input.value = String(value);
-    if (value !== current) void this.patchConfig({ [field]: value });
+  // ---- OP160 step 11 (user 2a): "Apply these settings to all quizzes in this course" ----
+  private confirm = inject(ConfirmationService);
+  private toast = inject(MessageService);
+  readonly applying = signal(false);
+  readonly applyHelp =
+    "Copies this quiz's settings above (pass mark, attempts, cooldown, time limit, questions per screen, correct answers, the four switches) to every other quiz in this course. Their questions, titles and instructions are not changed. To set what new quizzes start with, use Settings › General › Quiz defaults.";
+
+  applyNote(q: QuizContent): string {
+    const n = q.other_quizzes_in_course;
+    return n ? `${n} other quiz${n === 1 ? '' : 'zes'} in this course will get these settings.` : 'This is the only quiz in this course.';
+  }
+
+  applyToCourse(q: QuizContent): void {
+    const n = q.other_quizzes_in_course;
+    if (!n || this.applying()) return;
+    this.confirm.confirm({
+      key: 'quiz-apply-to-course',
+      header: 'Apply to all quizzes in this course?',
+      message: `The ${n === 1 ? 'other quiz' : `${n} other quizzes`} in this course will get this quiz's settings. Their questions, titles and instructions stay as they are.`,
+      acceptLabel: 'Apply to all',
+      rejectLabel: 'Cancel',
+      accept: async () => {
+        this.applying.set(true);
+        try {
+          const res = await this.autosave(() => this.api.applyToCourse(q.id));
+          this.toast.add({ severity: 'success', summary: 'Settings applied', detail: `${res.updated} quiz${res.updated === 1 ? '' : 'zes'} in this course now use these settings.`, life: 4000 });
+        } catch (err) {
+          this.error.set(apiError(err).message ?? 'Could not apply the settings.');
+        } finally {
+          this.applying.set(false);
+        }
+      },
+    });
   }
 
   async patchConfig(patch: Record<string, unknown>): Promise<void> {

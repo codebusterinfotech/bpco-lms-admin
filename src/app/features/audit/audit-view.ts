@@ -108,6 +108,7 @@ const ACTIONS: Record<string, string> = {
   'quiz.questions_reordered': 'Questions reordered',
   'quiz.settings_updated': 'Quiz settings changed',
   'quiz.extra_attempt_granted': 'One more attempt given',
+  'quiz.settings_applied_to_course': 'Quiz settings applied to the course',
   'certificate_template.updated': 'Certificate design changed',
   'certificate_signatory.added': 'Signatory added',
   'certificate_signatory.updated': 'Signatory edited',

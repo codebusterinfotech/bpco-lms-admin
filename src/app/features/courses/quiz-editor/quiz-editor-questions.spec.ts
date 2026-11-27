@@ -1,6 +1,7 @@
 // OP160 step 3 (user 1a + b): a complete question saves by itself; saving one question never drops
 // another unsaved or unfinished question; an unfinished one stays on the page as a draft.
 import { TestBed } from '@angular/core/testing';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { QuizApiService } from '../../../core/api/quiz.api.service';
 import { QuizEditorComponent } from './quiz-editor.component';
 
@@ -38,7 +39,7 @@ async function render() {
     deleteQuestion: vi.fn(),
     reorderQuestions: vi.fn(),
   };
-  TestBed.configureTestingModule({ imports: [QuizEditorComponent], providers: [{ provide: QuizApiService, useValue: api }] });
+  TestBed.configureTestingModule({ imports: [QuizEditorComponent], providers: [{ provide: QuizApiService, useValue: api }, ConfirmationService, MessageService] });
   const fixture = TestBed.createComponent(QuizEditorComponent);
   fixture.componentRef.setInput('lessonId', 'l1');
   fixture.detectChanges();
