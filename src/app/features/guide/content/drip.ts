@@ -5,7 +5,8 @@
 // takes the order rule of its granularity), course-settings (drip modes, help texts), unlock-field
 // (0 to 3650 days, empty opens straight away, fixed date = start of that day), course-builder
 // (Unlocks field only in scheduled modes), learner lock wording (curriculum-tree, locked-viewer).
-// Left out on purpose: a completed lesson can lock again after a rule change (OP151).
+// OP170 (DEC-218 Q5): completed lessons never lock again after a rule change; Settings asks first on a
+// published course with learners (drip mode, unlock granularity, date basis).
 import { GuideTopicContent } from '../guide.types';
 
 const BUILDERS = ['admin', 'instructor'] as const;
@@ -88,6 +89,7 @@ export const DRIP: GuideTopicContent = {
       roles: BUILDERS,
       blocks: [
         { kind: 'p', text: 'You can change the drip mode and the unlock days or dates on a published course. The new rules apply at once to everyone enrolled.' },
+        { kind: 'p', text: 'A lesson a learner has already completed stays open: it never locks again. Their unfinished lessons follow the new rules. On a published course with learners, Settings asks you to confirm before it changes the drip mode, unlock granularity or date basis.' },
       ],
     },
     {

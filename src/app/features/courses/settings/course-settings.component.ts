@@ -1,6 +1,8 @@
 // src/app/features/courses/settings/course-settings.component.ts
-import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output, WritableSignal, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ConfirmationService } from 'primeng/api';
+import { ConfirmDialog } from 'primeng/confirmdialog';
 import { Select } from 'primeng/select';
 import { SelectAutoFilterDirective } from '../../../shared/select-auto-filter.directive';
 import { HelpTipComponent } from '../../../shared/components/help-tip/help-tip.component';
@@ -20,7 +22,7 @@ type Section = 'general' | 'delivery' | 'completion' | 'certificate' | 'objectiv
 /** Course settings tab (Module 3, mockup 05-course-settings). Autosaves per field. */
 @Component({
   selector: 'app-course-settings',
-  imports: [KeyActivateDirective, SelectAutoFilterDirective, FormsModule, Select, HelpTipComponent, HelpDialogComponent],
+  imports: [KeyActivateDirective, SelectAutoFilterDirective, FormsModule, Select, ConfirmDialog, HelpTipComponent, HelpDialogComponent],
   templateUrl: './course-settings.component.html',
   styleUrl: './course-settings.component.scss',
 })
@@ -33,6 +35,7 @@ export class CourseSettingsComponent implements OnInit {
   private usersApi = inject(UsersApiService);
   private certApi = inject(CertificatesApiService);
   private auth = inject(AuthService);
+  private confirm = inject(ConfirmationService);
   /** Owner change, certificate overrides and their lists are admin-only (LF3: an instructor edits the rest). */
   get isAdmin(): boolean { return this.auth.isAdminRole; }
 
@@ -211,7 +214,39 @@ export class CourseSettingsComponent implements OnInit {
   hasDefaultSignatory(): boolean { return !!this.certTemplate()?.default_signatory; }
   signatoryFormOptions(): Opt[] { return [{ label: 'Use workspace default', value: '' }, ...this.sigOptions()]; }
 
+  /**
+   * OP170 (DEC-218 Q5, user 2026-12-03 a): a change to the drip mode, unlock granularity or date
+   * basis of a published course that has learners is confirmed first. Nothing is saved until then;
+   * Cancel (or closing the box) keeps the old value.
+   */
+  private confirmDripChange(apply: () => void, undo: () => void): void {
+    if (this.course.status !== 'published' || !this.course.enrolment_count) {
+      apply();
+      return;
+    }
+    this.confirm.confirm({
+      key: 'drip-change',
+      header: 'Change how lessons open?',
+      message: 'This course is published and has learners. Learners keep the lessons they have completed. Unfinished lessons follow the new rule.',
+      acceptLabel: 'Change it',
+      rejectLabel: 'Cancel',
+      accept: apply,
+      reject: undo,
+    });
+  }
+
+  /** Shows the saved value again in a dropdown whose change was cancelled. */
+  private restoreSelect(sig: WritableSignal<string | null>, old: string | null): void {
+    sig.set(null);
+    setTimeout(() => sig.set(old));
+  }
+
   setDrip(value: string): void {
+    if (value === this.dripMode()) return; // the selected card: nothing changes
+    this.confirmDripChange(() => this.applyDrip(value), () => undefined);
+  }
+
+  private applyDrip(value: string): void {
     this.dripMode.set(value);
     const patch: UpdateCoursePayload = { drip_mode: value };
     if (['scheduled', 'scheduled_and_sequential'].includes(value)) {
@@ -228,8 +263,22 @@ export class CourseSettingsComponent implements OnInit {
     }
     void this.savePatch(patch);
   }
-  onGranularity(v: string): void { this.scheduleGranularity.set(v); void this.savePatch({ schedule_granularity: v }); }
-  onDateMode(v: string): void { this.scheduleDateMode.set(v); void this.savePatch({ schedule_date_mode: v }); }
+  onGranularity(v: string): void {
+    const old = this.scheduleGranularity();
+    if (v === old) return;
+    this.confirmDripChange(
+      () => { this.scheduleGranularity.set(v); void this.savePatch({ schedule_granularity: v }); },
+      () => this.restoreSelect(this.scheduleGranularity, old),
+    );
+  }
+  onDateMode(v: string): void {
+    const old = this.scheduleDateMode();
+    if (v === old) return;
+    this.confirmDripChange(
+      () => { this.scheduleDateMode.set(v); void this.savePatch({ schedule_date_mode: v }); },
+      () => this.restoreSelect(this.scheduleDateMode, old),
+    );
+  }
 
   toggleSignatory(): void {
     this.signatoryOverride.update((v) => !v);

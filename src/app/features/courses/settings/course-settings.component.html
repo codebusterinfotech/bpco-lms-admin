@@ -281,6 +281,7 @@
     <li><strong>Scheduled:</strong> modules or lessons open on a day you set: a number of days after the learner is enrolled, or a fixed date. Order does not matter.</li>
     <li><strong>Scheduled + sequential:</strong> both rules apply. An item opens only when its day has come and the items before it are complete. Per module, modules go in order; per lesson, lessons go in order.</li>
     <li><strong>Learners see</strong> a locked item with the reason and its unlock date.</li>
+    <li><strong>Completed lessons stay open:</strong> a lesson a learner has completed never locks again, even if you change the drip rule later. Their unfinished lessons follow the new rule.</li>
   </ul>
   <div class="help-example">
     <div class="help-example__title">Example</div>
@@ -289,3 +290,6 @@
     With Scheduled + sequential, Module 3 also waits until she completes Module 2.
   </div>
 </app-help-dialog>
+
+<!-- OP170: asks before a drip change on a published course with learners. -->
+<p-confirmdialog key="drip-change" [style]="{ width: '30rem' }" />
