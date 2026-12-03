@@ -468,9 +468,10 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     }
   }
 
-  private async saveLessonPatch(patch: Record<string, unknown>): Promise<void> {
+  /** Saves a lesson field; true when the API accepted it. */
+  private async saveLessonPatch(patch: Record<string, unknown>): Promise<boolean> {
     const id = this.selLessonId();
-    if (!id) return;
+    if (!id) return false;
     try {
       const updated = await this.autosave(() => this.lessonsApi.update(id, patch));
       // reflect title in the tree + selected display
@@ -490,8 +491,10 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
       );
       this.selTitle.set(updated.title);
       void this.refreshReadiness();
+      return true;
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not save the lesson.');
+      return false;
     }
   }
 
@@ -502,9 +505,12 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   saveLessonDesc(): void {
     void this.saveLessonPatch({ description: this.lDesc().trim() || null });
   }
-  toggleRequired(): void {
-    this.lRequired.update((v) => !v);
-    void this.saveLessonPatch({ is_required: this.lRequired() });
+  async toggleRequired(): Promise<void> {
+    const before = this.lRequired();
+    this.lRequired.set(!before);
+    // OP176: the API refuses to make the last required lesson of a published course Optional; the
+    // switch then shows the saved value again (the reason is in the error banner).
+    if (!(await this.saveLessonPatch({ is_required: !before }))) this.lRequired.set(before);
   }
   saveEstTime(): void {
     const v = this.lEstTime();

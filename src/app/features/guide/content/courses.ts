@@ -127,7 +127,7 @@ export const COURSES: GuideTopicContent = {
         {
           kind: 'list',
           items: [
-            '**Required:** on by default. A course is complete when all its required lessons are done; optional lessons do not count.',
+            '**Required:** on by default. A course is complete when all its required lessons are done; optional lessons do not count. A change counts for learners at once. A published course keeps at least one required lesson: the last one cannot be made optional or deleted.',
             '**Estimated time:** in minutes. For video and audio it is read from the file.',
           ],
         },

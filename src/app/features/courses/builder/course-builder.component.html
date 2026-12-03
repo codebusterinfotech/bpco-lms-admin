@@ -547,7 +547,17 @@
         <!-- OP96: real numbers from the API before the admin confirms (user wording 2026-11-22). -->
         <div class="impact-list">
           @if (!warnLoading() && warnImpact(); as imp) {
-            @if (imp.blocked_reason === 'lesson_has_learner_progress') {
+            @if (imp.blocked_reason === 'last_required_lesson') {
+              <!-- OP176: a published course keeps at least one required lesson. -->
+              <div class="impact-row">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+                @if (warnKind() === 'module') {
+                  <span>This module holds every required lesson of this published course, so it can't be deleted. A course needs at least one required lesson, or no learner can complete it. Make a lesson in another module required first.</span>
+                } @else {
+                  <span>This is the only required lesson of this published course, so it can't be deleted. A course needs at least one required lesson, or no learner can complete it. Make another lesson required first.</span>
+                }
+              </div>
+            } @else if (imp.blocked_reason === 'lesson_has_learner_progress') {
               <div class="impact-row">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
                 <span>{{ learnersHave(imp.learners_with_progress ?? 0) }} started or completed this lesson, so it can't be deleted. To allow this, turn on <strong>Allow deleting lessons that have learner progress</strong> in Settings.</span>
