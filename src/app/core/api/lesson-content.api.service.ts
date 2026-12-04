@@ -63,7 +63,7 @@ export class LessonContentApiService {
   }
   putYoutube(
     lessonId: string,
-    payload: { youtube_url: string; min_watch_percent?: number | null },
+    payload: { youtube_url: string; min_watch_percent?: number | null; duration_seconds?: number },
   ): Promise<YoutubeContent> {
     return firstValueFrom(this.http.put<YoutubeContent>(`${this.base}/${lessonId}/youtube`, payload));
   }

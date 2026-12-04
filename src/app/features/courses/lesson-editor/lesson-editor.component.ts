@@ -1,4 +1,5 @@
 // src/app/features/courses/lesson-editor.component.ts
+import { readYoutubeLength } from './youtube-length';
 import { storageFullMessage } from '../../../core/auth/workspace-limits';
 import { AuthService } from '../../../core/auth/auth.service';
 import {
@@ -46,7 +47,8 @@ const COMPLETION_TEXT: Partial<Record<LessonContentType, { on: string; off: stri
     off: `${OPENED} They do not need to listen to anything.`,
   },
   youtube: {
-    on: 'On: the learner must watch at least the percentage below, then press Mark complete. YouTube tracking is approximate.',
+    // OP181 (DEC-222 answer 4): with tracking blocked a learner cannot complete; Off is the way out.
+    on: "On: the learner must watch at least the percentage below, then press Mark complete. If a learner's browser blocks YouTube tracking, they cannot complete this lesson until they allow it. Turn this Off if that is a problem.",
     off: `${OPENED} They do not need to watch anything.`,
   },
   pdf: {
@@ -395,10 +397,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
     this.ytSaving.set(true);
     this.error.set(null);
     try {
-      const c = await this.contentApi.putYoutube(this.lessonId, {
-        youtube_url: this.youtubeUrl().trim(),
-        min_watch_percent: this.minWatch(),
-      });
+      const c = await this.contentApi.putYoutube(this.lessonId, await this.youtubePayload());
       this.youtubeVideoId.set(c.youtube_video_id);
       this.savedAt.set(Date.now());
       this.changed.emit();
@@ -407,6 +406,21 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
     } finally {
       this.ytSaving.set(false);
     }
+  }
+
+  /** OP182: lengths read from YouTube's own player, by video id (one read per video per visit). */
+  private readonly ytLengths = new Map<string, Promise<number | null>>();
+  /** The link's save body, with the video's length when YouTube could tell it (DEC-222 answer 2a). */
+  private async youtubePayload(): Promise<{ youtube_url: string; min_watch_percent: number | null; duration_seconds?: number }> {
+    const id = this.ytId();
+    let length: Promise<number | null> | undefined;
+    if (id) {
+      length = this.ytLengths.get(id) ?? readYoutubeLength(id);
+      this.ytLengths.set(id, length);
+    }
+    const seconds = length ? await length : null;
+    if (id && seconds == null) this.ytLengths.delete(id); // not known: the next save tries again
+    return { youtube_url: this.youtubeUrl().trim(), min_watch_percent: this.minWatch(), ...(seconds ? { duration_seconds: seconds } : {}) };
   }
 
   clearYoutube(): void {
@@ -1170,10 +1184,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
           content_html: this.html(),
         });
       } else if (this.contentType === 'youtube') {
-        const c = await this.contentApi.putYoutube(this.lessonId, {
-          youtube_url: this.youtubeUrl().trim(),
-          min_watch_percent: this.minWatch(),
-        });
+        const c = await this.contentApi.putYoutube(this.lessonId, await this.youtubePayload());
         this.youtubeVideoId.set(c.youtube_video_id);
       } else if (this.contentType === 'external_link') {
         await this.contentApi.putExternalLink(this.lessonId, {

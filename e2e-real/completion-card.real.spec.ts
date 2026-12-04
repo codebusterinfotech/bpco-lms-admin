@@ -21,7 +21,7 @@ const TYPES: { type: string; title: string; on: string; fake?: (lessonId: string
     type: 'audio', title: 'An audio', on: 'On: the learner must listen to at least the percentage below, then press Mark complete.',
     fake: (id) => ({ lesson_id: id, audio_url: '/api/v1/media/op164/a.mp3', file_name: 'a.mp3', file_size_bytes: 1, file_format: 'mp3', duration_seconds: 60, min_listen_percent: 90, thumbnail_url: null }),
   },
-  { type: 'youtube', title: 'A YouTube', on: 'On: the learner must watch at least the percentage below, then press Mark complete.' },
+  { type: 'youtube', title: 'A YouTube', on: "On: the learner must watch at least the percentage below, then press Mark complete. If a learner's browser blocks YouTube tracking, they cannot complete this lesson until they allow it. Turn this Off if that is a problem." }, // OP181
   {
     type: 'pdf', title: 'A PDF', on: 'On: the lesson completes by itself when the learner reaches the page below.',
     fake: (id) => ({ lesson_id: id, pdf_url: '/api/v1/media/op164/p.pdf', file_name: 'p.pdf', file_size_bytes: 1, page_count: 5, auto_complete_on_last_page: true, min_pages_read: null }),
