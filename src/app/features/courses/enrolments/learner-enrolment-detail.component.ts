@@ -22,6 +22,7 @@ import { ReEnrolModalComponent } from './re-enrol-modal.component';
 import { AttemptDetailModalComponent } from './attempt-detail-modal.component';
 import { HelpTipComponent } from '../../../shared/components/help-tip/help-tip.component';
 import { KeyActivateDirective } from '../../../shared/a11y/key-activate.directive';
+import { completionMethodClass, completionMethodLabel } from './completion-method';
 
 /** Learner enrolment detail (mockup 03). Full-page route. */
 @Component({
@@ -184,16 +185,8 @@ export class LearnerEnrolmentDetailComponent implements OnInit {
     };
     return map[t] ?? t;
   }
-  methodClass(m: string | null): string {
-    if (m === 'override') return 'lesson__method--override';
-    if (m === 'quiz_passed' || m === 'quiz_pass') return 'lesson__method--quiz-pass';
-    return 'lesson__method--engagement';
-  }
-  methodLabel(m: string | null): string {
-    if (m === 'override') return 'Override';
-    if (m === 'quiz_passed' || m === 'quiz_pass') return 'Quiz pass';
-    return 'Engagement';
-  }
+  readonly methodClass = completionMethodClass;
+  readonly methodLabel = completionMethodLabel;
   lessonRight(l: EnrolmentDetailLesson): string {
     if (l.content_type === 'quiz' && l.best_score_percent !== null) return `${l.best_score_percent}%`;
     if (l.status === 'not_started') return 'Not started';

@@ -52,7 +52,7 @@ export class LessonContentApiService {
   }
   updateText(
     lessonId: string,
-    payload: { content_html?: string; auto_complete_on_scroll?: boolean },
+    payload: { content_html?: string },
   ): Promise<TextContent> {
     return firstValueFrom(this.http.patch<TextContent>(`${this.base}/${lessonId}/text`, payload));
   }

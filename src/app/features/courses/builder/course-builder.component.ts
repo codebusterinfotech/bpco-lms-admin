@@ -121,10 +121,6 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   private lessonsApi = inject(LessonsApiService);
 
   readonly lessonTypeOptions = LESSON_TYPE_OPTIONS;
-  readonly completionOptions = [
-    { label: 'Mark complete', value: 'mark_complete' },
-    { label: 'Quiz passed', value: 'quiz_passed' },
-  ];
 
   readonly courseId = signal<string>('');
   readonly course = signal<CourseDetail | null>(null);
@@ -169,7 +165,6 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   readonly lMediaSecs = signal<number | null>(null);
   readonly isMediaLesson = computed(() => this.selType() === 'video' || this.selType() === 'audio');
   readonly clipLength = formatClipLength;
-  readonly lCompletion = signal<'mark_complete' | 'quiz_passed'>('mark_complete');
 
   readonly lessonIndex = computed(() => {
     const mod = this.selectedModule();
@@ -446,7 +441,6 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
       this.lDesc.set(full.description ?? '');
       this.lRequired.set(full.is_required);
       this.lEstTime.set(full.estimated_duration_minutes);
-      this.lCompletion.set(full.completion_criteria);
     } catch {
       /* non-fatal */
     }
@@ -515,10 +509,6 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   saveEstTime(): void {
     const v = this.lEstTime();
     void this.saveLessonPatch({ estimated_duration_minutes: v === null || (v as unknown as string) === '' ? null : Number(v) });
-  }
-  setCompletion(v: string): void {
-    this.lCompletion.set(v as 'mark_complete' | 'quiz_passed');
-    void this.saveLessonPatch({ completion_criteria: v });
   }
   toggleExpand(id: string, ev: Event): void {
     ev.stopPropagation();

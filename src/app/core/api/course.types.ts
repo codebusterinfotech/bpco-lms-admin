@@ -104,7 +104,6 @@ export type LessonContentType =
   | 'youtube'
   | 'external_link';
 
-export type CompletionCriteria = 'mark_complete' | 'quiz_passed';
 
 export interface ModuleDto {
   id: string;
@@ -132,7 +131,8 @@ export interface LessonDto {
   sort_order: number;
   is_required: boolean;
   estimated_duration_minutes: number | null;
-  completion_criteria: CompletionCriteria;
+  /** OP164: the Completion switch Off = completed when the learner opens it. */
+  complete_on_open: boolean;
   unlock_offset_days: number | null;
   unlock_absolute_at: string | null;
   storage_bytes: number;
@@ -145,7 +145,6 @@ export interface LessonDto {
 export interface TextContent {
   lesson_id: string;
   content_html: string;
-  auto_complete_on_scroll: boolean;
 }
 
 export interface YoutubeContent {

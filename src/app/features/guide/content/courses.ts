@@ -4,8 +4,9 @@
 // editor (lesson-editor.component.*), collaborators (course-collaborators.component.html), upload limits
 // (LF83 migration 1931000000000), API CourseAccessGuard and publish-validator (cover required), lesson
 // is_required default, learner completion rules (learner-runtime.service.ts completionProblem).
-// Left out on purpose until fixed: switching a YouTube, PDF or Gallery rule off (OP147), lesson
-// "Completion mode" (OP148), whether collaborators may publish (OP149), Duplicate and Preview (not built).
+// OP164 to OP167 (batch 2): the lesson's Completion switch (Off = complete on opening) replaces the
+// old per-type rule switches and the "Completion mode" dropdown (OP147, OP148 closed into them).
+// Left out on purpose until fixed: whether collaborators may publish (OP149), Duplicate and Preview (not built).
 import { GuideTopicContent } from '../guide.types';
 
 const BUILDERS = ['admin', 'instructor'] as const;
@@ -141,17 +142,21 @@ export const COURSES: GuideTopicContent = {
       blocks: [
         {
           kind: 'table',
-          head: ['Type', 'What you add', 'Done when (by default)'],
+          head: ['Type', 'What you add', 'Done when (Completion switch on, the default)'],
           rows: [
-            ['**Video**', 'An MP4, WebM or MOV file. It is processed after upload and plays once ready; you can leave the page while it processes.', 'The learner watches 90%. You can change the percentage or turn the rule off.'],
-            ['**PDF**', 'A PDF file. The page count is read from the file; **Preview PDF** opens it.', 'The learner reaches the last page. You can set a smaller number of pages.'],
-            ['**Audio**', 'An MP3 or M4A file, with an optional square cover image.', 'The learner listens to 90%. You can change it or turn it off.'],
-            ['**Text**', 'An article written in the editor. The word count and size show at the bottom.', 'The learner scrolls to the end. If you turn auto-complete off, they press [[Mark complete]] at the end.'],
-            ['**Gallery**', 'Up to 50 images (JPG, PNG, WebP or GIF), each with an optional caption. Drag to reorder. Learners see each image in a 4:3 frame and can tap to see all of it.', 'The learner views every image. You can set a smaller number.'],
-            ['**YouTube**', 'A YouTube link (`youtube.com/watch?v=…` or `youtu.be/…`).', 'The learner watches 90%. Watch tracking on YouTube is approximate.'],
-            ['**Link**', 'A web address (http or https only), an optional button label (default "Open resource") and a short description. It opens in a new tab.', 'The learner opens the link and confirms.'],
-            ['**Quiz**', 'Questions. See ((quizzes)).', 'The learner passes the quiz.'],
+            ['**Video**', 'An MP4, WebM or MOV file. It is processed after upload and plays once ready; you can leave the page while it processes.', 'The learner watches 90%, then presses [[Mark complete]]. You can change the percentage.'],
+            ['**PDF**', 'A PDF file. The page count is read from the file; **Preview PDF** opens it.', 'The learner reaches the last page, then it completes by itself. You can set an earlier page. Set to the last page, it follows a longer PDF uploaded later.'],
+            ['**Audio**', 'An MP3 or M4A file, with an optional square cover image.', 'The learner listens to 90%, then presses [[Mark complete]]. You can change the percentage.'],
+            ['**Text**', 'An article written in the editor. The word count and size show at the bottom.', 'The learner scrolls to the end, then it completes by itself.'],
+            ['**Gallery**', 'Up to 50 images (JPG, PNG, WebP or GIF), each with an optional caption. Drag to reorder. Learners see each image in a 4:3 frame and can tap to see all of it.', 'The learner views every image, then presses [[Mark complete]]. You can set a smaller number. Set to all images, it includes images added later.'],
+            ['**YouTube**', 'A YouTube link (`youtube.com/watch?v=…` or `youtu.be/…`).', 'The learner watches 90%, then presses [[Mark complete]]. You can change the percentage. Watch tracking on YouTube is approximate.'],
+            ['**Link**', 'A web address (http or https only), an optional button label (default "Open resource") and a short description. It opens in a new tab.', 'The learner clicks the link button, then it completes by itself. Opening the lesson page alone is not enough.'],
+            ['**Quiz**', 'Questions. See ((quizzes)).', 'The learner passes the quiz. A quiz has no Completion switch.'],
           ],
+        },
+        {
+          kind: 'p',
+          text: 'Each lesson except a quiz has a **Completion** switch in its editor. Switched off, the lesson is marked complete as soon as the learner opens it, with nothing to watch, read, view or click. Need a quiz pass before the learner moves on? Add a required quiz lesson after it and set drip to Sequential.',
         },
       ],
     },

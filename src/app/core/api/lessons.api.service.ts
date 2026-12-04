@@ -4,7 +4,6 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
-  CompletionCriteria,
   LessonContentType,
   LessonDto,
 } from './course.types';
@@ -16,14 +15,14 @@ export interface CreateLessonPayload {
   sort_order?: number;
   is_required?: boolean;
   estimated_duration_minutes?: number | null;
-  completion_criteria?: CompletionCriteria;
 }
 export type UpdateLessonPayload = Partial<{
   title: string;
   description: string | null;
   is_required: boolean;
   estimated_duration_minutes: number | null;
-  completion_criteria: CompletionCriteria;
+  /** OP164: the Completion switch Off (not for quizzes). */
+  complete_on_open: boolean;
   /** LF4: unlock day in a scheduled course (per lesson). */
   unlock_offset_days: number | null;
   unlock_absolute_at: string | null;

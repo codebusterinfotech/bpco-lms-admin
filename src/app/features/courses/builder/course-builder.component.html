@@ -390,21 +390,6 @@
                         </div>
                       }
                     </div>
-                    <div class="settings-tile">
-                      <div class="settings-tile__label">Completion mode</div>
-                      <div class="settings-tile__value">
-                        <p-select styleClass="eh-select-full" [options]="completionOptions"
-                          [ngModel]="lCompletion()" (onChange)="setCompletion($event.value)"
-                          optionLabel="label" optionValue="value" appendTo="body" />
-                      </div>
-                      <div class="settings-tile__hint">
-                        @if (lCompletion() === 'quiz_passed') {
-                          Lesson completes only when the learner passes its quiz (score ≥ pass mark).
-                        } @else {
-                          Lesson completes when its content is finished — the watch / read / view rule above. No quiz needed.
-                        }
-                      </div>
-                    </div>
                   </div>
                 </div>
 
