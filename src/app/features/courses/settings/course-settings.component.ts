@@ -12,10 +12,11 @@ import { CategoriesApiService } from '../../../core/api/categories.api.service';
 import { UsersApiService } from '../../../core/api/users.api.service';
 import { CertificatesApiService, CertTemplate } from '../../../core/api/certificates.api.service';
 import { CourseDetail, UpdateCoursePayload } from '../../../core/api/course.types';
+import { UserDto } from '../../../core/api/org.types';
 import { apiError } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { KeyActivateDirective } from '../../../shared/a11y/key-activate.directive';
-import { canManageCourse } from '../course-permissions';
+import { authoringUsers, canManageCourse } from '../course-permissions';
 import { ARCHIVE_CONFIRM, unarchiveConfirm } from '../course-archive';
 
 interface Opt { label: string; value: string; }
@@ -89,7 +90,13 @@ export class CourseSettingsComponent implements OnInit {
   ];
 
   readonly categoryOptions = signal<Opt[]>([]);
-  readonly userOptions = signal<Opt[]>([]);
+  /** Active users, loaded once for the owner picker. */
+  private readonly allUsers = signal<UserDto[]>([]);
+  /** OP196: only admins and instructors can own a course; the current owner is not offered. */
+  private readonly ownerId = signal<string | null>(null);
+  readonly ownerOptions = computed<Opt[]>(() =>
+    authoringUsers(this.allUsers(), [this.ownerId()]).map((u) => ({ label: `${u.name} · ${u.email}`, value: u.id })),
+  );
   // LF82 (user 2026-11-22): category is mandatory, so there is no "No category" choice.
   readonly categoryFormOptions = computed<Opt[]>(() => this.categoryOptions());
 
@@ -146,6 +153,7 @@ export class CourseSettingsComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     const c = this.course;
+    this.ownerId.set(c.owner?.id ?? null);
     this.categoryId.set(c.category?.id ?? null);
     this.duration.set(c.estimated_duration_minutes);
     this.slug.set(c.slug);
@@ -177,8 +185,7 @@ export class CourseSettingsComponent implements OnInit {
       this.categoryOptions.set(cats.items.map((x) => ({ label: x.name, value: x.id })));
     } catch { /* non-fatal */ }
     if (this.isAdmin) try {
-      const users = await this.usersApi.listAll({ status: 'active' });
-      this.userOptions.set(users.map((u) => ({ label: `${u.name} · ${u.email}`, value: u.id })));
+      this.allUsers.set(await this.usersApi.listAll({ status: 'active' }));
     } catch { /* non-fatal */ }
   }
 
@@ -319,6 +326,7 @@ export class CourseSettingsComponent implements OnInit {
     this.error.set(null);
     try {
       this.course = await this.api.reassignOwner(this.course.id, this.reassignTo);
+      this.ownerId.set(this.course.owner?.id ?? null); // OP196: the new owner leaves the list, the old one comes back
       this.reassignTo = null;
       this.saved.emit();
     } catch (err) {

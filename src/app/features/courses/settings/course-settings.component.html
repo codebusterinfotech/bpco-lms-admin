@@ -77,7 +77,7 @@
         </div>
         @if (isAdmin) {
         <div class="reassign-row">
-          <p-select styleClass="eh-select-full" [options]="userOptions()" [(ngModel)]="reassignTo" [disabled]="isArchived"
+          <p-select styleClass="eh-select-full" [options]="ownerOptions()" [(ngModel)]="reassignTo" [disabled]="isArchived"
             optionLabel="label" optionValue="value" placeholder="Reassign to…"
             [filter]="true" filterPlaceholder="Search users…" appendTo="body" />
           <button class="btn btn-secondary" type="button" [disabled]="!reassignTo || savingOwner() || isArchived" (click)="reassign()">

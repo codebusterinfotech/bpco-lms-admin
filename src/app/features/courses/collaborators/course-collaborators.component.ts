@@ -1,5 +1,5 @@
 // src/app/features/courses/course-collaborators.component.ts
-import { Component, Input, OnInit, inject, signal } from '@angular/core';
+import { Component, Input, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Select } from 'primeng/select';
 import { SelectAutoFilterDirective } from '../../../shared/select-auto-filter.directive';
@@ -8,6 +8,8 @@ import { UsersApiService } from '../../../core/api/users.api.service';
 import { AuthorRef, CollaboratorDto } from '../../../core/api/course.types';
 import { apiError } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
+import { UserDto } from '../../../core/api/org.types';
+import { authoringUsers } from '../course-permissions';
 import * as dates from '../../../shared/format/dates';
 
 interface Opt { label: string; value: string; }
@@ -30,7 +32,13 @@ export class CourseCollaboratorsComponent implements OnInit {
 
   readonly owner = signal<AuthorRef | null>(null);
   readonly collaborators = signal<CollaboratorDto[]>([]);
-  readonly userOptions = signal<Opt[]>([]);
+  /** Active users loaded once; the picker shows only those who can be added (OP196). */
+  private readonly allUsers = signal<UserDto[]>([]);
+  /** OP196: admins and instructors only, never the owner or someone already added. */
+  readonly userOptions = computed<Opt[]>(() =>
+    authoringUsers(this.allUsers(), [this.owner()?.id, ...this.collaborators().map((c) => c.id)])
+      .map((u) => ({ label: `${u.name} · ${u.email}`, value: u.id })),
+  );
   readonly loading = signal(true);
   readonly adding = signal(false);
   readonly error = signal<string | null>(null);
@@ -39,8 +47,7 @@ export class CourseCollaboratorsComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     await this.reload();
     if (this.isAdmin) try {
-      const users = await this.usersApi.listAll({ status: 'active' });
-      this.userOptions.set(users.map((u) => ({ label: `${u.name} · ${u.email}`, value: u.id })));
+      this.allUsers.set(await this.usersApi.listAll({ status: 'active' }));
     } catch { /* non-fatal */ }
   }
 
