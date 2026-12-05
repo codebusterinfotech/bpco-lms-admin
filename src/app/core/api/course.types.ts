@@ -329,6 +329,8 @@ export interface ChecklistGate {
   status: 'pass' | 'fail';
   sub?: string;
   fix_field?: string;
+  /** OP187: on a failing row, the lessons it is about (listed and linked in the drawer). */
+  items?: { id: string; title: string }[];
 }
 
 export interface ChecklistSection {

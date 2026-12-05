@@ -236,7 +236,10 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   readonly lessonCount = computed(() =>
     this.modules().reduce((sum, m) => sum + m.lessons.length, 0),
   );
-  readonly blockingCount = computed(() => this.readiness()?.blocking_issues.length ?? 0);
+  /** OP187 (user 2026-12-05): "N to go" counts the red rows the drawer shows, not the server's issues. */
+  readonly blockingCount = computed(
+    () => this.readiness()?.checklist.reduce((n, sec) => n + sec.gates.filter((g) => g.status === 'fail').length, 0) ?? 0,
+  );
   readonly selectedModule = computed(() =>
     this.modules().find((m) => m.id === this.selModuleId()) ?? null,
   );
@@ -896,6 +899,18 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   }
   closePublish(): void {
     this.publishOpen.set(false);
+  }
+  /** OP187: a lesson named under a red row opens in the Content tab. */
+  openLessonFromChecklist(lessonId: string): void {
+    for (const m of this.modules()) {
+      const l = m.lessons.find((x) => x.id === lessonId);
+      if (!l) continue;
+      this.closePublish();
+      if (this.tab() !== 'content') this.setTab('content');
+      this.expanded.update((s) => new Set(s).add(m.id));
+      this.selectLesson(l, m.id);
+      return;
+    }
   }
   sectionPass(s: ChecklistSection): number {
     return s.gates.filter((g) => g.status === 'pass').length;

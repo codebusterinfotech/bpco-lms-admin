@@ -643,6 +643,14 @@
                     <div class="gate-main">
                       <span class="gate-label" [class.gate-label--fail]="gate.status === 'fail'" [class.gate-label--pass]="gate.status === 'pass'">{{ gate.label }}</span>
                       @if (gate.sub) { <span class="gate-sub">{{ gate.sub }}</span> }
+                      @if (gate.items?.length) {
+                        <!-- OP187: the lessons this red row is about, each opens in the Content tab. -->
+                        <ul class="gate-items" data-testid="gate-items">
+                          @for (it of gate.items; track it.id) {
+                            <li><button type="button" class="gate-link" (click)="openLessonFromChecklist(it.id)">{{ it.title }}</button></li>
+                          }
+                        </ul>
+                      }
                     </div>
                   </div>
                 }
