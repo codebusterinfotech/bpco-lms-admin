@@ -222,6 +222,8 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   readonly coverPreview = signal<string | null>(null);
   readonly thumbInfo = signal<string | null>(null);
   readonly thumbPreview = signal<string | null>(null);
+  /** OP195: true while a thumbnail Remove is saving (stops a double click). */
+  readonly thumbRemoving = signal(false);
 
   // module title inline edit
   readonly mTitle = signal('');
@@ -714,6 +716,21 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
       }
     };
     reader.readAsDataURL(file);
+  }
+
+  /** OP195: clears the optional square thumbnail; learners then see the cover cut to a square. */
+  async removeThumb(): Promise<void> {
+    if (this.thumbRemoving()) return;
+    this.thumbRemoving.set(true);
+    try {
+      this.course.set(await this.autosave(() => this.api.update(this.courseId(), { thumbnail_url: null })));
+      this.thumbPreview.set(null);
+      this.thumbInfo.set('Thumbnail removed.');
+    } catch (err) {
+      this.thumbInfo.set(apiError(err).message ?? 'Could not remove the thumbnail.');
+    } finally {
+      this.thumbRemoving.set(false);
+    }
   }
 
   // ---- module inline title ----

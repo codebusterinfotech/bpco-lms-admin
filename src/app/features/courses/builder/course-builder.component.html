@@ -202,7 +202,7 @@
                     }
                   </div>
                   <!-- LF50: always shown, also when replacing an image. -->
-                  <div class="image-size-hint">16:9 · at least 1280 × 720 px · JPG or PNG · up to {{ imageMaxLabel }}</div>
+                  <div class="image-size-hint">Best 16:9, at least 1280 × 720 px · JPG, PNG or WebP · up to {{ imageMaxLabel }}</div>
                   <div class="image-size-hint image-size-hint--note">{{ imageOptimiseNote }}</div>
                   @if (coverInfo()) { <div class="field-info">{{ coverInfo() }}</div> }
                 </div>
@@ -222,7 +222,11 @@
                       <span class="cover-zone__text">Click to upload</span>
                     }
                   </div>
-                  <div class="image-size-hint">1:1 square · at least 400 × 400 px · JPG or PNG · up to {{ imageMaxLabel }}</div>
+                  <!-- OP195: the thumbnail is optional, so it can be removed (the cover is required: replace only). -->
+                  @if (thumbPreview() || c.thumbnail_url) {
+                    <button class="thumb-remove" type="button" [disabled]="thumbRemoving()" (click)="removeThumb()">Remove</button>
+                  }
+                  <div class="image-size-hint">Best 1:1 square, at least 400 × 400 px · JPG, PNG or WebP · up to {{ imageMaxLabel }}</div>
                   <div class="image-size-hint image-size-hint--note">{{ imageOptimiseNote }}</div>
                   @if (thumbInfo()) { <div class="field-info">{{ thumbInfo() }}</div> }
                 </div>
@@ -321,7 +325,7 @@
                   <div class="danger-row">
                     <div>
                       <div class="danger-row__label">Delete this module</div>
-                      <div class="danger-row__sub">Removes the module and all its lessons. Learner progress on those lessons is wiped.</div>
+                      <div class="danger-row__sub">Removes the module and all its lessons. A module that learners have started can't be deleted; delete its lessons one by one instead.</div>
                     </div>
                     <button class="btn btn-danger" type="button" (click)="confirmDeleteModule(mod, $event)">Delete module</button>
                   </div>
@@ -398,7 +402,7 @@
                   <div class="danger-row">
                     <div>
                       <div class="danger-row__label">Delete this lesson</div>
-                      <div class="danger-row__sub">Removes the lesson and its content. Learner progress on this lesson is wiped.</div>
+                      <div class="danger-row__sub">Removes the lesson and its content. If learners have started it, it can only be deleted when an admin allows it in Settings; their progress is then kept but no longer counts.</div>
                     </div>
                     <button class="btn btn-danger" type="button" (click)="confirmDeleteLesson(selModuleId()!, { id: lid, title: selTitle(), content_type: selType()!, sort_order: 0, is_required: lRequired(), estimated_duration_minutes: lEstTime() }, $event)">Delete lesson</button>
                   </div>

@@ -86,7 +86,7 @@ export const COURSES: GuideTopicContent = {
           kind: 'list',
           items: [
             '**Content:** modules, lessons and the course basics. This topic.',
-            '**Settings:** category, slug, owner, drip and unlock rules, validity, what learners see after access ends, certificate and learning objectives. See ((drip)) and ((certificates)).',
+            '**Settings:** category, slug, owner, drip and unlock rules, validity, what learners see after access ends, and the certificate. See ((drip)) and ((certificates)).',
             '**Collaborators:** who else can edit this course.',
             '**Enrolments:** who is enrolled. See ((enrolments)).',
             '**Analytics:** how learners are doing in this course.',
@@ -103,8 +103,8 @@ export const COURSES: GuideTopicContent = {
         {
           kind: 'list',
           items: [
-            '**Cover image** (required to publish): 16:9, at least 1280 × 720 px, JPG or PNG. Learners see it cropped, so keep the main subject and any text in the centre.',
-            '**Square thumbnail** (optional): 1:1, at least 400 × 400 px. Used in the small square tiles on the learner Home page and on phones. If empty, the cover is cut to a square.',
+            '**Cover image** (required to publish): 16:9 is best, at least 1280 × 720 px, JPG, PNG or WebP. Learners see it cropped, so keep the main subject and any text in the centre.',
+            '**Square thumbnail** (optional): 1:1 is best, at least 400 × 400 px, JPG, PNG or WebP. Used in the small square tiles on the learner Home page and on phones. If empty, the cover is cut to a square.',
             '**Title** and **Short description** (required).',
             '**Full description** (optional): shown on the course page learners see. You can make text bold, italic or underlined, and add links.',
           ],

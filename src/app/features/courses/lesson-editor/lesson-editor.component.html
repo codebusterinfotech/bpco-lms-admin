@@ -115,15 +115,17 @@
 
           <div class="lc-field">
             <label for="le-button-label-optional" class="lc-field__label">Button label <span class="lc-field__opt">(optional)</span></label>
-            <input id="le-button-label-optional" class="lc-input" type="text" maxlength="100" placeholder="Open resource"
+            <input id="le-button-label-optional" class="lc-input" type="text" maxlength="100" [placeholder]="DEFAULT_LINK_LABEL"
               [ngModel]="buttonLabel()" (ngModelChange)="buttonLabel.set($event)" (blur)="saveExternalLink()" />
-            <div class="lc-field__hint">Up to 100 characters. Defaults to "Open resource" if blank.</div>
+            <div class="lc-field__hint">Up to 100 characters. Defaults to "{{ DEFAULT_LINK_LABEL }}" if blank.</div>
           </div>
 
+          <!-- OP184: the Link's own text, not the lesson description in the builder (the learner sees this one first). -->
           <div class="lc-field">
-            <label for="le-short-description-optional" class="lc-field__label">Short description <span class="lc-field__opt">(optional)</span></label>
-            <textarea id="le-short-description-optional" class="lc-input lc-textarea" rows="2" maxlength="280" placeholder="Short description shown to learners…"
+            <label for="le-short-description-optional" class="lc-field__label">Text on the link card <span class="lc-field__opt">(optional)</span></label>
+            <textarea id="le-short-description-optional" class="lc-input lc-textarea" rows="2" maxlength="280" placeholder="A line or two about the link…"
               [ngModel]="extDesc()" (ngModelChange)="extDesc.set($event)" (blur)="saveExternalLink()"></textarea>
+            <div class="lc-field__hint">Shown on the link card, above the button. If empty, the lesson description is used.</div>
           </div>
 
           <!-- Learner preview -->
@@ -140,7 +142,7 @@
                 </span>
                 @if (extDesc().trim()) { <div class="preview-desc">{{ extDesc() }}</div> }
                 <a class="preview-btn" [href]="extUrl()" target="_blank" rel="noopener">
-                  {{ buttonLabel().trim() || 'Open resource' }}
+                  {{ buttonLabel().trim() || DEFAULT_LINK_LABEL }}
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                 </a>
               </div>
@@ -325,7 +327,7 @@
                   @if (audioThumb() || audioThumbPreview()) {
                     <button class="audio-thumb__remove" type="button" (click)="removeAudioThumb()">Remove</button>
                   }
-                  <span class="audio-thumb__hint">Square · at least 400 × 400 px · JPG or PNG · up to {{ fmtSize(THUMB_MAX_BYTES) }} · shown as a small square on the player, on computers and phones.</span>
+                  <span class="audio-thumb__hint">Best square, at least 400 × 400 px · JPG, PNG or WebP · up to {{ fmtSize(THUMB_MAX_BYTES) }} · shown as a small square on the player, on computers and phones.</span>
                   <span class="audio-thumb__hint">{{ imageOptimiseNote }}</span>
                 </div>
               </div>

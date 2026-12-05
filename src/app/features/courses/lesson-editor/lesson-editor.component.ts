@@ -69,6 +69,9 @@ const COMPLETION_TEXT: Partial<Record<LessonContentType, { on: string; off: stri
   },
 };
 
+/** OP184: the Link button label when the admin leaves the box blank (same as the API default). */
+export const DEFAULT_LINK_LABEL = 'Open resource';
+
 // Quill defaults size/align to CSS classes (ql-size-*, ql-align-*), but the
 // server sanitizer strips class="", so those get lost on save. Switch them to
 // inline-style attributors so applied/pasted text size + alignment persist.
@@ -429,7 +432,9 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
   }
   // external link
   readonly extUrl = signal('');
-  readonly buttonLabel = signal('Open Resource');
+  /** OP184: the box holds only a label the admin typed; the default shows as the placeholder. */
+  readonly buttonLabel = signal('');
+  readonly DEFAULT_LINK_LABEL = DEFAULT_LINK_LABEL;
   readonly extDesc = signal('');
   readonly extSaving = signal(false);
   readonly extValid = computed(() => /^https?:\/\/.+/i.test(this.extUrl().trim()));
@@ -452,7 +457,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
     try {
       await this.contentApi.putExternalLink(this.lessonId, {
         external_url: this.extUrl().trim(),
-        button_label: this.buttonLabel().trim() || 'Open Resource',
+        button_label: this.buttonLabel().trim() || DEFAULT_LINK_LABEL,
         short_description: this.extDesc().trim() || null,
       });
       this.savedAt.set(Date.now());
@@ -675,7 +680,9 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
       } else if (this.contentType === 'external_link') {
         const c = await this.contentApi.getExternalLink(this.lessonId).catch(() => null);
         this.extUrl.set(c?.external_url ?? '');
-        this.buttonLabel.set(c?.button_label ?? 'Open Resource');
+        // A label equal to the default opens as an empty box, so typing never appends to it.
+        const label = c?.button_label ?? '';
+        this.buttonLabel.set(label === DEFAULT_LINK_LABEL ? '' : label);
         this.extDesc.set(c?.short_description ?? '');
       }
     } catch {
@@ -1189,7 +1196,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
       } else if (this.contentType === 'external_link') {
         await this.contentApi.putExternalLink(this.lessonId, {
           external_url: this.extUrl().trim(),
-          button_label: this.buttonLabel().trim() || 'Open Resource',
+          button_label: this.buttonLabel().trim() || DEFAULT_LINK_LABEL,
           short_description: this.extDesc().trim() || null,
         });
       }
