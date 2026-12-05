@@ -6,7 +6,8 @@
 // is_required default, learner completion rules (learner-runtime.service.ts completionProblem).
 // OP164 to OP167 (batch 2): the lesson's Completion switch (Off = complete on opening) replaces the
 // old per-type rule switches and the "Completion mode" dropdown (OP147, OP148 closed into them).
-// Left out on purpose until fixed: whether collaborators may publish (OP149), Duplicate and Preview (not built).
+// OP188 (batch 5, wording agreed 2026-12-05): collaborators edit content only; Settings, publish and
+// archive are for the owner and admins. Left out on purpose: Duplicate and Preview (not built).
 import { GuideTopicContent } from '../guide.types';
 
 const BUILDERS = ['admin', 'instructor'] as const;
@@ -184,7 +185,8 @@ export const COURSES: GuideTopicContent = {
         {
           kind: 'list',
           items: [
-            "A {{collaborator}} can edit the course's modules, lessons and quizzes. They cannot change the owner or delete the course.",
+            'A {{collaborator}} can edit the course details, modules, lessons and quizzes, including adding and deleting them. They can see **Settings** but cannot change them, and cannot publish, archive or delete the course.',
+            "The owner can edit everything, change **Settings**, publish and archive. Only an admin can change the owner or collaborators, set the certificate's custom title, subtitle or signatory, or delete the course.",
             'Only admins can add or remove collaborators. A collaborator must be an admin or an instructor.',
           ],
         },

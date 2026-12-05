@@ -15,6 +15,7 @@ import { CourseDetail, UpdateCoursePayload } from '../../../core/api/course.type
 import { apiError } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { KeyActivateDirective } from '../../../shared/a11y/key-activate.directive';
+import { canManageCourse } from '../course-permissions';
 
 interface Opt { label: string; value: string; }
 type Section = 'general' | 'delivery' | 'completion' | 'certificate' | 'objectives' | 'danger';
@@ -38,6 +39,14 @@ export class CourseSettingsComponent implements OnInit {
   private confirm = inject(ConfirmationService);
   /** Owner change, certificate overrides and their lists are admin-only (LF3: an instructor edits the rest). */
   get isAdmin(): boolean { return this.auth.isAdminRole; }
+  /** OP188: the owner or a workspace admin may change settings; a collaborator only sees them. */
+  get canManage(): boolean { return canManageCourse(this.isAdmin, this.auth.currentUser()?.id, this.course.owner?.id); }
+  /** Every field is shown but cannot be changed. */
+  get readOnly(): boolean { return !this.canManage; }
+  /** The line at the top of a read-only Settings page (wording agreed 2026-12-05). */
+  get readOnlyNote(): string | null {
+    return this.canManage ? null : 'Only the course owner or a workspace admin can change these settings.';
+  }
 
   readonly dripModes: { value: string; label: string; sub: string }[] = [
     { value: 'free', label: 'Free', sub: 'All lessons unlocked immediately on enrolment.' },
@@ -167,6 +176,7 @@ export class CourseSettingsComponent implements OnInit {
   }
 
   private async savePatch(patch: UpdateCoursePayload): Promise<void> {
+    if (this.readOnly) return; // OP188: nothing a read-only page could send would be accepted
     this.error.set(null);
     try {
       this.course = await this.api.update(this.course.id, patch);
@@ -196,6 +206,7 @@ export class CourseSettingsComponent implements OnInit {
 
   // ---- M6 certificate config ----
   toggleIssues(): void {
+    if (this.readOnly) return;
     this.issuesCert.update((v) => !v);
     if (!this.issuesCert()) this.advancedOpen.set(false);
     void this.savePatch({ issues_certificate: this.issuesCert() });
@@ -242,7 +253,7 @@ export class CourseSettingsComponent implements OnInit {
   }
 
   setDrip(value: string): void {
-    if (value === this.dripMode()) return; // the selected card: nothing changes
+    if (this.readOnly || value === this.dripMode()) return; // the selected card: nothing changes
     this.confirmDripChange(() => this.applyDrip(value), () => undefined);
   }
 

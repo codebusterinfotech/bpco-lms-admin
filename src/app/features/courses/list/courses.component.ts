@@ -9,6 +9,7 @@ import { CourseListItem, CourseStatus, DeletedCourse } from '../../../core/api/c
 import { MessageService } from 'primeng/api';
 import { apiError } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
+import { canManageCourse } from '../course-permissions';
 import { HelpTipComponent } from '../../../shared/components/help-tip/help-tip.component';
 import { BillingLinkDirective } from '../../../shared/billing-link.directive';
 import { fmtStorage, storageLevel, storagePercent } from '../../../shared/storage/storage-usage';
@@ -49,6 +50,8 @@ export class CoursesComponent implements OnInit {
   readonly storageLevel = computed(() => storageLevel(this.storagePct()));
   readonly billingUrl = computed(() => this.auth.workspace()?.billingUrl ?? null);
   readonly isAdmin = this.auth.isAdminRole;
+  /** OP188: Archive (and Unarchive) are for the course owner and workspace admins. */
+  canManage(c: CourseListItem): boolean { return canManageCourse(this.isAdmin, this.auth.currentUser()?.id, c.owner?.id); }
   readonly storageHelp = "Storage is shared by all courses in your workspace, including drafts and archived ones. Deleted courses stop counting. Each course's size is in the Storage column.";
 
   private readonly all = signal<CourseListItem[]>([]);

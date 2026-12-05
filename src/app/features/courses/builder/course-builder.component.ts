@@ -18,6 +18,7 @@ import {
 } from '../../../core/api/course.types';
 import { apiError } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
+import { canManageCourse } from '../course-permissions';
 import { formatBytes, IMAGE_OPTIMISE_NOTE, tooLargeMessage, withinLimit } from '../../../core/upload/upload-limits';
 import { UploadLimitsStore } from '../../../core/upload/upload-limits.store';
 import { HasPendingChanges } from '../../../core/guards/pending-changes.guard';
@@ -117,6 +118,8 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   private authSvc = inject(AuthService);
   /** Assigning learners and enrolment changes are admin-only; an instructor sees enrolments read-only (LF3). */
   get isAdmin(): boolean { return this.authSvc.isAdminRole; }
+  /** OP188: the owner or a workspace admin may publish; a collaborator edits content only. */
+  get canManage(): boolean { return canManageCourse(this.isAdmin, this.authSvc.currentUser()?.id, this.course()?.owner?.id); }
   private modulesApi = inject(ModulesApiService);
   private lessonsApi = inject(LessonsApiService);
 
