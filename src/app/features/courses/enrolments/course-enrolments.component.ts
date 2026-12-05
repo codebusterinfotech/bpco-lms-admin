@@ -1,5 +1,6 @@
 // src/app/features/courses/enrolments/course-enrolments.component.ts
 import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
+import { dueRelative as dueRelativeLine } from './due-relative';
 import { TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -289,16 +290,9 @@ export class CourseEnrolmentsComponent implements OnInit {
     return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
-  /** Relative-to-due helper: {text, cls} where cls flags overdue / soon. */
+  /** OP208: the line under the due date (cancelled / expired: "Access ended", no countdown). */
   dueRelative(row: EnrolmentListItem): { text: string; cls: string } {
-    if (!row.due_date) return { text: '', cls: '' };
-    const due = new Date(row.due_date).getTime();
-    const days = Math.round((due - Date.now()) / 86_400_000);
-    if (row.status === 'completed' && row.completed_at) return { text: `Met on ${this.fmtDate(row.completed_at)}`, cls: '' };
-    if (days < 0) return { text: `${Math.abs(days)} day${Math.abs(days) === 1 ? '' : 's'} overdue`, cls: 'due-rel--overdue' };
-    if (days === 0) return { text: 'due today', cls: 'due-rel--soon' };
-    if (days <= 14) return { text: `in ${days} day${days === 1 ? '' : 's'}`, cls: 'due-rel--soon' };
-    return { text: `in ${days} days`, cls: '' };
+    return dueRelativeLine(row);
   }
 
   /** Relative-past label for enrolled / last-accessed columns. */
