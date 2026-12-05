@@ -58,7 +58,7 @@ export class CourseSettingsComponent implements OnInit {
 
   readonly dripModes: { value: string; label: string; sub: string }[] = [
     { value: 'free', label: 'Free', sub: 'All lessons unlocked immediately on enrolment.' },
-    { value: 'sequential_lesson', label: 'Sequential — by lesson', sub: 'Each lesson unlocks after the previous one is completed.' },
+    { value: 'sequential_lesson', label: 'Sequential — by lesson', sub: 'Each lesson opens when the required lessons before it are completed.' },
     { value: 'sequential_module', label: 'Sequential — by module', sub: 'Lessons within a module are free; modules unlock in order.' },
     { value: 'scheduled', label: 'Scheduled', sub: 'Content unlocks on a date or N days after enrolment.' },
     { value: 'scheduled_and_sequential', label: 'Scheduled + sequential', sub: 'Both rules apply — the later constraint wins.' },

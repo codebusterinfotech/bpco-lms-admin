@@ -116,7 +116,7 @@ export interface ModuleDto {
   lesson_count: number;
   storage_bytes: number;
   unlock_offset_days: number | null;
-  unlock_absolute_at: string | null;
+  unlock_date: string | null;
   is_required: boolean;
   completion_rule_override: string | null;
   created_at: string;
@@ -136,7 +136,7 @@ export interface LessonDto {
   /** OP164: the Completion switch Off = completed when the learner opens it. */
   complete_on_open: boolean;
   unlock_offset_days: number | null;
-  unlock_absolute_at: string | null;
+  unlock_date: string | null;
   storage_bytes: number;
   content_complete: boolean;
   content: unknown;
@@ -413,7 +413,7 @@ export interface PreviewLesson {
   is_required: boolean;
   /** LF4: saved unlock day (scheduled courses). */
   unlock_offset_days?: number | null;
-  unlock_absolute_at?: string | null;
+  unlock_date?: string | null;
 }
 
 export interface PreviewModule {
@@ -422,12 +422,14 @@ export interface PreviewModule {
   sort_order: number;
   /** LF4: saved unlock day (scheduled courses). */
   unlock_offset_days?: number | null;
-  unlock_absolute_at?: string | null;
+  unlock_date?: string | null;
   lessons: PreviewLesson[];
 }
 
 export interface PreviewTree {
   course: CourseDetail;
+  /** OP174: fixed unlock days open at 12:00 AM in this zone. */
+  workspace_time_zone?: string;
   modules: PreviewModule[];
 }
 

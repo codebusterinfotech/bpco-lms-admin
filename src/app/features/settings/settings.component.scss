@@ -95,3 +95,9 @@
   color: var(--color-danger);
   font-size: var(--text-sm);
 }
+
+/* OP174: workspace time zone picker */
+:host ::ng-deep .tz-select { width: 280px; flex-shrink: 0; }
+/* OP174: the heading names the picker, so the row has no title of its own and no line above it. */
+.setting-row--first { border-top: 0; padding-top: 0.25rem; }
+.setting-desc--lead { margin-top: 0; }

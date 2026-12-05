@@ -1,6 +1,6 @@
 // src/app/core/auth/auth.service.ts
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpHeaders } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import type {
@@ -19,6 +19,7 @@ import {
 } from './auth.models';
 import { RecaptchaService } from './recaptcha.service';
 import { apiError } from '../api/api-error';
+import { SKIP_ERROR_TOAST } from '../api/skip-error-toast';
 
 /** Thrown by login() when the authenticated user is not an admin (§10). */
 export interface AuthError {
@@ -212,9 +213,30 @@ export class AuthService {
 
   /** Clear local auth state without a network call (used by the 401 interceptor). */
   clearSession(): void {
+    this.zoneShared = false;
     this._currentUser.set(null);
     this._me.set(null);
     this._workspace.set(null);
+  }
+
+  // ---- Workspace time zone (OP174) -----------------------------------------
+  private zoneShared = false;
+
+  /**
+   * OP174 (batch 7 answer a): once per app session a workspace admin's browser time zone goes to
+   * the server, which saves it only while the workspace zone is still unset (the first admin's
+   * sign-in fills it). Not sent while two-factor setup or a password change comes first (the API
+   * refuses other calls then). Best effort and silent: India time is used until it is saved.
+   */
+  private shareBrowserTimeZone(): void {
+    const roles = this._currentUser()?.roles ?? [];
+    if (this.zoneShared || !roles.includes('tenant_admin') || this._setupRequired() || this._passwordChangeRequired()) return;
+    const zone = browserTimeZone();
+    if (!zone) return;
+    this.zoneShared = true;
+    this.http
+      .post(`${this.base}/admin/tenant-settings/browser-time-zone`, { time_zone: zone }, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) })
+      .subscribe({ error: () => undefined });
   }
 
   // ---- Session restore -----------------------------------------------------
@@ -249,6 +271,7 @@ export class AuthService {
       this._passwordChangeRequired.set(me.passwordChangeRequired === true);
       const user = this.fromMe(me);
       this._currentUser.set(user);
+      this.shareBrowserTimeZone();
       return user;
     } catch {
       return null;
@@ -349,5 +372,14 @@ export class AuthService {
       tenantId: me.tenantId,
       subdomain: me.tenant.subdomain,
     };
+  }
+}
+
+/** The browser's IANA time zone, or '' when it cannot be read (OP174). */
+function browserTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
+  } catch {
+    return '';
   }
 }

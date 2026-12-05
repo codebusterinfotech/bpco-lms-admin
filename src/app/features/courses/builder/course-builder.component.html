@@ -274,7 +274,7 @@
                 </div>
                 @if (unlockLevel() === 'module') {
                   <div class="unlock-card">
-                    <app-unlock-field kind="module" [dateMode]="unlockDateMode()" [offsetDays]="mod.unlock_offset_days ?? null" [absoluteAt]="mod.unlock_absolute_at ?? null"
+                    <app-unlock-field kind="module" [dateMode]="unlockDateMode()" [offsetDays]="mod.unlock_offset_days ?? null" [unlockDate]="mod.unlock_date ?? null" [timeZone]="workspaceTimeZone()"
                       (save)="saveModuleUnlock(mod.id, $event)" />
                   </div>
                 }
@@ -365,7 +365,7 @@
                   <div class="editor-card__head"><div class="editor-card__title">Lesson settings</div></div>
                   @if (unlockLevel() === 'lesson' && selTreeLesson(); as tl) {
                     <div class="unlock-card unlock-card--inset">
-                      <app-unlock-field kind="lesson" [dateMode]="unlockDateMode()" [offsetDays]="tl.unlock_offset_days ?? null" [absoluteAt]="tl.unlock_absolute_at ?? null"
+                      <app-unlock-field kind="lesson" [dateMode]="unlockDateMode()" [offsetDays]="tl.unlock_offset_days ?? null" [unlockDate]="tl.unlock_date ?? null" [timeZone]="workspaceTimeZone()"
                         (save)="saveLessonUnlock(tl.id, $event)" />
                     </div>
                   }

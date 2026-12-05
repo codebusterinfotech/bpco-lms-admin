@@ -48,7 +48,7 @@ interface TreeLesson {
   media_duration_seconds?: number | null;
   /** LF4: saved unlock day (scheduled courses). */
   unlock_offset_days?: number | null;
-  unlock_absolute_at?: string | null;
+  unlock_date?: string | null;
 }
 interface TreeModule {
   id: string;
@@ -56,7 +56,7 @@ interface TreeModule {
   sort_order: number;
   /** LF4: saved unlock day (scheduled courses). */
   unlock_offset_days?: number | null;
-  unlock_absolute_at?: string | null;
+  unlock_date?: string | null;
   lessons: TreeLesson[];
 }
 
@@ -142,6 +142,8 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     return c.schedule_granularity === 'module' || c.schedule_granularity === 'lesson' ? c.schedule_granularity : null;
   });
   readonly unlockDateMode = computed(() => this.course()?.schedule_date_mode ?? null);
+  /** OP174: the workspace time zone named under fixed unlock dates. */
+  readonly workspaceTimeZone = signal('Asia/Kolkata');
   readonly selTreeLesson = computed(() => {
     const id = this.selLessonId();
     return id ? this.modules().flatMap((m) => m.lessons).find((l) => l.id === id) ?? null : null;
@@ -322,6 +324,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     try {
       const tree = await this.api.tree(this.courseId());
       this.applyCourse(tree.course);
+      if (tree.workspace_time_zone) this.workspaceTimeZone.set(tree.workspace_time_zone);
       this.modules.set(
         [...tree.modules]
           .sort((a, b) => a.sort_order - b.sort_order)
@@ -330,7 +333,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
             title: m.title,
             sort_order: m.sort_order,
             unlock_offset_days: m.unlock_offset_days ?? null,
-            unlock_absolute_at: m.unlock_absolute_at ?? null,
+            unlock_date: m.unlock_date ?? null,
             lessons: [...m.lessons]
               .sort((a, b) => a.sort_order - b.sort_order)
               .map((l) => ({
@@ -342,7 +345,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
                 estimated_duration_minutes: l.estimated_duration_minutes,
                 media_duration_seconds: l.media_duration_seconds ?? null,
                 unlock_offset_days: l.unlock_offset_days ?? null,
-                unlock_absolute_at: l.unlock_absolute_at ?? null,
+                unlock_date: l.unlock_date ?? null,
               })),
           })),
       );

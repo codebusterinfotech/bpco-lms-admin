@@ -49,6 +49,25 @@
       </div>
     </div>
 
+    <!-- OP174 (DEC-218 Q6): workspace time zone; help text agreed with the user 2026-12-06. -->
+    <div class="card-body" data-testid="time-zone">
+      <h2 id="time-zone-label">Time zone</h2>
+      <div class="setting-row setting-row--static setting-row--first">
+        <div class="setting-text">
+          <div class="setting-desc setting-desc--lead">
+            Lessons with a fixed unlock date, or a number of days after enrolment, open at 12:00 AM
+            in this time zone for every learner, wherever they are. It was set from the browser of the
+            first admin who signed in. If you change it, dates already set keep the same day and open
+            at 12:00 AM in the new time zone.
+          </div>
+        </div>
+        <p-select inputId="time-zone-select" ariaLabelledBy="time-zone-label" styleClass="tz-select" [options]="zoneOptions()"
+          [ngModel]="settings()!.time_zone" (onChange)="saveTimeZone($event.value)" [disabled]="saving()"
+          optionLabel="label" optionValue="value" [filter]="true" filterBy="label" filterPlaceholder="Search, e.g. Kolkata"
+          appendTo="body" />
+      </div>
+    </div>
+
     <div class="card-body">
       <h2>Security</h2>
       <div class="card-sub">Sign-in rules for people in this workspace.</div>
