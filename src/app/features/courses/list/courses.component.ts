@@ -86,12 +86,12 @@ export class CoursesComponent implements OnInit {
   readonly deleteTarget = signal<CourseListItem | null>(null);
   readonly deleteWord = signal('');
   readonly deleteAck = signal(false);
-  /** Learners enrolled, from the list or from the API's answer if more enrolled since. */
+  /** OP198: learners who have the course in My Courses, from the list or from the API's answer if more enrolled since. */
   readonly deleteEnrolled = signal(0);
   readonly deleting = signal(false);
   readonly deleteError = signal<string | null>(null);
   readonly deleteHelp = computed(
-    () => `It is removed from the course list and from learners, and stops counting towards your storage at once. You can't restore it yourself. After ${this.retentionDays()} days its videos and files are removed from storage.`,
+    () => `It is removed from the course list and from your learners' My Courses, and stops counting towards your storage at once. Certificates already issued for it stay valid and stay in learners' libraries. You can't restore it yourself. After ${this.retentionDays()} days its videos and files are removed from storage.`,
   );
   readonly canDelete = computed(
     () => this.deleteWord() === 'delete' && (this.deleteEnrolled() === 0 || this.deleteAck()) && !this.deleting(),
@@ -369,7 +369,7 @@ export class CoursesComponent implements OnInit {
     this.deleteTarget.set(c);
     this.deleteWord.set('');
     this.deleteAck.set(false);
-    this.deleteEnrolled.set(c.enrolment_count ?? 0);
+    this.deleteEnrolled.set(c.learners_with_course ?? 0); // OP198: who would lose it, each once
     this.deleteError.set(null);
   }
   closeDelete(): void {

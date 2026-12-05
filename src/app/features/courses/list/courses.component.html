@@ -243,7 +243,7 @@
 
         @if (deleteEnrolled() > 0) {
           <div class="delete-warning" role="alert">
-            {{ deleteEnrolled() }} learner{{ deleteEnrolled() === 1 ? ' is' : 's are' }} enrolled and will lose access to this course.
+            {{ deleteEnrolled() }} learner{{ deleteEnrolled() === 1 ? ' has' : 's have' }} this course in My Courses and will lose it.
             <label class="delete-ack">
               <input type="checkbox" [ngModel]="deleteAck()" (ngModelChange)="deleteAck.set($event)" name="ack" [disabled]="deleting()" />
               I understand

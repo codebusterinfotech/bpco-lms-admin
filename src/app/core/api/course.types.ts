@@ -37,6 +37,8 @@ export interface CourseListItem {
   module_count: number;
   lesson_count: number;
   enrolment_count: number;
+  /** OP198: learners who still have the course in My Courses (active, completed or expired), each once. */
+  learners_with_course: number;
   storage_bytes: number;
   published_at: string | null;
   archived_at: string | null;
