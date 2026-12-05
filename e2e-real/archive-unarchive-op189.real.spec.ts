@@ -3,7 +3,7 @@
 // - Unarchive asks first: a course published before is Published again, one archived as a draft is a Draft.
 // - Settings on an archived course is read-only with the agreed note; Danger zone offers Unarchive.
 // - Re-enrol is offered for a completed enrolment (with the note that the old completion and
-//   certificate stay) and not at all on an archived course.
+//   certificate stay; it always starts fresh) and not at all on an archived course.
 import { expect, Page, test } from '@playwright/test';
 import { adminUrl, fx, memberId, signedInClient, testCategoryId } from './fixtures';
 
@@ -117,13 +117,19 @@ test('Re-enrol: offered for a completed enrolment with the note; not offered on 
   await expect(action).toContainText('Available after completion, cancel or expiry');
   await expect(action).not.toHaveClass(/action-item--disabled/);
   await action.click();
-  await expect(page.getByTestId('re-enrol-completed-note')).toHaveText('This learner already completed this course. Their completion and certificate stay as a record, and a new enrolment starts.');
-  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('re-enrol-completed-note')).toHaveText('This learner already completed this course. Their completion and certificate stay as a record. The new enrolment starts fresh at 0%, so they do the course again.');
+  // A completed enrolment always starts fresh: no "Previous progress" choice, and the re-enrol goes through.
+  await expect(page.getByText('Previous progress', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Preserve completed lessons')).toHaveCount(0);
+  const saved = page.waitForResponse((r) => r.url().includes(`/enrolments/${enrolmentId}/re-enrol`) && r.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Re-enrol learner' }).click();
+  expect((await saved).status()).toBe(201);
+  await expect(page.locator('.lstatus')).toHaveText('Active');
 
   const admin = await signedInClient(A.email, A.password);
   await ok(await admin.post(`/api/v1/admin/courses/${courseId}/archive`));
   await admin.dispose();
-  await page.reload();
+  await page.goto(adminUrl(`/courses/${courseId}/enrolments/${enrolmentId}`));
   await expect(page.locator('.lstatus')).toHaveText('Completed');
   await expect(page.locator('.action-item', { hasText: 'Re-enrol' })).toHaveCount(0);
 });
