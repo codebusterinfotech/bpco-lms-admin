@@ -6,7 +6,9 @@ import { SelectAutoFilterDirective } from '../../../shared/select-auto-filter.di
 import { Router } from '@angular/router';
 import { CoursesApiService } from '../../../core/api/courses.api.service';
 import { CourseListItem, CourseStatus, DeletedCourse } from '../../../core/api/course.types';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmDialog } from 'primeng/confirmdialog';
+import { ARCHIVE_CONFIRM, unarchiveConfirm } from '../course-archive';
 import { apiError } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { canManageCourse } from '../course-permissions';
@@ -32,12 +34,13 @@ interface SelectOption {
  */
 @Component({
   selector: 'app-courses',
-  imports: [KeyActivateDirective, SelectAutoFilterDirective, FormsModule, Select, HelpTipComponent, BillingLinkDirective],
+  imports: [KeyActivateDirective, SelectAutoFilterDirective, FormsModule, Select, ConfirmDialog, HelpTipComponent, BillingLinkDirective],
   templateUrl: './courses.component.html',
   styleUrl: './courses.component.scss',
 })
 export class CoursesComponent implements OnInit {
   private api = inject(CoursesApiService);
+  private confirm = inject(ConfirmationService);
   private router = inject(Router);
   private auth = inject(AuthService);
   private toast = inject(MessageService);
@@ -310,15 +313,40 @@ export class CoursesComponent implements OnInit {
     this.openMenuId.set(null);
     this.goto(c.id);
   }
-  async archive(c: CourseListItem, ev: Event): Promise<void> {
+  /** OP189: asks first; Cancel (or closing the box) changes nothing. */
+  archive(c: CourseListItem, ev: Event): void {
     ev.stopPropagation();
     this.openMenuId.set(null);
-    try {
-      await this.api.archive(c.id);
-      await this.reload();
-    } catch (err) {
-      this.error.set(apiError(err).message ?? 'Could not archive the course.');
-    }
+    this.confirm.confirm({
+      key: 'course-archive',
+      ...ARCHIVE_CONFIRM,
+      acceptButtonStyleClass: 'p-button-danger',
+      accept: async () => {
+        try {
+          await this.api.archive(c.id);
+          await this.reload();
+        } catch (err) {
+          this.error.set(apiError(err).message ?? 'Could not archive the course.');
+        }
+      },
+    });
+  }
+  /** OP189: back to Published, or to Draft if it was never published. */
+  unarchive(c: CourseListItem, ev: Event): void {
+    ev.stopPropagation();
+    this.openMenuId.set(null);
+    this.confirm.confirm({
+      key: 'course-archive',
+      ...unarchiveConfirm(!!c.published_at),
+      accept: async () => {
+        try {
+          await this.api.unarchive(c.id);
+          await this.reload();
+        } catch (err) {
+          this.error.set(apiError(err).message ?? 'Could not unarchive the course.');
+        }
+      },
+    });
   }
   /** LF35: the Deleted tab's rows and the workspace's retention days. */
   private async loadDeleted(showLoading = false): Promise<void> {

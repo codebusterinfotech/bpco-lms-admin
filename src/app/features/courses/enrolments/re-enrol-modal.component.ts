@@ -5,7 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { EnrolmentsApiService, DueDateMode } from '../../../core/api/enrolments.api.service';
 import { apiError } from '../../../core/api/api-error';
 
-/** Re-enrol modal (07). Opened for cancelled / expired enrolments. */
+/** Re-enrol modal (07). Opened for cancelled, expired and completed enrolments (OP189). */
 @Component({
   selector: 'app-re-enrol-modal',
   imports: [PluralPipe, FormsModule],
@@ -22,6 +22,8 @@ export class ReEnrolModalComponent implements OnInit {
   @Input() prevTimeSpentSeconds = 0;
   @Input() cancelledAgo = '';
   @Input() courseDefaultDueDays: number | null = null;
+  /** OP189: the enrolment being re-enrolled is completed; the box says what happens to it. */
+  @Input() prevCompleted = false;
 
   @Output() reEnrolled = new EventEmitter<string>(); // new enrolment id
   @Output() closed = new EventEmitter<void>();

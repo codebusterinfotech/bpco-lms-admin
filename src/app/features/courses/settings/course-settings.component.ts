@@ -16,6 +16,7 @@ import { apiError } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { KeyActivateDirective } from '../../../shared/a11y/key-activate.directive';
 import { canManageCourse } from '../course-permissions';
+import { ARCHIVE_CONFIRM, unarchiveConfirm } from '../course-archive';
 
 interface Opt { label: string; value: string; }
 type Section = 'general' | 'delivery' | 'completion' | 'certificate' | 'objectives' | 'danger';
@@ -41,10 +42,16 @@ export class CourseSettingsComponent implements OnInit {
   get isAdmin(): boolean { return this.auth.isAdminRole; }
   /** OP188: the owner or a workspace admin may change settings; a collaborator only sees them. */
   get canManage(): boolean { return canManageCourse(this.isAdmin, this.auth.currentUser()?.id, this.course.owner?.id); }
-  /** Every field is shown but cannot be changed. */
-  get readOnly(): boolean { return !this.canManage; }
+  /** OP189: an archived course is read-only until it is unarchived. */
+  get isArchived(): boolean { return this.course.status === 'archived'; }
+  /** Every field is shown but cannot be changed (a collaborator, or an archived course). */
+  get readOnly(): boolean { return !this.canManage || this.isArchived; }
   /** The line at the top of a read-only Settings page (wording agreed 2026-12-05). */
   get readOnlyNote(): string | null {
+    if (this.isArchived)
+      return this.canManage
+        ? 'This course is archived, so nothing in it can be changed. To make changes, unarchive it in Danger zone below.'
+        : 'This course is archived, so nothing in it can be changed. The course owner or a workspace admin can unarchive it.';
     return this.canManage ? null : 'Only the course owner or a workspace admin can change these settings.';
   }
 
@@ -321,14 +328,38 @@ export class CourseSettingsComponent implements OnInit {
     }
   }
 
-  async archive(): Promise<void> {
-    this.error.set(null);
-    try {
-      this.course = await this.api.archive(this.course.id);
-      this.saved.emit();
-    } catch (err) {
-      this.error.set(apiError(err).message ?? 'Could not archive the course.');
-    }
+  /** OP189: asks first; Cancel (or closing the box) changes nothing. */
+  archive(): void {
+    this.confirm.confirm({
+      key: 'course-archive',
+      ...ARCHIVE_CONFIRM,
+      acceptButtonStyleClass: 'p-button-danger',
+      accept: async () => {
+        this.error.set(null);
+        try {
+          this.course = await this.api.archive(this.course.id);
+          this.saved.emit();
+        } catch (err) {
+          this.error.set(apiError(err).message ?? 'Could not archive the course.');
+        }
+      },
+    });
+  }
+  /** OP189: back to Published, or to Draft if it was never published. */
+  unarchive(): void {
+    this.confirm.confirm({
+      key: 'course-archive',
+      ...unarchiveConfirm(!!this.course.published_at),
+      accept: async () => {
+        this.error.set(null);
+        try {
+          this.course = await this.api.unarchive(this.course.id);
+          this.saved.emit();
+        } catch (err) {
+          this.error.set(apiError(err).message ?? 'Could not unarchive the course.');
+        }
+      },
+    });
   }
 
   jumpTo(section: Section): void {

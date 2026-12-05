@@ -237,7 +237,7 @@
           <div class="result-cell"><div class="result-num result-num--blue">{{ r.intent_count }}</div><div class="result-lbl">Total</div></div>
         </div>
         @if ((r.skipped_ended ?? 0) > 0) {
-          <div class="preflight__skip">{{ r.skipped_ended }} finished or ended before, so skipped. A cancelled or expired enrolment can be re-enrolled from that person's enrolment page.</div>
+          <div class="preflight__skip">{{ r.skipped_ended }} finished or ended before, so skipped. A cancelled, expired or completed enrolment can be re-enrolled from that person's enrolment page.</div>
         }
         <div class="next-label">What's next?</div>
         <div class="next-cards">

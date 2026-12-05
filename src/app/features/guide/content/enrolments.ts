@@ -46,7 +46,7 @@ export const ENROLMENTS: GuideTopicContent = {
           kind: 'list',
           items: [
             '**Not enrolled yet:** a new {{enrolment}} is created.',
-            '**Finished, cancelled or expired before** in this course: skipped. A cancelled or expired one can be re-enrolled from their enrolment page.',
+            '**Finished, cancelled or expired before** in this course: skipped. A cancelled, expired or completed one can be re-enrolled from their enrolment page.',
             '**Already active in the course** with the same due date: skipped.',
             '**Already active** with a different due date: their due date is changed to the new one.',
             'The Review step shows these counts before anything is saved.',
@@ -128,7 +128,7 @@ export const ENROLMENTS: GuideTopicContent = {
         {
           kind: 'list',
           items: [
-            'For a cancelled or expired enrolment, when the learner has no other active enrolment in the course. Otherwise you see **Already re-enrolled** with [[Open current enrolment]].',
+            'For a cancelled, expired or completed enrolment, when the learner has no other active enrolment in the course; not on archived courses. Otherwise you see **Already re-enrolled** with [[Open current enrolment]].',
             '**Preserve completed lessons** (recommended): finished lessons stay done; quizzes must be taken again. **Start fresh:** back to 0%.',
             'Choose a new due date. A new enrolment is made; the old one stays as it was. Drip timing starts again from the new enrolment.',
             'The learner gets an in-app notice.',

@@ -136,7 +136,7 @@ export interface EnrolmentDetail {
   enrolment: EnrolmentListItem;
   /** OP144: the learner's other active enrolment in this course (Re-enrol is refused while it exists); null when none. */
   active_enrolment_id: string | null;
-  course: { id: string; title: string; slug: string; drip_mode: string; validity_period_days: number | null; re_enrolment_policy: string; default_due_date_offset_days: number | null };
+  course: { id: string; title: string; slug: string; drip_mode: string; status: 'draft' | 'published' | 'archived'; validity_period_days: number | null; re_enrolment_policy: string; default_due_date_offset_days: number | null };
   modules: EnrolmentDetailModule[];
   quiz_attempts: EnrolmentDetailAttempt[];
   /** OP160: per quiz in the course, attempts used and whether "Give one more attempt" applies. */

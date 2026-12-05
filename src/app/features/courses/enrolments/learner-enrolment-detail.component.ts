@@ -319,9 +319,12 @@ export class LearnerEnrolmentDetailComponent implements OnInit {
   openCancel(): void { if (this.enrolment()?.status === 'active') this.showCancel.set(true); }
   /** OP144: the learner's other active enrolment in this course; the API refuses Re-enrol while it exists. */
   readonly currentEnrolmentId = computed(() => this.detail()?.active_enrolment_id ?? null);
+  /** OP189 (DEC-218 Q9): an archived course takes no new enrolments, so Re-enrol is not offered. */
+  readonly courseArchived = computed(() => this.detail()?.course.status === 'archived');
+  /** OP189: also for a completed enrolment (refresher training); the old completion and certificate stay. */
   readonly canReEnrol = computed(() => {
     const s = this.enrolment()?.status;
-    return (s === 'cancelled' || s === 'expired') && !this.currentEnrolmentId();
+    return (s === 'cancelled' || s === 'expired' || s === 'completed') && !this.currentEnrolmentId() && !this.courseArchived();
   });
   openReEnrol(): void {
     if (this.canReEnrol()) this.showReEnrol.set(true);

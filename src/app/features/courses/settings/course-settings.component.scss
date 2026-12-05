@@ -74,6 +74,8 @@
 .toggle { position: relative; display: inline-block; width: 36px; height: 20px; flex-shrink: 0; input { opacity: 0; width: 0; height: 0; } }
 .toggle__slider { position: absolute; cursor: pointer; inset: 0; background: var(--color-border-strong); border-radius: 999px; transition: 150ms; &::before { content: ""; position: absolute; height: 14px; width: 14px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: 150ms; } }
 .toggle input:checked + .toggle__slider { background: #4f46e5; &::before { transform: translateX(16px); } }
+/* OP188/OP189: a read-only page shows the switch as not changeable. */
+.toggle input:disabled + .toggle__slider { cursor: not-allowed; opacity: 0.55; }
 .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .toggle-row__label { font-size: 0.8125rem; font-weight: 600; color: #334155; }
 .toggle-row__sub { font-size: 0.75rem; color: var(--color-text-muted); margin-top: 0.125rem; }
@@ -95,7 +97,6 @@
 .danger-row { display: flex; align-items: center; justify-content: space-between; padding: 0.875rem 0; border-top: 1px solid #fecaca; gap: 1rem; &:first-of-type { border-top: none; padding-top: 0; } }
 .danger-row__label { font-size: 0.8125rem; font-weight: 700; color: #991b1b; }
 .danger-row__sub { font-size: 0.75rem; color: #b91c1c; margin-top: 0.125rem; line-height: 1.45; }
-.archived-pill { font-size: 0.6875rem; font-weight: 700; color: #94a3b8; background: #f1f5f9; border: 1px solid #e2e8f0; padding: 0.25rem 0.625rem; border-radius: 999px; }
 
 /* Buttons */
 .btn { display: inline-flex; align-items: center; gap: 0.4375rem; padding: 0.4375rem 0.875rem; border-radius: 7px; font-size: 0.8125rem; font-weight: 600; border: 1px solid transparent; cursor: pointer; white-space: nowrap; }

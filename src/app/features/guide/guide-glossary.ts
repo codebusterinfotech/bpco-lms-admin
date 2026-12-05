@@ -15,7 +15,7 @@ export const GUIDE_TERMS: readonly GuideTerm[] = [
   { key: 'enrolment', title: 'Enrolment', text: "One person's place in one course, with their progress and due date.", see: 'enrolments' },
   { key: 'module', title: 'Module', text: 'A section of a course that holds lessons, such as "Introduction".', see: 'courses' },
   { key: 'published', title: 'Published', text: 'A course that is ready. Only published courses can be assigned.', see: 'publishing' },
-  { key: 're-enrol', title: 'Re-enrol', text: 'Start a new enrolment for someone whose enrolment was cancelled or expired. The old one is kept.', see: 'enrolments' },
+  { key: 're-enrol', title: 'Re-enrol', text: 'Start a new enrolment for someone whose enrolment was cancelled, expired or completed. The old one is kept.', see: 'enrolments' },
   { key: 'slug', title: 'Slug', text: 'A short name for a course, made from its title. You can change it until you publish; then it is fixed.', see: 'courses' },
   { key: 'signatory', title: 'Signatory', text: 'The person whose name and signature appear on certificates. Without one, certificates wait.', see: 'certificates' },
   { key: 'two-factor', title: 'Two-factor sign-in', text: 'A code from an authenticator app, asked for after your password. Also called 2FA.', see: 'getting-around' },

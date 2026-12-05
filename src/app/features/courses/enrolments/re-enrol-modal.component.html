@@ -19,6 +19,9 @@
 
     <div class="modal__body">
       @if (error()) { <div class="submit-error">{{ error() }}</div> }
+      @if (prevCompleted) {
+        <div class="completed-note" role="note" data-testid="re-enrol-completed-note">This learner already completed this course. Their completion and certificate stay as a record, and a new enrolment starts.</div>
+      }
 
       <!-- Previous enrolment snapshot -->
       <div class="prev-card">

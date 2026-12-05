@@ -32,10 +32,10 @@ export const GUIDE_RECIPES: readonly GuideRecipe[] = [
     done: 'Each person gets their own {{enrolment}} and shows up in the course\'s enrolment list.',
   },
   {
-    id: 're-enrol', icon: 'userplus', title: 'Re-enrol someone', summary: 'A fresh start after a cancel or expiry.', roles: ['admin'], minutes: 2,
+    id: 're-enrol', icon: 'userplus', title: 'Re-enrol someone', summary: 'A fresh start after a cancel, expiry or completion.', roles: ['admin'], minutes: 2,
     steps: [
       { text: 'Open the course, then its enrolment list, then the person.', open: { label: 'Open Courses', route: '/courses' } },
-      { text: 'Click [[Re-enrol]]. It is offered only when the enrolment was cancelled or expired, and the person has no newer active enrolment in the course.' },
+      { text: 'Click [[Re-enrol]]. It is offered only when the enrolment was cancelled, expired or completed, the course is not archived, and the person has no newer active enrolment in the course.' },
       { text: 'Choose [[Preserve completed lessons]] or [[Start fresh]], set the new due date, then click [[Re-enrol learner]].' },
     ],
     done: 'The page switches to the new enrolment. The old one stays in the list.',
