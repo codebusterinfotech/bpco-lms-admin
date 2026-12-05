@@ -59,9 +59,9 @@ export interface CourseDetail extends CourseListItem {
   schedule_granularity?: string | null;
   /** LF4: 'relative_enrolment' or 'absolute' in the scheduled modes. */
   schedule_date_mode?: string | null;
-  completion_quiz_id: string | null;
-  certificate_trigger: string;
   issues_certificate?: boolean;
+  /** OP197: completed learners with no certificate; Settings asks before turning certificates on when above 0. */
+  completed_without_certificate_count?: number;
   certificate_template_override_title?: string | null;
   certificate_template_override_subtitle?: string | null;
   certificate_signatory_override_id?: string | null;
@@ -382,12 +382,12 @@ export type UpdateCoursePayload = Partial<{
   drip_mode: string;
   schedule_granularity: string | null;
   schedule_date_mode: string | null;
-  completion_quiz_id: string | null;
-  certificate_trigger: string;
   signatory_name_override: string | null;
   signatory_title_override: string | null;
   signatory_image_url_override: string | null;
   issues_certificate: boolean;
+  /** OP197: sent with issues_certificate: true after the admin confirmed issuing to earlier completers. */
+  issue_to_completed: boolean;
   certificate_template_override_title: string | null;
   certificate_template_override_subtitle: string | null;
   certificate_signatory_override_id: string | null;

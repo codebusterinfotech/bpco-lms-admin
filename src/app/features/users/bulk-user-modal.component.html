@@ -45,6 +45,7 @@
             }
           </div>
         }
+        @if (isEnrol() && dueLine()) { <div class="field__due" data-testid="bulk-enrol-due">{{ dueLine() }}</div> }
       </div>
 
       <!-- Selected users preview -->

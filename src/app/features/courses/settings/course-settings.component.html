@@ -139,7 +139,7 @@
       </div>
       <div class="field-row">
         <div class="field">
-          <label for="cst-default-due-date-optional" class="field__label">Default due date <span class="field__opt">— optional</span></label>
+          <label for="cst-default-due-date-optional" class="field__label">Default due date <span class="field__opt">— optional</span> <app-help-tip label="Default due date" [text]="dueHelp" /></label>
           <div class="num-with-unit"><input id="cst-default-due-date-optional" class="input" type="number" min="0" [ngModel]="dueDays()" [disabled]="readOnly" (ngModelChange)="dueDays.set($event)" (blur)="onDue()" /><span class="num-with-unit__unit">days after enrolment</span></div>
         </div>
         <div class="field">
@@ -163,16 +163,16 @@
       </div>
     </section>
 
-    <!-- Completion (visual; rule storage arrives with quizzes) -->
+    <!-- Completion: one fixed rule (OP177) -->
     <section class="setting-card" id="set-completion">
       <div class="section-head">
         <div>
           <span class="section-icon-dot icon-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
           <span class="section-title">Completion rule</span>
-          <div class="section-sub">What marks this course complete. Defaults to "all required lessons".</div>
+          <div class="section-sub">What marks this course complete.</div>
         </div>
       </div>
-      <div class="deferred-note">Configurable completion rules (manual / quiz-pass) arrive with the quiz module. Courses currently complete when all required lessons are done.</div>
+      <div class="deferred-note">A course is complete when all its required lessons are done (required quizzes passed).</div>
     </section>
 
     <!-- Certificate -->
@@ -190,7 +190,7 @@
           <div class="toggle-row__label">Issue a certificate on course completion</div>
           <div class="toggle-row__sub">Learners who complete this course receive a downloadable certificate in their library.</div>
         </div>
-        <label class="toggle"><input type="checkbox" [checked]="issuesCert()" [disabled]="readOnly" (change)="toggleIssues()" /><span class="toggle__slider"></span></label>
+        <label class="toggle"><input type="checkbox" [checked]="issuesCert()" [disabled]="readOnly" (change)="toggleIssues($event)" /><span class="toggle__slider"></span></label>
       </div>
 
       @if (issuesCert() && isAdmin) {
@@ -306,3 +306,5 @@
 
 <!-- OP189: asks before Archive and Unarchive. -->
 <p-confirmdialog key="course-archive" [style]="{ width: '30rem' }" />
+<!-- OP197: certificates turned on with learners who already completed -->
+<p-confirmdialog key="cert-on" [style]="{ width: '30rem' }" />

@@ -37,6 +37,8 @@ export interface RosterPage {
 export interface EnrolCourse {
   course_id: string; title: string; category_name: string | null; cover_url: string | null;
   module_count: number | null; lesson_count: number | null; default_duration_hours: number | null;
+  /** OP194: the course's Default due date in days (null = none). */
+  default_due_date_offset_days?: number | null;
 }
 export interface DirectReport {
   user_id: string; user_name: string; email: string; designation: string | null; avatar_url: string | null;

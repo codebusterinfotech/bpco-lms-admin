@@ -34,6 +34,8 @@ export class BulkUserModalComponent implements OnInit {
   readonly selectedId = signal<string | null>(null);
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
+  /** OP194: the due date the picked course gives (its Default due date), shown before Confirm. */
+  readonly dueLine = signal<string | null>(null);
 
   readonly isDept = computed(() => this.kind === 'transfer_department');
   readonly isEnrol = computed(() => this.kind === 'enrol');
@@ -72,7 +74,20 @@ export class BulkUserModalComponent implements OnInit {
     }
   }
 
-  pick(o: Option): void { this.selectedId.set(o.id); this.search.set(o.name); this.open.set(false); }
+  pick(o: Option): void {
+    this.selectedId.set(o.id); this.search.set(o.name); this.open.set(false);
+    if (this.isEnrol()) void this.loadDueLine(o.id);
+  }
+
+  /** OP194 (wording agreed with the user 2026-12-05). */
+  private async loadDueLine(courseId: string): Promise<void> {
+    this.dueLine.set(null);
+    try {
+      const days = (await this.coursesApi.get(courseId)).default_due_date_offset_days;
+      if (this.selectedId() !== courseId) return; // another course was picked meanwhile
+      this.dueLine.set(dueLineFor(days));
+    } catch { /* the line is a help only */ }
+  }
 
   async confirm(): Promise<void> {
     if (!this.selectedId() || this.saving()) return;
@@ -108,4 +123,11 @@ export class BulkUserModalComponent implements OnInit {
   onEscapeOp95(): void {
     this.close();
   }
+}
+
+/** OP194: what Users > Enrol in course gives as the due date. */
+export function dueLineFor(days: number | null): string {
+  return days != null
+    ? `Due date: ${days} day${days === 1 ? '' : 's'} after enrolment (course default).`
+    : 'No due date (the course has no default).';
 }

@@ -65,7 +65,7 @@ export const ENROLMENTS: GuideTopicContent = {
           kind: 'list',
           items: [
             'When assigning: **No due date**, **Days from today** (1 to 365 days, counted from the day you assign), **Specific date**, or **Use course default**.',
-            '**Course default:** course **Settings** tab › Default due date (days after enrolment).',
+            '**Course default:** course **Settings** tab › Default due date (days after enrolment). Used by Users › Enrol in course, a manager\'s Enrol team and auto re-enrol, and suggested in Assign learners.',
             '[[Change due date]] (on a row or for several rows): clear it, pick a date, or extend it by a number of days.',
             '**Overdue:** an active enrolment past its due date. It is checked every hour. Learners can still finish after the due date.',
             '**Reminders:** [[Send reminder]] on a learner\'s enrolment detail sends an in-app reminder with their progress and due date, at most once a day per learner. There are no automatic reminders.',

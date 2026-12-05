@@ -1,6 +1,6 @@
 // src/app/features/my-team/manager-enrol-wizard.component.ts
 import { PluralPipe } from '../../shared/pipes/plural.pipe';
-import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Select } from 'primeng/select';
@@ -14,6 +14,11 @@ import { KeyActivateDirective } from '../../shared/a11y/key-activate.directive';
 
 interface Opt { label: string; value: string; }
 type DueMode = 'course_default' | 'absolute' | 'relative' | 'none';
+
+/** OP194 (user 2026-12-05): a course with a Default due date starts on it; otherwise "No due date". */
+export function startDueMode(courseDefaultDays: number | null | undefined): DueMode {
+  return courseDefaultDays != null ? 'course_default' : 'none';
+}
 
 /** Manager enrol wizard (M5 mockups 18–21). 4 steps: course → reports → review → done. */
 @Component({
@@ -96,6 +101,14 @@ export class ManagerEnrolWizardComponent implements OnInit {
   setCategory(v: string): void { this.category.set(v); void this.loadCourses(); }
   pickCourse(c: EnrolCourse): void {
     this.selectedCourse.set(this.selectedCourse()?.course_id === c.course_id ? null : c);
+    // OP194 (user 2026-12-05): a course with a Default due date starts on it.
+    this.dueMode.set(startDueMode(this.courseDefaultDays()));
+  }
+  /** OP194: the picked course's Default due date in days, or null. */
+  readonly courseDefaultDays = computed(() => this.selectedCourse()?.default_due_date_offset_days ?? null);
+  courseDefaultLabel(): string {
+    const n = this.courseDefaultDays();
+    return `Course default (${n} day${n === 1 ? '' : 's'})`;
   }
   isCoursePicked(c: EnrolCourse): boolean { return this.selectedCourse()?.course_id === c.course_id; }
 
@@ -134,12 +147,14 @@ export class ManagerEnrolWizardComponent implements OnInit {
   }
 
   // ---- due date quick chips (step 2) ----
-  dueChipActive(chip: 'none' | '7' | '14' | '30' | 'custom'): boolean {
+  dueChipActive(chip: 'default' | 'none' | '7' | '14' | '30' | 'custom'): boolean {
+    if (chip === 'default') return this.dueMode() === 'course_default';
     if (chip === 'none') return this.dueMode() === 'none';
     if (chip === 'custom') return this.dueMode() === 'absolute';
     return this.dueMode() === 'relative' && this.relativeDays() === Number(chip);
   }
   setDueNone(): void { this.dueMode.set('none'); }
+  setDueDefault(): void { this.dueMode.set('course_default'); }
   setDueRelative(days: number): void { this.dueMode.set('relative'); this.relativeDays.set(days); }
   setDueCustom(v: string): void { this.absoluteDate.set(v); this.dueMode.set('absolute'); }
 
@@ -254,7 +269,8 @@ export class ManagerEnrolWizardComponent implements OnInit {
     if (this.dueMode() === 'absolute') return this.absoluteDate() ? `By ${this.absoluteDate()}` : 'Specific date';
     if (this.dueMode() === 'relative') return `${this.relativeDays()} days from enrolment`;
     if (this.dueMode() === 'none') return 'No due date';
-    return 'Course default';
+    const n = this.courseDefaultDays();
+    return `${n} day${n === 1 ? '' : 's'} from enrolment`;
   }
 
   /** OP95: Escape does what clicking the backdrop does. */

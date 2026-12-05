@@ -82,13 +82,6 @@ export class CourseSettingsComponent implements OnInit {
     { label: 'All lessons, read-only', value: 'all' },
     { label: 'No lessons', value: 'none' },
   ];
-  readonly certOptions: Opt[] = [
-    { label: 'No certificate', value: 'none' },
-    { label: 'On course completion', value: 'on_completion' },
-    { label: 'On quiz pass', value: 'on_quiz_pass' },
-    { label: 'Both — issue when either is true', value: 'both' },
-  ];
-
   readonly categoryOptions = signal<Opt[]>([]);
   /** Active users, loaded once for the owner picker. */
   private readonly allUsers = signal<UserDto[]>([]);
@@ -110,7 +103,6 @@ export class CourseSettingsComponent implements OnInit {
   readonly validityDays = signal<number | null>(null);
   readonly reEnrol = signal('none');
   readonly closedAccess = signal('completed_only');
-  readonly certTrigger = signal('on_completion');
   readonly signatoryOverride = signal(false);
   readonly signatoryName = signal('');
   readonly signatoryTitle = signal('');
@@ -135,8 +127,10 @@ export class CourseSettingsComponent implements OnInit {
   // LF43: the slug is a short name only; no page or link uses it yet, so no "/c/" address is shown.
   readonly slugHelp = 'A short name for this course, made from the title. You can change it until you publish.';
   readonly granularityHelp = 'Per module: set one unlock day on each module, and all its lessons open together. Per lesson: set it on each lesson.';
-  /** LF5 (DEC-106): validity counts from completion. */
-  readonly validityHelp = 'How long a completion counts. When it runs out, the course shows as Expired for the learner and must be done again; their progress is kept, and what they can still open is set in After access ends. Empty means a completion never expires.';
+  /** LF5 (DEC-106): validity counts from completion. OP193: wording agreed with the user 2026-12-05. */
+  readonly validityHelp = 'How long a completion counts. When it runs out, the course shows as Expired for the learner; their progress is kept, and what they can still open is set in After access ends. Whether they do the course again is set in Re-enrolment policy. Empty means a completion never expires. A change applies to completions from now on; learners who already completed keep their end date.';
+  /** OP194: wording agreed with the user 2026-12-05. */
+  readonly dueHelp = "Days after enrolment by which the learner should finish. Used when enrolling from Users, the manager's Enrol team, and auto re-enrol, and suggested in Assign learners, where you can change it. Empty means no due date. A change applies to enrolments from now on.";
   /** LF12 (DEC-107): what happens when a completion expires. */
   readonly reEnrolHelp = "What happens when a learner's completion expires (see Validity period). None: the course just shows as Expired. Notify only: the learner and the admins get a notice, and an admin re-enrols them. Auto re-enrol: the learner is enrolled again at once and starts fresh (all lessons and quizzes again), with the course's default due date. If the learner is deactivated or the course is not published, admins get a notice instead.";
   /** SEC69 (batch 33): wording agreed with the user 2026-11-26. */
@@ -146,9 +140,6 @@ export class CourseSettingsComponent implements OnInit {
   readonly isDraft = computed(() => this.course.status === 'draft');
   readonly isScheduled = computed(() =>
     ['scheduled', 'scheduled_and_sequential'].includes(this.dripMode()),
-  );
-  readonly certNeedsQuiz = computed(() =>
-    ['on_quiz_pass', 'both'].includes(this.certTrigger()),
   );
 
   async ngOnInit(): Promise<void> {
@@ -166,7 +157,6 @@ export class CourseSettingsComponent implements OnInit {
     this.validityDays.set(c.validity_period_days);
     this.reEnrol.set(c.re_enrolment_policy);
     this.closedAccess.set(c.closed_access ?? 'completed_only');
-    this.certTrigger.set(c.certificate_trigger);
     this.issuesCert.set(c.issues_certificate ?? true);
     this.ovrTitle.set(c.certificate_template_override_title ?? '');
     this.ovrSubtitle.set(c.certificate_template_override_subtitle ?? '');
@@ -216,14 +206,40 @@ export class CourseSettingsComponent implements OnInit {
   onValidity(): void { void this.savePatch({ validity_period_days: this.numOrNull(this.validityDays()) }); }
   onReEnrol(v: string): void { this.reEnrol.set(v); void this.savePatch({ re_enrolment_policy: v }); }
   onClosedAccess(v: 'completed_only' | 'all' | 'none'): void { this.closedAccess.set(v); void this.savePatch({ closed_access: v }); }
-  onCert(v: string): void { this.certTrigger.set(v); void this.savePatch({ certificate_trigger: v }); }
 
   // ---- M6 certificate config ----
-  toggleIssues(): void {
+  async toggleIssues(ev?: Event): Promise<void> {
     if (this.readOnly) return;
-    this.issuesCert.update((v) => !v);
-    if (!this.issuesCert()) this.advancedOpen.set(false);
-    void this.savePatch({ issues_certificate: this.issuesCert() });
+    if (!this.issuesCert()) {
+      // OP197 (user 2026-12-05): learners who already completed get their certificate too, but
+      // only after the admin confirms. The count is read fresh, so it is never out of date.
+      const box = ev?.target as HTMLInputElement | undefined;
+      if (box) box.checked = false; // stays off until saved
+      let n = 0;
+      try { n = (await this.api.get(this.course.id)).completed_without_certificate_count ?? 0; } catch { /* the save below decides */ }
+      if (n > 0) {
+        this.confirm.confirm({
+          key: 'cert-on',
+          header: 'Issue certificates to learners who already completed?',
+          message: certificatesOnMessage(n),
+          acceptLabel: 'Turn on and issue',
+          rejectLabel: 'Cancel',
+          accept: () => void this.saveIssues(true, true),
+        });
+        return;
+      }
+      await this.saveIssues(true, false);
+      return;
+    }
+    this.advancedOpen.set(false);
+    await this.saveIssues(false, false);
+  }
+
+  /** Saves the certificate switch; the switch then shows what the server holds. */
+  private async saveIssues(on: boolean, issueToCompleted: boolean): Promise<void> {
+    this.issuesCert.set(on);
+    await this.savePatch(issueToCompleted ? { issues_certificate: on, issue_to_completed: true } : { issues_certificate: on });
+    this.issuesCert.set(this.course.issues_certificate ?? true);
   }
   toggleAdvanced(): void { this.advancedOpen.update((v) => !v); }
   onOvrTitle(): void { void this.savePatch({ certificate_template_override_title: this.ovrTitle().trim() || null }); }
@@ -383,4 +399,9 @@ export class CourseSettingsComponent implements OnInit {
   private numOrNull(v: number | null): number | null {
     return v === null || (v as unknown as string) === '' ? null : Number(v);
   }
+}
+
+/** OP197: the confirm box text (wording agreed with the user 2026-12-05). */
+export function certificatesOnMessage(n: number): string {
+  return `${n} learner${n === 1 ? '' : 's'} completed this course while certificates were off. Turning certificates on issues a certificate to each of them now, and each gets a "Certificate earned" notice. Their certificate expires on the same day as their completion, as set by Validity period.`;
 }
