@@ -39,7 +39,13 @@ test('OP155-02 a manager sees Verify only: no Preview, no Download, and the ID d
   await page.getByText('ELV-OP155-0001').click();
   await expect(page.locator('app-cert-preview-modal')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Certificate actions' }).click();
+  // OP236: where the table is wider than its box (CI's Linux fonts), Playwright's own scroll into view,
+  // made just before its click, reaches the page after the menu opened and the menu closes on scroll
+  // (OP120). A person scrolls first, so: scroll the button into view and let that scroll land, then click.
+  const actions = page.getByRole('button', { name: 'Certificate actions' });
+  await actions.scrollIntoViewIfNeeded();
+  await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+  await actions.click();
   const menu = page.locator('.row-menu');
   await expect(menu.getByRole('button', { name: 'Verify' })).toBeVisible();
   await expect(menu.getByRole('button', { name: 'Preview' })).toHaveCount(0);
