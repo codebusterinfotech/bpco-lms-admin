@@ -15,11 +15,14 @@ async function signIn(page: Page) {
   await expect(page).not.toHaveURL(/\/login/);
 }
 
-/** The option labels of the dropdown that is open now. */
-async function openOptions(page: Page): Promise<string[]> {
+/**
+ * The emails of the dropdown that is open now. Each option reads "Name · email"; whole emails
+ * are compared (OP222), so admin@e2eco.test does not match temp.admin@e2eco.test.
+ */
+async function openEmails(page: Page): Promise<string[]> {
   const items = page.locator('.p-select-overlay li[role="option"]');
   await expect(items.first()).toBeVisible();
-  return items.allInnerTexts();
+  return (await items.allInnerTexts()).map((t) => t.split(' · ').pop()!.trim());
 }
 
 test('the collaborator and owner pickers list only admins and instructors, not the owner or someone added', async ({ page }) => {
@@ -42,7 +45,7 @@ test('the collaborator and owner pickers list only admins and instructors, not t
   await expect(page.locator('.owner-row')).toBeVisible();
   await usersForCollab; // the picker's list
   await page.locator('.add-row p-select').click();
-  let opts = (await openOptions(page)).join('\n');
+  let opts = await openEmails(page);
   expect(opts).toContain(instB);
   expect(opts).not.toContain(L.email);
   expect(opts).not.toContain(A.email);
@@ -54,7 +57,7 @@ test('the collaborator and owner pickers list only admins and instructors, not t
   await page.locator('.tab', { hasText: 'Settings' }).click();
   await usersForOwner;
   await page.locator('.reassign-row p-select').click();
-  opts = (await openOptions(page)).join('\n');
+  opts = await openEmails(page);
   expect(opts).toContain(instA);
   expect(opts).toContain(instB);
   expect(opts).not.toContain(L.email);
