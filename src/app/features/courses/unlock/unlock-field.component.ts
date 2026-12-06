@@ -2,9 +2,10 @@
 import { Component, computed, effect, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HelpTipComponent } from '../../../shared/components/help-tip/help-tip.component';
+import { dayInZone } from '../../../shared/format/time-zones';
 
-/** What the field saves: days after enrolment, or a fixed date (ISO), or clear (null). */
-export type UnlockPatch = { unlock_offset_days: number | null } | { unlock_absolute_at: string | null };
+/** What the field saves: days after enrolment, or a fixed calendar day ('YYYY-MM-DD'), or clear (null). */
+export type UnlockPatch = { unlock_offset_days: number | null } | { unlock_date: string | null };
 
 const MAX_DAYS = 3650;
 
@@ -24,6 +25,8 @@ const MAX_DAYS = 3650;
           <input class="uf__input uf__input--date" type="date" data-testid="unlock-date"
                  [ngModel]="dateValue()" (ngModelChange)="dateValue.set($event)" (blur)="saveDate()" (change)="saveDate()" />
         </div>
+        <!-- OP174 (DEC-218 Q6): the day opens at 12:00 AM in the workspace time zone. -->
+        <div class="uf__hint" data-testid="unlock-zone">Opens at 12:00 AM, {{ timeZone() }} time (workspace time zone)</div>
         @if (isPast()) { <div class="uf__hint">This date has passed, so it is open now.</div> }
       } @else {
         <div class="uf__row">
@@ -53,7 +56,10 @@ export class UnlockFieldComponent {
   /** The course's date basis: 'relative_enrolment' or 'absolute'. */
   readonly dateMode = input.required<string | null>();
   readonly offsetDays = input<number | null>(null);
-  readonly absoluteAt = input<string | null>(null);
+  /** OP174: the saved fixed day, 'YYYY-MM-DD'. */
+  readonly unlockDate = input<string | null>(null);
+  /** OP174: the workspace time zone the day opens in (from the builder tree). */
+  readonly timeZone = input<string>('Asia/Kolkata');
   /** 'module' or 'lesson', for the help text. */
   readonly kind = input<'module' | 'lesson'>('module');
   readonly save = output<UnlockPatch>();
@@ -66,11 +72,13 @@ export class UnlockFieldComponent {
   readonly helpText = computed(() =>
     this.dateMode() === 'absolute'
       ? `Everyone can open this ${this.kind()} from the start of this day.`
-      : `Counted from the day each learner was enrolled. 0 or empty means it opens straight away.`,
+      // OP173: wording agreed with the user 2026-12-06.
+      : 'Counted in calendar days from the day each learner was enrolled. For example, 7 means it opens at 12:00 AM on the 7th day after that day, in the workspace time zone (set in Settings › General). 0 or empty means it opens straight away.',
   );
   readonly isPast = computed(() => {
+    // OP174: the day has started in the workspace time zone.
     const d = this.dateValue();
-    return !!d && this.startOfDay(d).getTime() <= Date.now();
+    return !!d && d <= dayInZone(new Date(), this.timeZone());
   });
 
   constructor() {
@@ -80,8 +88,7 @@ export class UnlockFieldComponent {
       this.daysError.set(null);
     });
     effect(() => {
-      const iso = this.absoluteAt();
-      this.dateValue.set(iso ? this.toDateInput(new Date(iso)) : '');
+      this.dateValue.set(this.unlockDate() ?? '');
     });
   }
 
@@ -99,21 +106,9 @@ export class UnlockFieldComponent {
   }
 
   saveDate(): void {
-    const d = this.dateValue();
-    const iso = d ? this.startOfDay(d).toISOString() : null;
-    const current = this.absoluteAt();
-    if ((iso ?? null) === (current ? new Date(current).toISOString() : null)) return;
-    this.save.emit({ unlock_absolute_at: iso });
-  }
-
-  /** 'YYYY-MM-DD' from the date input, as the start of that day in the admin's browser time. */
-  private startOfDay(d: string): Date {
-    const [y, m, day] = d.split('-').map(Number);
-    return new Date(y, m - 1, day, 0, 0, 0, 0);
-  }
-
-  private toDateInput(d: Date): string {
-    const p = (n: number) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    // OP174: the calendar day itself; the server opens it at 12:00 AM in the workspace zone.
+    const day = this.dateValue() || null;
+    if (day === (this.unlockDate() ?? null)) return;
+    this.save.emit({ unlock_date: day });
   }
 }

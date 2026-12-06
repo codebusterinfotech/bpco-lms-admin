@@ -1,7 +1,7 @@
 // src/app/core/api/error.interceptor.ts
 import { rememberReturnTo } from '../auth/return-to';
 import { goToChoosePassword } from '../auth/role.guard';
-import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -10,8 +10,9 @@ import { AuthService } from '../auth/auth.service';
 import { apiError } from './api-error';
 import { currentPageName, noticeTwoFactorBlock } from '../auth/two-factor-notice';
 
-/** Set on a request whose screen shows its own error message, so no second (global) toast appears. */
-export const SKIP_ERROR_TOAST = new HttpContextToken<boolean>(() => false);
+// Kept in its own file so the auth service can use it without an import loop (OP174).
+import { SKIP_ERROR_TOAST } from './skip-error-toast';
+export { SKIP_ERROR_TOAST };
 
 /** Short, human title per HTTP status for the toast summary. */
 function titleFor(status: number): string {

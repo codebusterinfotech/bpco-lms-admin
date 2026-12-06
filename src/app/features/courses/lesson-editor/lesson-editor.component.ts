@@ -1,4 +1,5 @@
 // src/app/features/courses/lesson-editor.component.ts
+import { readYoutubeLength } from './youtube-length';
 import { storageFullMessage } from '../../../core/auth/workspace-limits';
 import { AuthService } from '../../../core/auth/auth.service';
 import {
@@ -21,6 +22,7 @@ import { MessageService } from 'primeng/api';
 import { QuillEditorComponent } from 'ngx-quill';
 import * as tus from 'tus-js-client';
 import { LessonContentApiService } from '../../../core/api/lesson-content.api.service';
+import { LessonsApiService } from '../../../core/api/lessons.api.service';
 import { GalleryImage, LessonContentType } from '../../../core/api/course.types';
 import { apiError } from '../../../core/api/api-error';
 import { formatBytes, IMAGE_OPTIMISE_NOTE, tooLargeMessage, withinLimit } from '../../../core/upload/upload-limits';
@@ -32,6 +34,43 @@ import Quill from 'quill';
 import { installLinkBox } from '../../../shared/editor/quill-link';
 import { HelpTipComponent } from '../../../shared/components/help-tip/help-tip.component';
 import { KeyActivateDirective } from '../../../shared/a11y/key-activate.directive';
+
+const OPENED = 'Off: the lesson is marked complete as soon as the learner opens it.';
+/** OP164 to OP167: the Completion card text for each type, On and Off (agreed with the user, batch 2). */
+const COMPLETION_TEXT: Partial<Record<LessonContentType, { on: string; off: string }>> = {
+  video: {
+    on: 'On: the learner must watch at least the percentage below, then press Mark complete.',
+    off: `${OPENED} They do not need to watch anything.`,
+  },
+  audio: {
+    on: 'On: the learner must listen to at least the percentage below, then press Mark complete.',
+    off: `${OPENED} They do not need to listen to anything.`,
+  },
+  youtube: {
+    // OP181 (DEC-222 answer 4): with tracking blocked a learner cannot complete; Off is the way out.
+    on: "On: the learner must watch at least the percentage below, then press Mark complete. If a learner's browser blocks YouTube tracking, they cannot complete this lesson until they allow it. Turn this Off if that is a problem.",
+    off: `${OPENED} They do not need to watch anything.`,
+  },
+  pdf: {
+    on: 'On: the lesson completes by itself when the learner reaches the page below. Set to the last page, it follows the file if you upload a longer PDF.',
+    off: `${OPENED} They do not need to read any page.`,
+  },
+  image_gallery: {
+    on: 'On: the learner must view the number of images below, then press Mark complete. Set to all images, it includes images you add later.',
+    off: `${OPENED} They do not need to view the images.`,
+  },
+  text: {
+    on: 'On: the lesson completes by itself when the learner scrolls to the end of the article.',
+    off: `${OPENED} They do not need to scroll to the end.`,
+  },
+  external_link: {
+    on: 'On: the lesson completes by itself when the learner clicks the link button. Opening the lesson page alone is not enough.',
+    off: 'Off: the lesson is marked complete as soon as the learner opens the lesson page, even if they never click the link.',
+  },
+};
+
+/** OP184: the Link button label when the admin leaves the box blank (same as the API default). */
+export const DEFAULT_LINK_LABEL = 'Open resource';
 
 // Quill defaults size/align to CSS classes (ql-size-*, ql-align-*), but the
 // server sanitizer strips class="", so those get lost on save. Switch them to
@@ -73,6 +112,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
   readonly quizBusy = signal(false);
 
   private contentApi = inject(LessonContentApiService);
+  private lessonsApi = inject(LessonsApiService);
   private auth = inject(AuthService);
   private sanitizer = inject(DomSanitizer);
   private toast = inject(MessageService);
@@ -165,6 +205,35 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
   }
 
   readonly loading = signal(false);
+
+  // ---- OP164 to OP167: the lesson's Completion switch (every type but Quiz) -----------------
+  /** Switch Off: the lesson is completed as soon as the learner opens it. */
+  readonly completeOnOpen = signal(false);
+  /** The @Input contentType as a signal, so the computed values below follow a lesson change. */
+  private readonly type = signal<LessonContentType | null>(null);
+  readonly completionLoaded = signal(false);
+  readonly completionSaving = signal(false);
+  readonly quizPassHint =
+    'Need a quiz pass before the learner moves on? Add a Required Quiz lesson after this one and set drip to Sequential.';
+  /** The card shows once the lesson has something to complete (as the old per-type cards did). */
+  readonly showCompletion = computed(() => {
+    switch (this.type()) {
+      case 'video': return !!this.videoUrl();
+      case 'audio': return !!this.audioUrl();
+      case 'youtube': return !!this.ytId();
+      case 'pdf': return !!this.pdfUrl();
+      case 'image_gallery': return this.galImages().length > 0;
+      case 'text': case 'external_link': return true;
+      default: return false;
+    }
+  });
+  /** What On and Off mean for this type, in the words agreed with the user (batch 2). */
+  readonly completionText = computed(() => {
+    const type = this.type();
+    const t = type ? COMPLETION_TEXT[type] : undefined;
+    if (!t) return '';
+    return this.completeOnOpen() ? t.off : t.on;
+  });
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
   readonly savedAt = signal<number | null>(null);
@@ -172,7 +241,6 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
   // text (rich-text editor)
   @ViewChild('rteCanvas') rteCanvas?: ElementRef<HTMLDivElement>;
   readonly html = signal('');
-  readonly autoComplete = signal(true);
   // Upload caps: the live limits from the platform settings (LF83, UploadLimitsStore);
   // don't hardcode them here.
   get TEXT_MAX_BYTES(): number { return this.uploadLimits.limits().lessonTextHtml; }
@@ -299,8 +367,6 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
   // youtube
   readonly youtubeUrl = signal('');
   readonly minWatch = signal<number | null>(null);
-  /** Whether a minimum-watch requirement is enforced for the YouTube embed. */
-  readonly ytRequireWatch = signal(true);
   readonly youtubeVideoId = signal<string | null>(null);
   readonly ytSaving = signal(false);
   readonly ytId = computed(() => this.extractYoutubeId(this.youtubeUrl()));
@@ -334,10 +400,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
     this.ytSaving.set(true);
     this.error.set(null);
     try {
-      const c = await this.contentApi.putYoutube(this.lessonId, {
-        youtube_url: this.youtubeUrl().trim(),
-        min_watch_percent: this.minWatch(),
-      });
+      const c = await this.contentApi.putYoutube(this.lessonId, await this.youtubePayload());
       this.youtubeVideoId.set(c.youtube_video_id);
       this.savedAt.set(Date.now());
       this.changed.emit();
@@ -348,19 +411,30 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
     }
   }
 
-  /** Toggle the YouTube minimum-watch requirement: off persists null (no minimum), on restores the % slider. */
-  async toggleYtRequireWatch(on: boolean): Promise<void> {
-    this.ytRequireWatch.set(on);
-    this.minWatch.set(on ? (this.minWatch() ?? 90) : null);
-    await this.saveYoutube();
+  /** OP182: lengths read from YouTube's own player, by video id (one read per video per visit). */
+  private readonly ytLengths = new Map<string, Promise<number | null>>();
+  /** The link's save body, with the video's length when YouTube could tell it (DEC-222 answer 2a). */
+  private async youtubePayload(): Promise<{ youtube_url: string; min_watch_percent: number | null; duration_seconds?: number }> {
+    const id = this.ytId();
+    let length: Promise<number | null> | undefined;
+    if (id) {
+      length = this.ytLengths.get(id) ?? readYoutubeLength(id);
+      this.ytLengths.set(id, length);
+    }
+    const seconds = length ? await length : null;
+    if (id && seconds == null) this.ytLengths.delete(id); // not known: the next save tries again
+    return { youtube_url: this.youtubeUrl().trim(), min_watch_percent: this.minWatch(), ...(seconds ? { duration_seconds: seconds } : {}) };
   }
+
   clearYoutube(): void {
     this.youtubeUrl.set('');
     this.youtubeVideoId.set(null);
   }
   // external link
   readonly extUrl = signal('');
-  readonly buttonLabel = signal('Open Resource');
+  /** OP184: the box holds only a label the admin typed; the default shows as the placeholder. */
+  readonly buttonLabel = signal('');
+  readonly DEFAULT_LINK_LABEL = DEFAULT_LINK_LABEL;
   readonly extDesc = signal('');
   readonly extSaving = signal(false);
   readonly extValid = computed(() => /^https?:\/\/.+/i.test(this.extUrl().trim()));
@@ -383,7 +457,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
     try {
       await this.contentApi.putExternalLink(this.lessonId, {
         external_url: this.extUrl().trim(),
-        button_label: this.buttonLabel().trim() || 'Open Resource',
+        button_label: this.buttonLabel().trim() || DEFAULT_LINK_LABEL,
         short_description: this.extDesc().trim() || null,
       });
       this.savedAt.set(Date.now());
@@ -414,8 +488,6 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
   readonly videoDuration = signal<number | null>(null);
   readonly videoQuality = signal<string | null>(null);
   readonly videoMinWatch = signal(90);
-  /** Whether a minimum-watch requirement is enforced (toggle gates the % slider). */
-  readonly videoRequireWatch = signal(true);
   // audio
   /** LF50: learners see gallery images in a 4:3 frame (cropped); tapping shows the whole image. */
   readonly galleryHelp = 'Learners see each image in a 4:3 frame, so the edges of wider or taller images are cut off. They can tap an image to see all of it. When you remove an image, its file is removed from storage after 7 days.';
@@ -438,8 +510,6 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
   readonly audioThumb = signal<string | null>(null);
   readonly audioThumbPreview = signal<string | null>(null);
   readonly audioThumbInfo = signal<string | null>(null);
-  /** Whether a minimum-listen requirement is enforced (toggle gates the % slider). */
-  readonly audioRequireListen = signal(true);
   // deterministic decorative waveform bar heights (no real extraction)
   readonly waveBars = Array.from({ length: 56 }, (_, i) =>
     30 + Math.round(55 * Math.abs(Math.sin(i * 0.7) * Math.cos(i * 0.23))),
@@ -455,17 +525,21 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
   readonly pdfSize = signal(0);
   readonly pdfPages = signal<number | null>(null);
   readonly pdfAutoComplete = signal(true);
-  /** Whether a minimum-pages-read requirement is enforced (toggle gates the count slider). */
-  readonly pdfRequireRead = signal(false);
   readonly pdfMinPages = signal(1);
+  /** OP165: the rule is "the last page" (saved as null), so it follows a longer PDF uploaded later. */
+  readonly pdfMinAll = signal(true);
+  readonly pdfMinShown = computed(() => (this.pdfMinAll() ? (this.pdfPages() ?? 1) : this.pdfMinPages()));
   readonly pdfUploading = signal(false);
   readonly pdfUploadPct = signal<number | null>(null);
 
   // image gallery
   readonly galImages = signal<GalleryImage[]>([]);
-  /** Whether a minimum-images-viewed requirement is enforced (toggle gates the count slider). */
-  readonly galRequireView = signal(false);
   readonly galMinImages = signal(1);
+  /** OP165: the rule is "every image" (saved as null), so it includes images added later. */
+  readonly galMinAll = signal(true);
+  readonly galMinShown = computed(() =>
+    this.galMinAll() ? this.galImages().length : Math.min(this.galMinImages(), this.galImages().length),
+  );
   readonly galMax = signal(50);
   readonly galUploading = signal(false);
   readonly galUploadPct = signal<number | null>(null);
@@ -483,8 +557,46 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
     return "This lesson type can't be edited here yet.";
   }
 
+  /** The lesson's Completion switch is a lesson field (not per type), read with the lesson. */
+  private async loadCompletion(lessonId: string): Promise<void> {
+    this.completionLoaded.set(false);
+    this.completeOnOpen.set(false);
+    if (this.contentType === 'quiz') return;
+    try {
+      const l = await this.lessonsApi.get(lessonId);
+      if (lessonId !== this.lessonId) return; // another lesson was opened meanwhile
+      this.completeOnOpen.set(!!l.complete_on_open);
+      this.completionLoaded.set(true);
+    } catch (err) {
+      if (lessonId === this.lessonId) this.error.set(apiError(err).message ?? 'Could not load the completion rule.');
+    }
+  }
+
+  /** Saves the switch at once; on a failed save it shows the saved value again and says so. */
+  async setRuleOn(on: boolean, el: HTMLInputElement): Promise<void> {
+    if (this.completionSaving()) return;
+    const before = this.completeOnOpen();
+    this.completeOnOpen.set(!on);
+    this.completionSaving.set(true);
+    this.error.set(null);
+    try {
+      await this.lessonsApi.update(this.lessonId, { complete_on_open: !on });
+      this.savedAt.set(Date.now());
+      this.changed.emit();
+    } catch (err) {
+      this.completeOnOpen.set(before);
+      el.checked = !before;
+      const why = apiError(err).message;
+      this.error.set(`Could not update the completion rule.${why ? ` ${why}` : ''}`);
+    } finally {
+      this.completionSaving.set(false);
+    }
+  }
+
   async ngOnChanges(): Promise<void> {
     this.error.set(null);
+    this.type.set(this.contentType);
+    void this.loadCompletion(this.lessonId);
     this.savedAt.set(null);
     this.videoUrl.set(null);
     this.audioUrl.set(null);
@@ -497,8 +609,6 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
         this.videoUrl.set(c?.video_url ?? null);
         this.videoSize.set(c?.file_size_bytes ?? 0);
         this.videoDuration.set(c?.duration_seconds ?? null);
-        // 0 (or missing) means no minimum-watch requirement → toggle off.
-        this.videoRequireWatch.set((c?.min_watch_percent ?? 0) > 0);
         this.videoMinWatch.set(c?.min_watch_percent && c.min_watch_percent > 0 ? c.min_watch_percent : 90);
         // A Bunny video may still be transcoding when re-opened — resume polling.
         if (this.videoIsEmbed()) this.encode.start(false);
@@ -516,7 +626,6 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
         this.audioSize.set(c?.file_size_bytes ?? 0);
         this.audioFormat.set(c?.file_format ?? '');
         this.audioDuration.set(c?.duration_seconds ?? null);
-        this.audioRequireListen.set((c?.min_listen_percent ?? 0) > 0);
         this.audioMinListen.set(c?.min_listen_percent && c.min_listen_percent > 0 ? c.min_listen_percent : 90);
         this.audioThumb.set(c?.thumbnail_url ?? null);
         this.audioThumbPreview.set(null);
@@ -536,8 +645,8 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
           this.pdfSize.set(c.file_size_bytes);
           this.pdfPages.set(c.page_count);
           this.pdfAutoComplete.set(c.auto_complete_on_last_page);
-          this.pdfRequireRead.set((c.min_pages_read ?? 0) > 0);
-          this.pdfMinPages.set(c.min_pages_read && c.min_pages_read > 0 ? c.min_pages_read : (c.page_count ?? 1));
+          this.pdfMinAll.set(!c.min_pages_read);
+          this.pdfMinPages.set(c.min_pages_read || (c.page_count ?? 1));
         }
       } finally {
         this.loading.set(false);
@@ -550,10 +659,8 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
         const c = await this.contentApi.getGallery(this.lessonId).catch(() => null);
         this.galImages.set(c?.images ?? []);
         this.galMax.set(c?.max_images ?? 50);
-        this.galRequireView.set((c?.min_images_viewed ?? 0) > 0);
-        this.galMinImages.set(
-          c?.min_images_viewed && c.min_images_viewed > 0 ? c.min_images_viewed : (c?.image_count || 1),
-        );
+        this.galMinAll.set(!c?.min_images_viewed);
+        this.galMinImages.set(c?.min_images_viewed || c?.image_count || 1);
       } finally {
         this.loading.set(false);
       }
@@ -565,17 +672,17 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
       if (this.contentType === 'text') {
         const c = await this.contentApi.getText(this.lessonId);
         this.html.set(c.content_html ?? ''); // Quill binds via [ngModel]
-        this.autoComplete.set(c.auto_complete_on_scroll);
       } else if (this.contentType === 'youtube') {
         const c = await this.contentApi.getYoutube(this.lessonId).catch(() => null);
         this.youtubeUrl.set(c?.youtube_url ?? '');
-        this.ytRequireWatch.set((c?.min_watch_percent ?? 0) > 0);
-        this.minWatch.set(c?.min_watch_percent && c.min_watch_percent > 0 ? c.min_watch_percent : null);
+        this.minWatch.set(c?.min_watch_percent || 90); // OP165: the standard 90% when none is saved
         this.youtubeVideoId.set(c?.youtube_video_id ?? null);
       } else if (this.contentType === 'external_link') {
         const c = await this.contentApi.getExternalLink(this.lessonId).catch(() => null);
         this.extUrl.set(c?.external_url ?? '');
-        this.buttonLabel.set(c?.button_label ?? 'Open Resource');
+        // A label equal to the default opens as an empty box, so typing never appends to it.
+        const label = c?.button_label ?? '';
+        this.buttonLabel.set(label === DEFAULT_LINK_LABEL ? '' : label);
         this.extDesc.set(c?.short_description ?? '');
       }
     } catch {
@@ -618,14 +725,12 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
         this.videoUrl.set(c.video_url);
         this.videoSize.set(c.file_size_bytes);
         this.videoMinWatch.set(c.min_watch_percent > 0 ? c.min_watch_percent : 90);
-        this.videoRequireWatch.set(c.min_watch_percent > 0);
         this.encode.start(true); // show Bunny transcode progress
       } else {
         const c = await this.contentApi.uploadVideo(this.lessonId, file);
         this.videoUrl.set(c.video_url);
         this.videoSize.set(c.file_size_bytes);
         this.videoMinWatch.set(c.min_watch_percent > 0 ? c.min_watch_percent : 90);
-        this.videoRequireWatch.set(c.min_watch_percent > 0);
       }
       this.savedAt.set(Date.now());
       this.changed.emit();
@@ -701,18 +806,6 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
     }
   }
 
-  /** Toggle the minimum-watch requirement: off persists 0 (no minimum), on restores the % slider. */
-  async toggleRequireWatch(on: boolean): Promise<void> {
-    this.videoRequireWatch.set(on);
-    const pct = on ? this.videoMinWatch() || 90 : 0;
-    if (on) this.videoMinWatch.set(pct);
-    try {
-      await this.contentApi.updateVideo(this.lessonId, pct);
-      this.savedAt.set(Date.now());
-    } catch (err) {
-      this.error.set(apiError(err).message ?? 'Could not update the watch requirement.');
-    }
-  }
 
   async onAudioSelected(ev: Event): Promise<void> {
     const input = ev.target as HTMLInputElement;
@@ -738,7 +831,6 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
       this.audioThumb.set(c.thumbnail_url ?? null);
       this.audioThumbPreview.set(null);
       this.audioThumbInfo.set(null);
-      this.audioRequireListen.set(c.min_listen_percent > 0);
       this.savedAt.set(Date.now());
       this.changed.emit();
       const mins = await this.readDurationMinutes(file, 'audio');
@@ -805,18 +897,6 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
     }
   }
 
-  /** Toggle the minimum-listen requirement: off persists 0 (no minimum), on restores the % slider. */
-  async toggleRequireListen(on: boolean): Promise<void> {
-    this.audioRequireListen.set(on);
-    const pct = on ? this.audioMinListen() || 90 : 0;
-    if (on) this.audioMinListen.set(pct);
-    try {
-      await this.contentApi.updateAudio(this.lessonId, pct);
-      this.savedAt.set(Date.now());
-    } catch (err) {
-      this.error.set(apiError(err).message ?? 'Could not update the listen requirement.');
-    }
-  }
 
   async onGallerySelected(ev: Event): Promise<void> {
     const input = ev.target as HTMLInputElement;
@@ -906,17 +986,18 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
     }
   }
 
-  /** Toggle the minimum-images-viewed requirement: off persists null (no minimum), on restores the slider. */
-  async toggleGalRequireView(on: boolean): Promise<void> {
-    this.galRequireView.set(on);
-    const count = this.galImages().length || 1;
-    const val = on ? Math.min(this.galMinImages() || 1, count) : null;
-    if (on && val) this.galMinImages.set(val);
-    await this.saveGalCompletion(val);
+  /** While dragging: show the slider's number. */
+  galMinInput(value: number): void {
+    this.galMinImages.set(Number(value));
+    this.galMinAll.set(false);
   }
+  /** OP165: the slider at every image saves "all" (null), which then includes images added later. */
   async onGalMinImages(value: number): Promise<void> {
-    this.galMinImages.set(value);
-    await this.saveGalCompletion(value);
+    const v = Number(value);
+    const all = v >= this.galImages().length;
+    this.galMinImages.set(v);
+    this.galMinAll.set(all);
+    await this.saveGalCompletion(all ? null : v);
   }
   private async saveGalCompletion(minImagesViewed: number | null): Promise<void> {
     try {
@@ -993,8 +1074,8 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
       this.pdfSize.set(c.file_size_bytes);
       this.pdfPages.set(c.page_count);
       this.pdfAutoComplete.set(c.auto_complete_on_last_page);
-      this.pdfRequireRead.set((c.min_pages_read ?? 0) > 0);
-      this.pdfMinPages.set(c.min_pages_read && c.min_pages_read > 0 ? c.min_pages_read : (c.page_count ?? 1));
+      this.pdfMinAll.set(!c.min_pages_read);
+      this.pdfMinPages.set(c.min_pages_read || (c.page_count ?? 1));
       this.savedAt.set(Date.now());
       this.changed.emit();
       // Auto-fill the lesson's estimated time from the page-count read estimate (≈1.2 min/page),
@@ -1007,16 +1088,18 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
       this.pdfUploadPct.set(null);
     }
   }
-  /** Toggle the minimum-pages-read requirement: off persists null (no minimum), on restores the slider. */
-  async togglePdfRequireRead(on: boolean): Promise<void> {
-    this.pdfRequireRead.set(on);
-    const val = on ? this.pdfMinPages() || 1 : null;
-    if (on && val) this.pdfMinPages.set(val);
-    await this.savePdfCompletion(val);
+  /** While dragging: show the slider's number. */
+  pdfMinInput(value: number): void {
+    this.pdfMinPages.set(Number(value));
+    this.pdfMinAll.set(false);
   }
+  /** OP165: the slider at the last page saves "all" (null), which then follows a longer PDF. */
   async onPdfMinPages(value: number): Promise<void> {
-    this.pdfMinPages.set(value);
-    await this.savePdfCompletion(value);
+    const v = Number(value);
+    const all = v >= (this.pdfPages() ?? 1);
+    this.pdfMinPages.set(v);
+    this.pdfMinAll.set(all);
+    await this.savePdfCompletion(all ? null : v);
   }
   private async savePdfCompletion(minPagesRead: number | null): Promise<void> {
     try {
@@ -1106,18 +1189,14 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
       if (this.contentType === 'text') {
         await this.contentApi.updateText(this.lessonId, {
           content_html: this.html(),
-          auto_complete_on_scroll: this.autoComplete(),
         });
       } else if (this.contentType === 'youtube') {
-        const c = await this.contentApi.putYoutube(this.lessonId, {
-          youtube_url: this.youtubeUrl().trim(),
-          min_watch_percent: this.minWatch(),
-        });
+        const c = await this.contentApi.putYoutube(this.lessonId, await this.youtubePayload());
         this.youtubeVideoId.set(c.youtube_video_id);
       } else if (this.contentType === 'external_link') {
         await this.contentApi.putExternalLink(this.lessonId, {
           external_url: this.extUrl().trim(),
-          button_label: this.buttonLabel().trim() || 'Open Resource',
+          button_label: this.buttonLabel().trim() || DEFAULT_LINK_LABEL,
           short_description: this.extDesc().trim() || null,
         });
       }

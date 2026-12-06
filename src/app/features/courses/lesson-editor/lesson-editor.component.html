@@ -28,17 +28,6 @@
             </span>
           </div>
         </div>
-
-        <!-- Completion rule card -->
-        <div class="lc-card">
-          <div class="lc-card__head">
-            <div>
-              <div class="lc-card__title">Completion rule</div>
-              <div class="lc-card__sub">Auto-complete the lesson once the learner scrolls to the bottom. Turn off to require manual mark-complete.</div>
-            </div>
-            <label class="toggle"><input type="checkbox" [ngModel]="autoComplete()" (ngModelChange)="autoComplete.set($event)" (change)="save()" /><span class="toggle__slider"></span></label>
-          </div>
-        </div>
       }
       @case ('youtube') {
         <!-- Source URL card -->
@@ -88,29 +77,6 @@
             </div>
           }
         </div>
-
-        <!-- Completion rule card -->
-        @if (ytId()) {
-          <div class="lc-card">
-            <div class="lc-card__head">
-              <div>
-                <div class="lc-card__title">Completion rule</div>
-                <div class="lc-card__sub">Require a minimum watch percentage. Turn off to complete on view.</div>
-              </div>
-              <label class="toggle"><input type="checkbox" [ngModel]="ytRequireWatch()" (ngModelChange)="toggleYtRequireWatch($event)" /><span class="toggle__slider"></span></label>
-            </div>
-            @if (ytRequireWatch()) {
-              <div class="lc-field">
-                <label for="le-minimum-watch-percentage-2" class="lc-field__label">Minimum watch percentage</label>
-                <div class="slider-row">
-                  <input id="le-minimum-watch-percentage-2" class="slider" type="range" min="1" max="100" [ngModel]="minWatch() ?? 90" (ngModelChange)="minWatch.set($event)" (change)="saveYoutube()" />
-                  <span class="slider-value">{{ minWatch() ?? 90 }}%</span>
-                </div>
-                <div class="lc-field__hint">Watch tracking on YouTube embeds is approximate — if a learner blocks the YouTube API, progress falls back to "watched once."</div>
-              </div>
-            }
-          </div>
-        }
       }
       @case ('external_link') {
         <!-- Source link card -->
@@ -149,15 +115,17 @@
 
           <div class="lc-field">
             <label for="le-button-label-optional" class="lc-field__label">Button label <span class="lc-field__opt">(optional)</span></label>
-            <input id="le-button-label-optional" class="lc-input" type="text" maxlength="100" placeholder="Open resource"
+            <input id="le-button-label-optional" class="lc-input" type="text" maxlength="100" [placeholder]="DEFAULT_LINK_LABEL"
               [ngModel]="buttonLabel()" (ngModelChange)="buttonLabel.set($event)" (blur)="saveExternalLink()" />
-            <div class="lc-field__hint">Up to 100 characters. Defaults to "Open resource" if blank.</div>
+            <div class="lc-field__hint">Up to 100 characters. Defaults to "{{ DEFAULT_LINK_LABEL }}" if blank.</div>
           </div>
 
+          <!-- OP184: the Link's own text, not the lesson description in the builder (the learner sees this one first). -->
           <div class="lc-field">
-            <label for="le-short-description-optional" class="lc-field__label">Short description <span class="lc-field__opt">(optional)</span></label>
-            <textarea id="le-short-description-optional" class="lc-input lc-textarea" rows="2" maxlength="280" placeholder="Short description shown to learners…"
+            <label for="le-short-description-optional" class="lc-field__label">Text on the link card <span class="lc-field__opt">(optional)</span></label>
+            <textarea id="le-short-description-optional" class="lc-input lc-textarea" rows="2" maxlength="280" placeholder="A line or two about the link…"
               [ngModel]="extDesc()" (ngModelChange)="extDesc.set($event)" (blur)="saveExternalLink()"></textarea>
+            <div class="lc-field__hint">Shown on the link card, above the button. If empty, the lesson description is used.</div>
           </div>
 
           <!-- Learner preview -->
@@ -174,7 +142,7 @@
                 </span>
                 @if (extDesc().trim()) { <div class="preview-desc">{{ extDesc() }}</div> }
                 <a class="preview-btn" [href]="extUrl()" target="_blank" rel="noopener">
-                  {{ buttonLabel().trim() || 'Open resource' }}
+                  {{ buttonLabel().trim() || DEFAULT_LINK_LABEL }}
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                 </a>
               </div>
@@ -292,29 +260,6 @@
             </div>
           }
         </div>
-
-        <!-- Completion rule card -->
-        @if (videoUrl()) {
-          <div class="lc-card">
-            <div class="lc-card__head">
-              <div>
-                <div class="lc-card__title">Completion rule</div>
-                <div class="lc-card__sub">Require a minimum watch percentage. Turn off to complete on view.</div>
-              </div>
-              <label class="toggle"><input type="checkbox" [ngModel]="videoRequireWatch()" (ngModelChange)="toggleRequireWatch($event)" /><span class="toggle__slider"></span></label>
-            </div>
-            @if (videoRequireWatch()) {
-              <div class="lc-field">
-                <label for="le-minimum-watch-percentage" class="lc-field__label">Minimum watch percentage</label>
-                <div class="slider-row">
-                  <input id="le-minimum-watch-percentage" class="slider" type="range" min="1" max="100" [ngModel]="videoMinWatch()" (ngModelChange)="videoMinWatch.set($event)" (change)="onMinWatch(videoMinWatch())" />
-                  <span class="slider-value">{{ videoMinWatch() }}%</span>
-                </div>
-                <div class="lc-field__hint">Learner must watch at least this much before the lesson is marked complete.</div>
-              </div>
-            }
-          </div>
-        }
       }
       @case ('audio') {
         <input #audioInput type="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,.mp3,.m4a" hidden (change)="onAudioSelected($event)" />
@@ -382,7 +327,7 @@
                   @if (audioThumb() || audioThumbPreview()) {
                     <button class="audio-thumb__remove" type="button" (click)="removeAudioThumb()">Remove</button>
                   }
-                  <span class="audio-thumb__hint">Square · at least 400 × 400 px · JPG or PNG · up to {{ fmtSize(THUMB_MAX_BYTES) }} · shown as a small square on the player, on computers and phones.</span>
+                  <span class="audio-thumb__hint">Best square, at least 400 × 400 px · JPG, PNG or WebP · up to {{ fmtSize(THUMB_MAX_BYTES) }} · shown as a small square on the player, on computers and phones.</span>
                   <span class="audio-thumb__hint">{{ imageOptimiseNote }}</span>
                 </div>
               </div>
@@ -405,28 +350,6 @@
             </div>
           }
         </div>
-
-        <!-- Completion rule card -->
-        @if (audioUrl()) {
-          <div class="lc-card">
-            <div class="lc-card__head">
-              <div>
-                <div class="lc-card__title">Completion rule</div>
-                <div class="lc-card__sub">Require a minimum listen percentage. Turn off to complete on play.</div>
-              </div>
-              <label class="toggle"><input type="checkbox" [ngModel]="audioRequireListen()" (ngModelChange)="toggleRequireListen($event)" /><span class="toggle__slider"></span></label>
-            </div>
-            @if (audioRequireListen()) {
-              <div class="lc-field">
-                <label for="le-minimum-listen-percentage" class="lc-field__label">Minimum listen percentage</label>
-                <div class="slider-row">
-                  <input id="le-minimum-listen-percentage" class="slider" type="range" min="1" max="100" [ngModel]="audioMinListen()" (ngModelChange)="audioMinListen.set($event)" (change)="onAudioMinListen(audioMinListen())" />
-                  <span class="slider-value">{{ audioMinListen() }}%</span>
-                </div>
-              </div>
-            }
-          </div>
-        }
       }
       @case ('pdf') {
         <input #pdfInput type="file" accept="application/pdf,.pdf" hidden (change)="onPdfSelected($event)" />
@@ -505,29 +428,6 @@
             </div>
           }
         </div>
-
-        <!-- Completion rule card -->
-        @if (pdfUrl()) {
-          <div class="lc-card">
-            <div class="lc-card__head">
-              <div>
-                <div class="lc-card__title">Completion rule</div>
-                <div class="lc-card__sub">Require a minimum number of pages read. Turn off to complete on view.</div>
-              </div>
-              <label class="toggle"><input type="checkbox" [ngModel]="pdfRequireRead()" (ngModelChange)="togglePdfRequireRead($event)" /><span class="toggle__slider"></span></label>
-            </div>
-            @if (pdfRequireRead()) {
-              <div class="lc-field">
-                <label for="le-minimum-pages-read" class="lc-field__label">Minimum pages read</label>
-                <div class="slider-row">
-                  <input id="le-minimum-pages-read" class="slider" type="range" min="1" [max]="pdfPages() ?? 1" [ngModel]="pdfMinPages()" (ngModelChange)="pdfMinPages.set($event)" (change)="onPdfMinPages(pdfMinPages())" />
-                  <span class="slider-value">{{ pdfMinPages() }} / {{ pdfPages() ?? '—' }}</span>
-                </div>
-                <div class="lc-field__hint">Learner must read at least this many pages before the lesson is marked complete.</div>
-              </div>
-            }
-          </div>
-        }
       }
       @case ('image_gallery') {
         <input #galInput type="file" accept="image/*" multiple hidden (change)="onGallerySelected($event)" />
@@ -601,29 +501,6 @@
             </div>
           }
         </div>
-
-        <!-- Completion rule card -->
-        @if (galImages().length) {
-          <div class="lc-card">
-            <div class="lc-card__head">
-              <div>
-                <div class="lc-card__title">Completion rule</div>
-                <div class="lc-card__sub">Require a minimum number of images viewed. Turn off to complete on open.</div>
-              </div>
-              <label class="toggle"><input type="checkbox" [ngModel]="galRequireView()" (ngModelChange)="toggleGalRequireView($event)" /><span class="toggle__slider"></span></label>
-            </div>
-            @if (galRequireView()) {
-              <div class="lc-field">
-                <label for="le-minimum-images-viewed" class="lc-field__label">Minimum images viewed</label>
-                <div class="slider-row">
-                  <input id="le-minimum-images-viewed" class="slider" type="range" min="1" [max]="galImages().length" [ngModel]="galMinImages()" (ngModelChange)="galMinImages.set($event)" (change)="onGalMinImages(galMinImages())" />
-                  <span class="slider-value">{{ galMinImages() }} / {{ galImages().length }}</span>
-                </div>
-                <div class="lc-field__hint">Learner must view at least this many images before the lesson is marked complete.</div>
-              </div>
-            }
-          </div>
-        }
       }
       @case ('quiz') {
         <app-quiz-editor [lessonId]="lessonId" (busyChange)="quizBusy.set($event)" (unfinishedChange)="unfinishedChange.emit($event)" />
@@ -635,6 +512,70 @@
           <div class="editor__stub-text">{{ stubText() }}</div>
         </div>
       }
+    }
+
+    <!-- OP164 to OP167: one Completion switch per lesson (not Quiz). On = the type's rule; Off = done on opening. -->
+    @if (showCompletion()) {
+      <div class="lc-card" data-testid="completion-card">
+        <div class="lc-card__head">
+          <div>
+            <div class="lc-card__title">Completion</div>
+            <div class="lc-card__sub">{{ completionText() }}</div>
+          </div>
+          <label class="toggle"><input #ruleSwitch type="checkbox" aria-label="Completion rule" [checked]="!completeOnOpen()"
+            [disabled]="completionSaving() || !completionLoaded()" (change)="setRuleOn(ruleSwitch.checked, ruleSwitch)" /><span class="toggle__slider"></span></label>
+        </div>
+        @if (!completeOnOpen()) {
+          @switch (contentType) {
+            @case ('video') {
+              <div class="lc-field">
+                <label for="le-minimum-watch-percentage" class="lc-field__label">Minimum watch percentage</label>
+                <div class="slider-row">
+                  <input id="le-minimum-watch-percentage" class="slider" type="range" min="1" max="100" [ngModel]="videoMinWatch()" (ngModelChange)="videoMinWatch.set($event)" (change)="onMinWatch(videoMinWatch())" />
+                  <span class="slider-value">{{ videoMinWatch() }}%</span>
+                </div>
+              </div>
+            }
+            @case ('audio') {
+              <div class="lc-field">
+                <label for="le-minimum-listen-percentage" class="lc-field__label">Minimum listen percentage</label>
+                <div class="slider-row">
+                  <input id="le-minimum-listen-percentage" class="slider" type="range" min="1" max="100" [ngModel]="audioMinListen()" (ngModelChange)="audioMinListen.set($event)" (change)="onAudioMinListen(audioMinListen())" />
+                  <span class="slider-value">{{ audioMinListen() }}%</span>
+                </div>
+              </div>
+            }
+            @case ('youtube') {
+              <div class="lc-field">
+                <label for="le-minimum-watch-percentage-2" class="lc-field__label">Minimum watch percentage</label>
+                <div class="slider-row">
+                  <input id="le-minimum-watch-percentage-2" class="slider" type="range" min="1" max="100" [ngModel]="minWatch() ?? 90" (ngModelChange)="minWatch.set($event)" (change)="saveYoutube()" />
+                  <span class="slider-value">{{ minWatch() ?? 90 }}%</span>
+                </div>
+              </div>
+            }
+            @case ('pdf') {
+              <div class="lc-field">
+                <label for="le-minimum-pages-read" class="lc-field__label">Minimum pages read</label>
+                <div class="slider-row">
+                  <input id="le-minimum-pages-read" class="slider" type="range" min="1" [max]="pdfPages() ?? 1" [ngModel]="pdfMinShown()" (ngModelChange)="pdfMinInput($event)" (change)="onPdfMinPages(pdfMinPages())" />
+                  <span class="slider-value">{{ pdfMinShown() }} / {{ pdfPages() ?? '—' }}</span>
+                </div>
+              </div>
+            }
+            @case ('image_gallery') {
+              <div class="lc-field">
+                <label for="le-minimum-images-viewed" class="lc-field__label">Minimum images viewed</label>
+                <div class="slider-row">
+                  <input id="le-minimum-images-viewed" class="slider" type="range" min="1" [max]="galImages().length" [ngModel]="galMinShown()" (ngModelChange)="galMinInput($event)" (change)="onGalMinImages(galMinImages())" />
+                  <span class="slider-value">{{ galMinShown() }} / {{ galImages().length }}</span>
+                </div>
+              </div>
+            }
+          }
+        }
+        <div class="lc-field__hint">{{ quizPassHint }}</div>
+      </div>
     }
 
     @if (error()) { <div class="editor__error">{{ error() }}</div> }

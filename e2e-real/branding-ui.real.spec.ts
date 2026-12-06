@@ -53,7 +53,8 @@ test.describe('Admin branding UI', () => {
     await signIn(page);
     await page.goto(adminUrl('/settings/certificates'));
     const name = `Opt Test ${Date.now()}`;
-    await page.getByRole('button', { name: 'Add signatory' }).click();
+    // OP222: the Signatories section's own button; a waiting-certificates banner can show another.
+    await page.locator('.sig-section').getByRole('button', { name: 'Add signatory' }).click();
     await page.getByPlaceholder('e.g. Ananya Rao').fill(name);
     await page.getByPlaceholder('e.g. Chief Learning Officer').fill('Director');
     await page.locator('.modal').getByRole('button', { name: 'Add signatory' }).click();

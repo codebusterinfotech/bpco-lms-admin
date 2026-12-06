@@ -72,7 +72,7 @@
             </div>
           }
         </div>
-        @if (c.status === 'draft') {
+        @if (c.status === 'draft' && canManage) {
           <button class="btn btn-primary" type="button" (click)="openPublish()">
             Publish
             @if (blockingCount() > 0) { <span class="publish-count">{{ blockingCount() }} to go</span> }
@@ -202,7 +202,7 @@
                     }
                   </div>
                   <!-- LF50: always shown, also when replacing an image. -->
-                  <div class="image-size-hint">16:9 · at least 1280 × 720 px · JPG or PNG · up to {{ imageMaxLabel }}</div>
+                  <div class="image-size-hint">Best 16:9, at least 1280 × 720 px · JPG, PNG or WebP · up to {{ imageMaxLabel }}</div>
                   <div class="image-size-hint image-size-hint--note">{{ imageOptimiseNote }}</div>
                   @if (coverInfo()) { <div class="field-info">{{ coverInfo() }}</div> }
                 </div>
@@ -222,7 +222,11 @@
                       <span class="cover-zone__text">Click to upload</span>
                     }
                   </div>
-                  <div class="image-size-hint">1:1 square · at least 400 × 400 px · JPG or PNG · up to {{ imageMaxLabel }}</div>
+                  <!-- OP195: the thumbnail is optional, so it can be removed (the cover is required: replace only). -->
+                  @if (thumbPreview() || c.thumbnail_url) {
+                    <button class="thumb-remove" type="button" [disabled]="thumbRemoving()" (click)="removeThumb()">Remove</button>
+                  }
+                  <div class="image-size-hint">Best 1:1 square, at least 400 × 400 px · JPG, PNG or WebP · up to {{ imageMaxLabel }}</div>
                   <div class="image-size-hint image-size-hint--note">{{ imageOptimiseNote }}</div>
                   @if (thumbInfo()) { <div class="field-info">{{ thumbInfo() }}</div> }
                 </div>
@@ -274,7 +278,7 @@
                 </div>
                 @if (unlockLevel() === 'module') {
                   <div class="unlock-card">
-                    <app-unlock-field kind="module" [dateMode]="unlockDateMode()" [offsetDays]="mod.unlock_offset_days ?? null" [absoluteAt]="mod.unlock_absolute_at ?? null"
+                    <app-unlock-field kind="module" [dateMode]="unlockDateMode()" [offsetDays]="mod.unlock_offset_days ?? null" [unlockDate]="mod.unlock_date ?? null" [timeZone]="workspaceTimeZone()"
                       (save)="saveModuleUnlock(mod.id, $event)" />
                   </div>
                 }
@@ -321,7 +325,7 @@
                   <div class="danger-row">
                     <div>
                       <div class="danger-row__label">Delete this module</div>
-                      <div class="danger-row__sub">Removes the module and all its lessons. Learner progress on those lessons is wiped.</div>
+                      <div class="danger-row__sub">Removes the module and all its lessons. A module that learners have started can't be deleted; delete its lessons one by one instead.</div>
                     </div>
                     <button class="btn btn-danger" type="button" (click)="confirmDeleteModule(mod, $event)">Delete module</button>
                   </div>
@@ -365,7 +369,7 @@
                   <div class="editor-card__head"><div class="editor-card__title">Lesson settings</div></div>
                   @if (unlockLevel() === 'lesson' && selTreeLesson(); as tl) {
                     <div class="unlock-card unlock-card--inset">
-                      <app-unlock-field kind="lesson" [dateMode]="unlockDateMode()" [offsetDays]="tl.unlock_offset_days ?? null" [absoluteAt]="tl.unlock_absolute_at ?? null"
+                      <app-unlock-field kind="lesson" [dateMode]="unlockDateMode()" [offsetDays]="tl.unlock_offset_days ?? null" [unlockDate]="tl.unlock_date ?? null" [timeZone]="workspaceTimeZone()"
                         (save)="saveLessonUnlock(tl.id, $event)" />
                     </div>
                   }
@@ -390,21 +394,6 @@
                         </div>
                       }
                     </div>
-                    <div class="settings-tile">
-                      <div class="settings-tile__label">Completion mode</div>
-                      <div class="settings-tile__value">
-                        <p-select styleClass="eh-select-full" [options]="completionOptions"
-                          [ngModel]="lCompletion()" (onChange)="setCompletion($event.value)"
-                          optionLabel="label" optionValue="value" appendTo="body" />
-                      </div>
-                      <div class="settings-tile__hint">
-                        @if (lCompletion() === 'quiz_passed') {
-                          Lesson completes only when the learner passes its quiz (score ≥ pass mark).
-                        } @else {
-                          Lesson completes when its content is finished — the watch / read / view rule above. No quiz needed.
-                        }
-                      </div>
-                    </div>
                   </div>
                 </div>
 
@@ -413,7 +402,7 @@
                   <div class="danger-row">
                     <div>
                       <div class="danger-row__label">Delete this lesson</div>
-                      <div class="danger-row__sub">Removes the lesson and its content. Learner progress on this lesson is wiped.</div>
+                      <div class="danger-row__sub">Removes the lesson and its content. If learners have started it, it can only be deleted when an admin allows it in Settings; their progress is then kept but no longer counts.</div>
                     </div>
                     <button class="btn btn-danger" type="button" (click)="confirmDeleteLesson(selModuleId()!, { id: lid, title: selTitle(), content_type: selType()!, sort_order: 0, is_required: lRequired(), estimated_duration_minutes: lEstTime() }, $event)">Delete lesson</button>
                   </div>
@@ -547,7 +536,17 @@
         <!-- OP96: real numbers from the API before the admin confirms (user wording 2026-11-22). -->
         <div class="impact-list">
           @if (!warnLoading() && warnImpact(); as imp) {
-            @if (imp.blocked_reason === 'lesson_has_learner_progress') {
+            @if (imp.blocked_reason === 'last_required_lesson') {
+              <!-- OP176: a published course keeps at least one required lesson. -->
+              <div class="impact-row">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+                @if (warnKind() === 'module') {
+                  <span>This module holds every required lesson of this published course, so it can't be deleted. A course needs at least one required lesson, or no learner can complete it. Make a lesson in another module required first.</span>
+                } @else {
+                  <span>This is the only required lesson of this published course, so it can't be deleted. A course needs at least one required lesson, or no learner can complete it. Make another lesson required first.</span>
+                }
+              </div>
+            } @else if (imp.blocked_reason === 'lesson_has_learner_progress') {
               <div class="impact-row">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
                 <span>{{ learnersHave(imp.learners_with_progress ?? 0) }} started or completed this lesson, so it can't be deleted. To allow this, turn on <strong>Allow deleting lessons that have learner progress</strong> in Settings.</span>
@@ -648,6 +647,14 @@
                     <div class="gate-main">
                       <span class="gate-label" [class.gate-label--fail]="gate.status === 'fail'" [class.gate-label--pass]="gate.status === 'pass'">{{ gate.label }}</span>
                       @if (gate.sub) { <span class="gate-sub">{{ gate.sub }}</span> }
+                      @if (gate.items?.length) {
+                        <!-- OP187: the lessons this red row is about, each opens in the Content tab. -->
+                        <ul class="gate-items" data-testid="gate-items">
+                          @for (it of gate.items; track it.id) {
+                            <li><button type="button" class="gate-link" (click)="openLessonFromChecklist(it.id)">{{ it.title }}</button></li>
+                          }
+                        </ul>
+                      }
                     </div>
                   </div>
                 }

@@ -37,7 +37,8 @@ test.describe('Image size help (LF50)', () => {
     await page.goto(adminUrl(`/courses/${courseId}`));
     await page.locator('.basics-row').click(); // Content tab: Course basics
 
-    await expect(page.getByText('16:9 · at least 1280 × 720 px · JPG or PNG · up to 5 MB')).toBeVisible();
+    // OP195 (batch 9): WebP is accepted and the size is advice, not checked.
+    await expect(page.getByText('Best 16:9, at least 1280 × 720 px · JPG, PNG or WebP · up to 5 MB')).toBeVisible();
     await expect(await tip(page, 'About the cover image')).toHaveText(
       'Learners see the cover cropped: a wide strip on course cards and a small square on Home and on phones. Keep the main subject and any text in the centre. For the small squares, add a square thumbnail below.',
     );
@@ -45,7 +46,7 @@ test.describe('Image size help (LF50)', () => {
 
     await expect(page.getByText('optional — used in the small square tiles')).toBeVisible();
     await expect(page.getByText('cards, lists & certificates')).toHaveCount(0);
-    await expect(page.getByText('1:1 square · at least 400 × 400 px · JPG or PNG · up to 5 MB')).toBeVisible();
+    await expect(page.getByText('Best 1:1 square, at least 400 × 400 px · JPG, PNG or WebP · up to 5 MB')).toBeVisible();
     await expect(await tip(page, 'About the square thumbnail')).toHaveText(
       'Used in the small square tiles on the learner Home page and on the course page on phones. If empty, the cover is cut to a square.',
     );
@@ -65,7 +66,8 @@ test.describe('Image size help (LF50)', () => {
     await signIn(page);
     await page.goto(adminUrl(`/courses/${courseId}`));
     await page.locator('.lesson-name', { hasText: 'Media' }).first().click();
-    await expect(page.getByText('Square · at least 400 × 400 px · JPG or PNG · up to 5 MB · shown as a small square on the player, on computers and phones.')).toBeVisible();
+    // OP184 (batch 9): WebP is accepted.
+    await expect(page.getByText('Best square, at least 400 × 400 px · JPG, PNG or WebP · up to 5 MB · shown as a small square on the player, on computers and phones.')).toBeVisible();
   });
 
   test('gallery says 4:3 and that the edges are cut off; the old "shown as uploaded" text is gone', async ({ page }) => {

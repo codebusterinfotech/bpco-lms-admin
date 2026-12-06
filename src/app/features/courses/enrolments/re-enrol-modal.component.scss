@@ -1,5 +1,7 @@
 @use 'modal-shell';
 :host { display: contents; }
+/* OP189: shown when the enrolment being re-enrolled is completed. */
+.completed-note { margin-bottom: 1rem; padding: 0.625rem 0.875rem; border: 1px solid #BFDBFE; background: #EFF6FF; color: #1E3A8A; border-radius: 8px; font-size: 0.8125rem; line-height: 1.5; }
 
 .prev-card { border: 1px solid #E2E8F0; border-radius: 10px; background: #F8FAFC; padding: 0.875rem 1rem; margin-bottom: 1rem; }
 .prev-card__head { display: flex; justify-content: space-between; align-items: center; font-size: 0.6875rem; font-weight: 700; color: #64748B; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.625rem; }

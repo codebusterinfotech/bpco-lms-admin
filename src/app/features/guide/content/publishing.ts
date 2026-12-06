@@ -49,7 +49,7 @@ export const PUBLISHING: GuideTopicContent = {
           kind: 'list',
           items: [
             '**Course basics:** title, short description, cover image, category, owner.',
-            '**Curriculum:** at least one {{module}}; every module has lessons; every lesson has its content (a video, a file, text, images or a link). If the course has videos: no video failed to process (open the lesson and replace it).',
+            '**Curriculum:** at least one {{module}}; every module has lessons; every lesson has its content (a video, a file, text, images or a link); at least one lesson is required (without one, no learner can complete the course). If the course has videos: no video failed to process (open the lesson and replace it).',
             '**Assessments** (only if the course has quizzes): every quiz has questions; every question has a correct answer marked.',
             '**Delivery & certificate:** a {{drip}} mode is set (new courses start on Free). For scheduled drip: the unlock basis is set (see ((drip))).',
           ],

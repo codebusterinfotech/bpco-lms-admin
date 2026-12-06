@@ -66,6 +66,7 @@ export const CERTIFICATES: GuideTopicContent = {
             'If one fails for another reason, it is tried again every day.',
             'Learners are told when it is ready and find it under their certificates.',
             'If the course has a **Validity period**, the certificate shows its expiry date.',
+            'Turned certificates on after some learners already completed? You are asked first, then each of them gets a certificate, expiring on the same day as their completion.',
           ],
         },
       ],

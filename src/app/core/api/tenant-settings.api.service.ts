@@ -19,6 +19,8 @@ export interface TenantSettings {
   require_admin_2fa: boolean;
   /** OP160 step 11: the settings every new quiz starts with. */
   quiz_defaults: QuizSettings;
+  /** OP174: fixed unlock dates and unlock days open at 12:00 AM in this zone (IANA name). */
+  time_zone: string;
 }
 
 /** Tenant master settings + branding (Settings page). */

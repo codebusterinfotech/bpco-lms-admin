@@ -1,5 +1,7 @@
 // src/app/features/settings/settings.component.ts
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Select } from 'primeng/select';
 import { reasonOf } from '../../core/api/api-error';
 import { MessageService } from 'primeng/api';
 import { TenantSettingsApiService, TenantSettings } from '../../core/api/tenant-settings.api.service';
@@ -7,6 +9,7 @@ import { formatBytes, tooLargeMessage, withinLimit } from '../../core/upload/upl
 import { UploadLimitsStore } from '../../core/upload/upload-limits.store';
 import { QuizSettings } from '../../core/api/course.types';
 import { QuizSettingsFieldsComponent } from '../../shared/components/quiz-settings-fields/quiz-settings-fields.component';
+import { timeZoneOptions } from '../../shared/format/time-zones';
 
 /**
  * Tenant Settings — master switches. Starts with course-content policies;
@@ -14,7 +17,7 @@ import { QuizSettingsFieldsComponent } from '../../shared/components/quiz-settin
  */
 @Component({
   selector: 'app-settings',
-  imports: [QuizSettingsFieldsComponent],
+  imports: [QuizSettingsFieldsComponent, Select, FormsModule],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
 })
@@ -31,6 +34,8 @@ export class SettingsComponent implements OnInit {
   readonly logoBusy = signal(false);
   /** Cache-buster so the <img> refetches after upload/remove. */
   readonly logoTs = signal(Date.now());
+  /** OP174: every zone, searchable; the saved one is always in the list. */
+  readonly zoneOptions = computed(() => timeZoneOptions(this.settings()?.time_zone));
 
   logoSrc(): string | null {
     const url = this.settings()?.logo_url;
@@ -154,6 +159,23 @@ export class SettingsComponent implements OnInit {
     } catch (err) {
       this.settings.set(prev);
       this.toast.add({ severity: 'error', summary: 'Save failed', detail: reasonOf(err, 'Could not save the quiz defaults.'), life: 4000 });
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  /** OP174: the workspace time zone. Saved at once; on failure the saved zone comes back with the reason. */
+  async saveTimeZone(zone: string): Promise<void> {
+    const prev = this.settings();
+    if (!prev || this.saving() || !zone || zone === prev.time_zone) return;
+    this.saving.set(true);
+    this.settings.set({ ...prev, time_zone: zone });
+    try {
+      this.settings.set(await this.api.patch({ time_zone: zone }));
+      this.toast.add({ severity: 'success', summary: 'Time zone saved', detail: `Unlock dates now open at 12:00 AM, ${zone} time.`, life: 4000 });
+    } catch (err) {
+      this.settings.set(prev);
+      this.toast.add({ severity: 'error', summary: 'Save failed', detail: reasonOf(err, 'Could not save the time zone.'), life: 4000 });
     } finally {
       this.saving.set(false);
     }

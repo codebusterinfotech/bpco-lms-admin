@@ -446,8 +446,10 @@ test('OP97-22 Courses and content: written, with its sections, the 8 content typ
 
   // The 8 content types, one row each, in the order of the lesson type picker.
   const types = article(page).locator('section[data-section="types"] table');
-  await expect(types.locator('thead th')).toHaveText(['Type', 'What you add', 'Done when (by default)']);
+  await expect(types.locator('thead th')).toHaveText(['Type', 'What you add', 'Done when (Completion switch on, the default)']);
   await expect(types.locator('tbody th')).toHaveText(['Video', 'PDF', 'Audio', 'Text', 'Gallery', 'YouTube', 'Link', 'Quiz']);
+  // OP164 to OP167: the Completion switch Off is explained under the table.
+  await expect(article(page).locator('section[data-section="types"]')).toContainText('Switched off, the lesson is marked complete as soon as the learner opens it');
 
   // Bullet lists, glossary words and the Open link.
   await expect(article(page).locator('section[data-section="create"] ul.list li')).toHaveCount(4);

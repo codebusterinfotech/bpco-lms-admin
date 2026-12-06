@@ -1,7 +1,7 @@
 <div class="collab">
   <div class="collab__intro">
     <h2 class="collab__title">Who can edit this course</h2>
-    <p class="collab__sub">The owner has full control. Collaborators can edit lessons, modules, and quiz content but cannot change ownership, publish, or delete the course.</p>
+    <p class="collab__sub">The owner can edit everything, change Settings, publish and archive. Only a workspace admin can change the owner or collaborators, set the certificate's custom title, subtitle or signatory, or delete the course. Collaborators can edit the course details, modules, lessons and quizzes, including adding and deleting them. They can see Settings but cannot change them, and cannot publish, archive or delete the course.</p>
   </div>
 
   @if (error()) { <div class="err">{{ error() }}</div> }
@@ -24,7 +24,7 @@
           </div>
           <div class="user-email">{{ o.email }}</div>
         </div>
-        <span class="user-added">Full control · can't be removed</span>
+        <span class="user-added">Owner · can't be removed</span>
       </div>
     }
   </div>

@@ -22,6 +22,7 @@ import { ReEnrolModalComponent } from './re-enrol-modal.component';
 import { AttemptDetailModalComponent } from './attempt-detail-modal.component';
 import { HelpTipComponent } from '../../../shared/components/help-tip/help-tip.component';
 import { KeyActivateDirective } from '../../../shared/a11y/key-activate.directive';
+import { completionMethodClass, completionMethodLabel } from './completion-method';
 
 /** Learner enrolment detail (mockup 03). Full-page route. */
 @Component({
@@ -184,16 +185,8 @@ export class LearnerEnrolmentDetailComponent implements OnInit {
     };
     return map[t] ?? t;
   }
-  methodClass(m: string | null): string {
-    if (m === 'override') return 'lesson__method--override';
-    if (m === 'quiz_passed' || m === 'quiz_pass') return 'lesson__method--quiz-pass';
-    return 'lesson__method--engagement';
-  }
-  methodLabel(m: string | null): string {
-    if (m === 'override') return 'Override';
-    if (m === 'quiz_passed' || m === 'quiz_pass') return 'Quiz pass';
-    return 'Engagement';
-  }
+  readonly methodClass = completionMethodClass;
+  readonly methodLabel = completionMethodLabel;
   lessonRight(l: EnrolmentDetailLesson): string {
     if (l.content_type === 'quiz' && l.best_score_percent !== null) return `${l.best_score_percent}%`;
     if (l.status === 'not_started') return 'Not started';
@@ -326,9 +319,12 @@ export class LearnerEnrolmentDetailComponent implements OnInit {
   openCancel(): void { if (this.enrolment()?.status === 'active') this.showCancel.set(true); }
   /** OP144: the learner's other active enrolment in this course; the API refuses Re-enrol while it exists. */
   readonly currentEnrolmentId = computed(() => this.detail()?.active_enrolment_id ?? null);
+  /** OP189 (DEC-218 Q9): an archived course takes no new enrolments, so Re-enrol is not offered. */
+  readonly courseArchived = computed(() => this.detail()?.course.status === 'archived');
+  /** OP189: also for a completed enrolment (refresher training); the old completion and certificate stay. */
   readonly canReEnrol = computed(() => {
     const s = this.enrolment()?.status;
-    return (s === 'cancelled' || s === 'expired') && !this.currentEnrolmentId();
+    return (s === 'cancelled' || s === 'expired' || s === 'completed') && !this.currentEnrolmentId() && !this.courseArchived();
   });
   openReEnrol(): void {
     if (this.canReEnrol()) this.showReEnrol.set(true);

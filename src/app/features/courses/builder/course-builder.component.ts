@@ -18,6 +18,7 @@ import {
 } from '../../../core/api/course.types';
 import { apiError } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
+import { canManageCourse } from '../course-permissions';
 import { formatBytes, IMAGE_OPTIMISE_NOTE, tooLargeMessage, withinLimit } from '../../../core/upload/upload-limits';
 import { UploadLimitsStore } from '../../../core/upload/upload-limits.store';
 import { HasPendingChanges } from '../../../core/guards/pending-changes.guard';
@@ -47,7 +48,7 @@ interface TreeLesson {
   media_duration_seconds?: number | null;
   /** LF4: saved unlock day (scheduled courses). */
   unlock_offset_days?: number | null;
-  unlock_absolute_at?: string | null;
+  unlock_date?: string | null;
 }
 interface TreeModule {
   id: string;
@@ -55,7 +56,7 @@ interface TreeModule {
   sort_order: number;
   /** LF4: saved unlock day (scheduled courses). */
   unlock_offset_days?: number | null;
-  unlock_absolute_at?: string | null;
+  unlock_date?: string | null;
   lessons: TreeLesson[];
 }
 
@@ -117,14 +118,12 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   private authSvc = inject(AuthService);
   /** Assigning learners and enrolment changes are admin-only; an instructor sees enrolments read-only (LF3). */
   get isAdmin(): boolean { return this.authSvc.isAdminRole; }
+  /** OP188: the owner or a workspace admin may publish; a collaborator edits content only. */
+  get canManage(): boolean { return canManageCourse(this.isAdmin, this.authSvc.currentUser()?.id, this.course()?.owner?.id); }
   private modulesApi = inject(ModulesApiService);
   private lessonsApi = inject(LessonsApiService);
 
   readonly lessonTypeOptions = LESSON_TYPE_OPTIONS;
-  readonly completionOptions = [
-    { label: 'Mark complete', value: 'mark_complete' },
-    { label: 'Quiz passed', value: 'quiz_passed' },
-  ];
 
   readonly courseId = signal<string>('');
   readonly course = signal<CourseDetail | null>(null);
@@ -143,6 +142,8 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     return c.schedule_granularity === 'module' || c.schedule_granularity === 'lesson' ? c.schedule_granularity : null;
   });
   readonly unlockDateMode = computed(() => this.course()?.schedule_date_mode ?? null);
+  /** OP174: the workspace time zone named under fixed unlock dates. */
+  readonly workspaceTimeZone = signal('Asia/Kolkata');
   readonly selTreeLesson = computed(() => {
     const id = this.selLessonId();
     return id ? this.modules().flatMap((m) => m.lessons).find((l) => l.id === id) ?? null : null;
@@ -169,7 +170,6 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   readonly lMediaSecs = signal<number | null>(null);
   readonly isMediaLesson = computed(() => this.selType() === 'video' || this.selType() === 'audio');
   readonly clipLength = formatClipLength;
-  readonly lCompletion = signal<'mark_complete' | 'quiz_passed'>('mark_complete');
 
   readonly lessonIndex = computed(() => {
     const mod = this.selectedModule();
@@ -222,6 +222,8 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   readonly coverPreview = signal<string | null>(null);
   readonly thumbInfo = signal<string | null>(null);
   readonly thumbPreview = signal<string | null>(null);
+  /** OP195: true while a thumbnail Remove is saving (stops a double click). */
+  readonly thumbRemoving = signal(false);
 
   // module title inline edit
   readonly mTitle = signal('');
@@ -238,7 +240,10 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   readonly lessonCount = computed(() =>
     this.modules().reduce((sum, m) => sum + m.lessons.length, 0),
   );
-  readonly blockingCount = computed(() => this.readiness()?.blocking_issues.length ?? 0);
+  /** OP187 (user 2026-12-05): "N to go" counts the red rows the drawer shows, not the server's issues. */
+  readonly blockingCount = computed(
+    () => this.readiness()?.checklist.reduce((n, sec) => n + sec.gates.filter((g) => g.status === 'fail').length, 0) ?? 0,
+  );
   readonly selectedModule = computed(() =>
     this.modules().find((m) => m.id === this.selModuleId()) ?? null,
   );
@@ -321,6 +326,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     try {
       const tree = await this.api.tree(this.courseId());
       this.applyCourse(tree.course);
+      if (tree.workspace_time_zone) this.workspaceTimeZone.set(tree.workspace_time_zone);
       this.modules.set(
         [...tree.modules]
           .sort((a, b) => a.sort_order - b.sort_order)
@@ -329,7 +335,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
             title: m.title,
             sort_order: m.sort_order,
             unlock_offset_days: m.unlock_offset_days ?? null,
-            unlock_absolute_at: m.unlock_absolute_at ?? null,
+            unlock_date: m.unlock_date ?? null,
             lessons: [...m.lessons]
               .sort((a, b) => a.sort_order - b.sort_order)
               .map((l) => ({
@@ -341,7 +347,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
                 estimated_duration_minutes: l.estimated_duration_minutes,
                 media_duration_seconds: l.media_duration_seconds ?? null,
                 unlock_offset_days: l.unlock_offset_days ?? null,
-                unlock_absolute_at: l.unlock_absolute_at ?? null,
+                unlock_date: l.unlock_date ?? null,
               })),
           })),
       );
@@ -446,7 +452,6 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
       this.lDesc.set(full.description ?? '');
       this.lRequired.set(full.is_required);
       this.lEstTime.set(full.estimated_duration_minutes);
-      this.lCompletion.set(full.completion_criteria);
     } catch {
       /* non-fatal */
     }
@@ -468,9 +473,10 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     }
   }
 
-  private async saveLessonPatch(patch: Record<string, unknown>): Promise<void> {
+  /** Saves a lesson field; true when the API accepted it. */
+  private async saveLessonPatch(patch: Record<string, unknown>): Promise<boolean> {
     const id = this.selLessonId();
-    if (!id) return;
+    if (!id) return false;
     try {
       const updated = await this.autosave(() => this.lessonsApi.update(id, patch));
       // reflect title in the tree + selected display
@@ -490,8 +496,10 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
       );
       this.selTitle.set(updated.title);
       void this.refreshReadiness();
+      return true;
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not save the lesson.');
+      return false;
     }
   }
 
@@ -502,17 +510,16 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   saveLessonDesc(): void {
     void this.saveLessonPatch({ description: this.lDesc().trim() || null });
   }
-  toggleRequired(): void {
-    this.lRequired.update((v) => !v);
-    void this.saveLessonPatch({ is_required: this.lRequired() });
+  async toggleRequired(): Promise<void> {
+    const before = this.lRequired();
+    this.lRequired.set(!before);
+    // OP176: the API refuses to make the last required lesson of a published course Optional; the
+    // switch then shows the saved value again (the reason is in the error banner).
+    if (!(await this.saveLessonPatch({ is_required: !before }))) this.lRequired.set(before);
   }
   saveEstTime(): void {
     const v = this.lEstTime();
     void this.saveLessonPatch({ estimated_duration_minutes: v === null || (v as unknown as string) === '' ? null : Number(v) });
-  }
-  setCompletion(v: string): void {
-    this.lCompletion.set(v as 'mark_complete' | 'quiz_passed');
-    void this.saveLessonPatch({ completion_criteria: v });
   }
   toggleExpand(id: string, ev: Event): void {
     ev.stopPropagation();
@@ -711,6 +718,21 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     reader.readAsDataURL(file);
   }
 
+  /** OP195: clears the optional square thumbnail; learners then see the cover cut to a square. */
+  async removeThumb(): Promise<void> {
+    if (this.thumbRemoving()) return;
+    this.thumbRemoving.set(true);
+    try {
+      this.course.set(await this.autosave(() => this.api.update(this.courseId(), { thumbnail_url: null })));
+      this.thumbPreview.set(null);
+      this.thumbInfo.set('Thumbnail removed.');
+    } catch (err) {
+      this.thumbInfo.set(apiError(err).message ?? 'Could not remove the thumbnail.');
+    } finally {
+      this.thumbRemoving.set(false);
+    }
+  }
+
   // ---- module inline title ----
   async saveModuleTitle(): Promise<void> {
     const m = this.selectedModule();
@@ -897,6 +919,18 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   }
   closePublish(): void {
     this.publishOpen.set(false);
+  }
+  /** OP187: a lesson named under a red row opens in the Content tab. */
+  openLessonFromChecklist(lessonId: string): void {
+    for (const m of this.modules()) {
+      const l = m.lessons.find((x) => x.id === lessonId);
+      if (!l) continue;
+      this.closePublish();
+      if (this.tab() !== 'content') this.setTab('content');
+      this.expanded.update((s) => new Set(s).add(m.id));
+      this.selectLesson(l, m.id);
+      return;
+    }
   }
   sectionPass(s: ChecklistSection): number {
     return s.gates.filter((g) => g.status === 'pass').length;

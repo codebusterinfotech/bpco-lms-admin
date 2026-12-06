@@ -41,7 +41,7 @@ export const GUIDE_FIXES: readonly GuideFix[] = [
   {
     id: 're-enrol-greyed', topic: 'enrolments', roles: ['admin'],
     question: 'Re-enrol is greyed out',
-    why: 'Re-enrol is for a cancelled or expired enrolment, and the person must have no newer active enrolment in the course.',
+    why: 'Re-enrol is for a cancelled, expired or completed enrolment on a course that is not archived, and the person must have no newer active enrolment in the course.',
     fix: 'If it says "Already re-enrolled", click [[Open current enrolment]] under it to go to the active one.',
   },
   {

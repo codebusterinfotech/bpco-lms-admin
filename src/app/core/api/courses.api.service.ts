@@ -72,6 +72,11 @@ export class CoursesApiService {
     );
   }
 
+  /** OP189: Published again, or Draft if it was never published. */
+  unarchive(id: string): Promise<CourseDetail> {
+    return firstValueFrom(this.http.post<CourseDetail>(`${this.base}/${id}/unarchive`, {}));
+  }
+
   /**
    * LF35: delete a course. `confirm=delete` is what the admin typed (the API checks it too);
    * `force` is the "I understand" tick when learners are enrolled. The delete window shows its

@@ -37,6 +37,8 @@ export interface CourseListItem {
   module_count: number;
   lesson_count: number;
   enrolment_count: number;
+  /** OP198: learners who still have the course in My Courses (active, completed or expired), each once. */
+  learners_with_course: number;
   storage_bytes: number;
   published_at: string | null;
   archived_at: string | null;
@@ -57,9 +59,9 @@ export interface CourseDetail extends CourseListItem {
   schedule_granularity?: string | null;
   /** LF4: 'relative_enrolment' or 'absolute' in the scheduled modes. */
   schedule_date_mode?: string | null;
-  completion_quiz_id: string | null;
-  certificate_trigger: string;
   issues_certificate?: boolean;
+  /** OP197: completed learners with no certificate; Settings asks before turning certificates on when above 0. */
+  completed_without_certificate_count?: number;
   certificate_template_override_title?: string | null;
   certificate_template_override_subtitle?: string | null;
   certificate_signatory_override_id?: string | null;
@@ -104,7 +106,6 @@ export type LessonContentType =
   | 'youtube'
   | 'external_link';
 
-export type CompletionCriteria = 'mark_complete' | 'quiz_passed';
 
 export interface ModuleDto {
   id: string;
@@ -115,7 +116,7 @@ export interface ModuleDto {
   lesson_count: number;
   storage_bytes: number;
   unlock_offset_days: number | null;
-  unlock_absolute_at: string | null;
+  unlock_date: string | null;
   is_required: boolean;
   completion_rule_override: string | null;
   created_at: string;
@@ -132,9 +133,10 @@ export interface LessonDto {
   sort_order: number;
   is_required: boolean;
   estimated_duration_minutes: number | null;
-  completion_criteria: CompletionCriteria;
+  /** OP164: the Completion switch Off = completed when the learner opens it. */
+  complete_on_open: boolean;
   unlock_offset_days: number | null;
-  unlock_absolute_at: string | null;
+  unlock_date: string | null;
   storage_bytes: number;
   content_complete: boolean;
   content: unknown;
@@ -145,7 +147,6 @@ export interface LessonDto {
 export interface TextContent {
   lesson_id: string;
   content_html: string;
-  auto_complete_on_scroll: boolean;
 }
 
 export interface YoutubeContent {
@@ -330,6 +331,8 @@ export interface ChecklistGate {
   status: 'pass' | 'fail';
   sub?: string;
   fix_field?: string;
+  /** OP187: on a failing row, the lessons it is about (listed and linked in the drawer). */
+  items?: { id: string; title: string }[];
 }
 
 export interface ChecklistSection {
@@ -355,7 +358,7 @@ export interface DestructiveImpact {
   would_complete?: number;
   /** OP96: false when the API will refuse this delete; the reason says why. */
   can_delete?: boolean;
-  blocked_reason?: 'lesson_has_learner_progress' | 'module_has_learner_progress' | null;
+  blocked_reason?: 'last_required_lesson' | 'lesson_has_learner_progress' | 'module_has_learner_progress' | null;
   /** OP156: the workspace's days the files are kept (instructors cannot read the settings). */
   retention_days?: number;
 }
@@ -379,12 +382,12 @@ export type UpdateCoursePayload = Partial<{
   drip_mode: string;
   schedule_granularity: string | null;
   schedule_date_mode: string | null;
-  completion_quiz_id: string | null;
-  certificate_trigger: string;
   signatory_name_override: string | null;
   signatory_title_override: string | null;
   signatory_image_url_override: string | null;
   issues_certificate: boolean;
+  /** OP197: sent with issues_certificate: true after the admin confirmed issuing to earlier completers. */
+  issue_to_completed: boolean;
   certificate_template_override_title: string | null;
   certificate_template_override_subtitle: string | null;
   certificate_signatory_override_id: string | null;
@@ -410,7 +413,7 @@ export interface PreviewLesson {
   is_required: boolean;
   /** LF4: saved unlock day (scheduled courses). */
   unlock_offset_days?: number | null;
-  unlock_absolute_at?: string | null;
+  unlock_date?: string | null;
 }
 
 export interface PreviewModule {
@@ -419,12 +422,14 @@ export interface PreviewModule {
   sort_order: number;
   /** LF4: saved unlock day (scheduled courses). */
   unlock_offset_days?: number | null;
-  unlock_absolute_at?: string | null;
+  unlock_date?: string | null;
   lessons: PreviewLesson[];
 }
 
 export interface PreviewTree {
   course: CourseDetail;
+  /** OP174: fixed unlock days open at 12:00 AM in this zone. */
+  workspace_time_zone?: string;
   modules: PreviewModule[];
 }
 

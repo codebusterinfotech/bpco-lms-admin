@@ -19,6 +19,9 @@
 
     <div class="modal__body">
       @if (error()) { <div class="submit-error">{{ error() }}</div> }
+      @if (prevCompleted) {
+        <div class="completed-note" role="note" data-testid="re-enrol-completed-note">This learner already completed this course. Their completion and certificate stay as a record. The new enrolment starts fresh at 0%, so they do the course again.</div>
+      }
 
       <!-- Previous enrolment snapshot -->
       <div class="prev-card">
@@ -33,7 +36,8 @@
         </div>
       </div>
 
-      <!-- Preserve toggle -->
+      <!-- Preserve toggle (OP189: not for a completed enrolment, which always starts fresh) -->
+      @if (!prevCompleted) {
       <div class="section-label">Previous progress</div>
       <div class="preserve-cards">
         <label class="preserve-card" [class.preserve-card--selected]="preserve()">
@@ -51,6 +55,7 @@
           </div>
         </label>
       </div>
+      }
 
       <div class="warn-strip">Quiz attempts and scores never copy across enrolments. The learner will need to retake quizzes for certificate eligibility. With either choice, timed unlocks (drip) count again from the re-enrol day.</div>
 

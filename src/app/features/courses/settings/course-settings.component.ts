@@ -1,6 +1,8 @@
 // src/app/features/courses/settings/course-settings.component.ts
-import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output, WritableSignal, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ConfirmationService } from 'primeng/api';
+import { ConfirmDialog } from 'primeng/confirmdialog';
 import { Select } from 'primeng/select';
 import { SelectAutoFilterDirective } from '../../../shared/select-auto-filter.directive';
 import { HelpTipComponent } from '../../../shared/components/help-tip/help-tip.component';
@@ -10,9 +12,12 @@ import { CategoriesApiService } from '../../../core/api/categories.api.service';
 import { UsersApiService } from '../../../core/api/users.api.service';
 import { CertificatesApiService, CertTemplate } from '../../../core/api/certificates.api.service';
 import { CourseDetail, UpdateCoursePayload } from '../../../core/api/course.types';
+import { UserDto } from '../../../core/api/org.types';
 import { apiError } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { KeyActivateDirective } from '../../../shared/a11y/key-activate.directive';
+import { authoringUsers, canManageCourse } from '../course-permissions';
+import { ARCHIVE_CONFIRM, unarchiveConfirm } from '../course-archive';
 
 interface Opt { label: string; value: string; }
 type Section = 'general' | 'delivery' | 'completion' | 'certificate' | 'objectives' | 'danger';
@@ -20,7 +25,7 @@ type Section = 'general' | 'delivery' | 'completion' | 'certificate' | 'objectiv
 /** Course settings tab (Module 3, mockup 05-course-settings). Autosaves per field. */
 @Component({
   selector: 'app-course-settings',
-  imports: [KeyActivateDirective, SelectAutoFilterDirective, FormsModule, Select, HelpTipComponent, HelpDialogComponent],
+  imports: [KeyActivateDirective, SelectAutoFilterDirective, FormsModule, Select, ConfirmDialog, HelpTipComponent, HelpDialogComponent],
   templateUrl: './course-settings.component.html',
   styleUrl: './course-settings.component.scss',
 })
@@ -33,12 +38,27 @@ export class CourseSettingsComponent implements OnInit {
   private usersApi = inject(UsersApiService);
   private certApi = inject(CertificatesApiService);
   private auth = inject(AuthService);
+  private confirm = inject(ConfirmationService);
   /** Owner change, certificate overrides and their lists are admin-only (LF3: an instructor edits the rest). */
   get isAdmin(): boolean { return this.auth.isAdminRole; }
+  /** OP188: the owner or a workspace admin may change settings; a collaborator only sees them. */
+  get canManage(): boolean { return canManageCourse(this.isAdmin, this.auth.currentUser()?.id, this.course.owner?.id); }
+  /** OP189: an archived course is read-only until it is unarchived. */
+  get isArchived(): boolean { return this.course.status === 'archived'; }
+  /** Every field is shown but cannot be changed (a collaborator, or an archived course). */
+  get readOnly(): boolean { return !this.canManage || this.isArchived; }
+  /** The line at the top of a read-only Settings page (wording agreed 2026-12-05). */
+  get readOnlyNote(): string | null {
+    if (this.isArchived)
+      return this.canManage
+        ? 'This course is archived, so nothing in it can be changed. To make changes, unarchive it in Danger zone below.'
+        : 'This course is archived, so nothing in it can be changed. The course owner or a workspace admin can unarchive it.';
+    return this.canManage ? null : 'Only the course owner or a workspace admin can change these settings.';
+  }
 
   readonly dripModes: { value: string; label: string; sub: string }[] = [
     { value: 'free', label: 'Free', sub: 'All lessons unlocked immediately on enrolment.' },
-    { value: 'sequential_lesson', label: 'Sequential — by lesson', sub: 'Each lesson unlocks after the previous one is completed.' },
+    { value: 'sequential_lesson', label: 'Sequential — by lesson', sub: 'Each lesson opens when the required lessons before it are completed.' },
     { value: 'sequential_module', label: 'Sequential — by module', sub: 'Lessons within a module are free; modules unlock in order.' },
     { value: 'scheduled', label: 'Scheduled', sub: 'Content unlocks on a date or N days after enrolment.' },
     { value: 'scheduled_and_sequential', label: 'Scheduled + sequential', sub: 'Both rules apply — the later constraint wins.' },
@@ -62,15 +82,14 @@ export class CourseSettingsComponent implements OnInit {
     { label: 'All lessons, read-only', value: 'all' },
     { label: 'No lessons', value: 'none' },
   ];
-  readonly certOptions: Opt[] = [
-    { label: 'No certificate', value: 'none' },
-    { label: 'On course completion', value: 'on_completion' },
-    { label: 'On quiz pass', value: 'on_quiz_pass' },
-    { label: 'Both — issue when either is true', value: 'both' },
-  ];
-
   readonly categoryOptions = signal<Opt[]>([]);
-  readonly userOptions = signal<Opt[]>([]);
+  /** Active users, loaded once for the owner picker. */
+  private readonly allUsers = signal<UserDto[]>([]);
+  /** OP196: only admins and instructors can own a course; the current owner is not offered. */
+  private readonly ownerId = signal<string | null>(null);
+  readonly ownerOptions = computed<Opt[]>(() =>
+    authoringUsers(this.allUsers(), [this.ownerId()]).map((u) => ({ label: `${u.name} · ${u.email}`, value: u.id })),
+  );
   // LF82 (user 2026-11-22): category is mandatory, so there is no "No category" choice.
   readonly categoryFormOptions = computed<Opt[]>(() => this.categoryOptions());
 
@@ -84,7 +103,6 @@ export class CourseSettingsComponent implements OnInit {
   readonly validityDays = signal<number | null>(null);
   readonly reEnrol = signal('none');
   readonly closedAccess = signal('completed_only');
-  readonly certTrigger = signal('on_completion');
   readonly signatoryOverride = signal(false);
   readonly signatoryName = signal('');
   readonly signatoryTitle = signal('');
@@ -109,8 +127,10 @@ export class CourseSettingsComponent implements OnInit {
   // LF43: the slug is a short name only; no page or link uses it yet, so no "/c/" address is shown.
   readonly slugHelp = 'A short name for this course, made from the title. You can change it until you publish.';
   readonly granularityHelp = 'Per module: set one unlock day on each module, and all its lessons open together. Per lesson: set it on each lesson.';
-  /** LF5 (DEC-106): validity counts from completion. */
-  readonly validityHelp = 'How long a completion counts. When it runs out, the course shows as Expired for the learner and must be done again; their progress is kept, and what they can still open is set in After access ends. Empty means a completion never expires.';
+  /** LF5 (DEC-106): validity counts from completion. OP193: wording agreed with the user 2026-12-05. */
+  readonly validityHelp = 'How long a completion counts. When it runs out, the course shows as Expired for the learner; their progress is kept, and what they can still open is set in After access ends. Whether they do the course again is set in Re-enrolment policy. Empty means a completion never expires. A change applies to completions from now on; learners who already completed keep their end date.';
+  /** OP194: wording agreed with the user 2026-12-05. */
+  readonly dueHelp = "Days after enrolment by which the learner should finish. Used when enrolling from Users, the manager's Enrol team, and auto re-enrol, and suggested in Assign learners, where you can change it. Empty means no due date. A change applies to enrolments from now on.";
   /** LF12 (DEC-107): what happens when a completion expires. */
   readonly reEnrolHelp = "What happens when a learner's completion expires (see Validity period). None: the course just shows as Expired. Notify only: the learner and the admins get a notice, and an admin re-enrols them. Auto re-enrol: the learner is enrolled again at once and starts fresh (all lessons and quizzes again), with the course's default due date. If the learner is deactivated or the course is not published, admins get a notice instead.";
   /** SEC69 (batch 33): wording agreed with the user 2026-11-26. */
@@ -121,12 +141,10 @@ export class CourseSettingsComponent implements OnInit {
   readonly isScheduled = computed(() =>
     ['scheduled', 'scheduled_and_sequential'].includes(this.dripMode()),
   );
-  readonly certNeedsQuiz = computed(() =>
-    ['on_quiz_pass', 'both'].includes(this.certTrigger()),
-  );
 
   async ngOnInit(): Promise<void> {
     const c = this.course;
+    this.ownerId.set(c.owner?.id ?? null);
     this.categoryId.set(c.category?.id ?? null);
     this.duration.set(c.estimated_duration_minutes);
     this.slug.set(c.slug);
@@ -139,7 +157,6 @@ export class CourseSettingsComponent implements OnInit {
     this.validityDays.set(c.validity_period_days);
     this.reEnrol.set(c.re_enrolment_policy);
     this.closedAccess.set(c.closed_access ?? 'completed_only');
-    this.certTrigger.set(c.certificate_trigger);
     this.issuesCert.set(c.issues_certificate ?? true);
     this.ovrTitle.set(c.certificate_template_override_title ?? '');
     this.ovrSubtitle.set(c.certificate_template_override_subtitle ?? '');
@@ -158,12 +175,12 @@ export class CourseSettingsComponent implements OnInit {
       this.categoryOptions.set(cats.items.map((x) => ({ label: x.name, value: x.id })));
     } catch { /* non-fatal */ }
     if (this.isAdmin) try {
-      const users = await this.usersApi.listAll({ status: 'active' });
-      this.userOptions.set(users.map((u) => ({ label: `${u.name} · ${u.email}`, value: u.id })));
+      this.allUsers.set(await this.usersApi.listAll({ status: 'active' }));
     } catch { /* non-fatal */ }
   }
 
   private async savePatch(patch: UpdateCoursePayload): Promise<void> {
+    if (this.readOnly) return; // OP188: nothing a read-only page could send would be accepted
     this.error.set(null);
     try {
       this.course = await this.api.update(this.course.id, patch);
@@ -189,13 +206,40 @@ export class CourseSettingsComponent implements OnInit {
   onValidity(): void { void this.savePatch({ validity_period_days: this.numOrNull(this.validityDays()) }); }
   onReEnrol(v: string): void { this.reEnrol.set(v); void this.savePatch({ re_enrolment_policy: v }); }
   onClosedAccess(v: 'completed_only' | 'all' | 'none'): void { this.closedAccess.set(v); void this.savePatch({ closed_access: v }); }
-  onCert(v: string): void { this.certTrigger.set(v); void this.savePatch({ certificate_trigger: v }); }
 
   // ---- M6 certificate config ----
-  toggleIssues(): void {
-    this.issuesCert.update((v) => !v);
-    if (!this.issuesCert()) this.advancedOpen.set(false);
-    void this.savePatch({ issues_certificate: this.issuesCert() });
+  async toggleIssues(ev?: Event): Promise<void> {
+    if (this.readOnly) return;
+    if (!this.issuesCert()) {
+      // OP197 (user 2026-12-05): learners who already completed get their certificate too, but
+      // only after the admin confirms. The count is read fresh, so it is never out of date.
+      const box = ev?.target as HTMLInputElement | undefined;
+      if (box) box.checked = false; // stays off until saved
+      let n = 0;
+      try { n = (await this.api.get(this.course.id)).completed_without_certificate_count ?? 0; } catch { /* the save below decides */ }
+      if (n > 0) {
+        this.confirm.confirm({
+          key: 'cert-on',
+          header: 'Issue certificates to learners who already completed?',
+          message: certificatesOnMessage(n),
+          acceptLabel: 'Turn on and issue',
+          rejectLabel: 'Cancel',
+          accept: () => void this.saveIssues(true, true),
+        });
+        return;
+      }
+      await this.saveIssues(true, false);
+      return;
+    }
+    this.advancedOpen.set(false);
+    await this.saveIssues(false, false);
+  }
+
+  /** Saves the certificate switch; the switch then shows what the server holds. */
+  private async saveIssues(on: boolean, issueToCompleted: boolean): Promise<void> {
+    this.issuesCert.set(on);
+    await this.savePatch(issueToCompleted ? { issues_certificate: on, issue_to_completed: true } : { issues_certificate: on });
+    this.issuesCert.set(this.course.issues_certificate ?? true);
   }
   toggleAdvanced(): void { this.advancedOpen.update((v) => !v); }
   onOvrTitle(): void { void this.savePatch({ certificate_template_override_title: this.ovrTitle().trim() || null }); }
@@ -211,7 +255,39 @@ export class CourseSettingsComponent implements OnInit {
   hasDefaultSignatory(): boolean { return !!this.certTemplate()?.default_signatory; }
   signatoryFormOptions(): Opt[] { return [{ label: 'Use workspace default', value: '' }, ...this.sigOptions()]; }
 
+  /**
+   * OP170 (DEC-218 Q5, user 2026-12-03 a): a change to the drip mode, unlock granularity or date
+   * basis of a published course that has learners is confirmed first. Nothing is saved until then;
+   * Cancel (or closing the box) keeps the old value.
+   */
+  private confirmDripChange(apply: () => void, undo: () => void): void {
+    if (this.course.status !== 'published' || !this.course.enrolment_count) {
+      apply();
+      return;
+    }
+    this.confirm.confirm({
+      key: 'drip-change',
+      header: 'Change how lessons open?',
+      message: 'This course is published and has learners. Learners keep the lessons they have completed. Unfinished lessons follow the new rule.',
+      acceptLabel: 'Change it',
+      rejectLabel: 'Cancel',
+      accept: apply,
+      reject: undo,
+    });
+  }
+
+  /** Shows the saved value again in a dropdown whose change was cancelled. */
+  private restoreSelect(sig: WritableSignal<string | null>, old: string | null): void {
+    sig.set(null);
+    setTimeout(() => sig.set(old));
+  }
+
   setDrip(value: string): void {
+    if (this.readOnly || value === this.dripMode()) return; // the selected card: nothing changes
+    this.confirmDripChange(() => this.applyDrip(value), () => undefined);
+  }
+
+  private applyDrip(value: string): void {
     this.dripMode.set(value);
     const patch: UpdateCoursePayload = { drip_mode: value };
     if (['scheduled', 'scheduled_and_sequential'].includes(value)) {
@@ -228,8 +304,22 @@ export class CourseSettingsComponent implements OnInit {
     }
     void this.savePatch(patch);
   }
-  onGranularity(v: string): void { this.scheduleGranularity.set(v); void this.savePatch({ schedule_granularity: v }); }
-  onDateMode(v: string): void { this.scheduleDateMode.set(v); void this.savePatch({ schedule_date_mode: v }); }
+  onGranularity(v: string): void {
+    const old = this.scheduleGranularity();
+    if (v === old) return;
+    this.confirmDripChange(
+      () => { this.scheduleGranularity.set(v); void this.savePatch({ schedule_granularity: v }); },
+      () => this.restoreSelect(this.scheduleGranularity, old),
+    );
+  }
+  onDateMode(v: string): void {
+    const old = this.scheduleDateMode();
+    if (v === old) return;
+    this.confirmDripChange(
+      () => { this.scheduleDateMode.set(v); void this.savePatch({ schedule_date_mode: v }); },
+      () => this.restoreSelect(this.scheduleDateMode, old),
+    );
+  }
 
   toggleSignatory(): void {
     this.signatoryOverride.update((v) => !v);
@@ -252,6 +342,7 @@ export class CourseSettingsComponent implements OnInit {
     this.error.set(null);
     try {
       this.course = await this.api.reassignOwner(this.course.id, this.reassignTo);
+      this.ownerId.set(this.course.owner?.id ?? null); // OP196: the new owner leaves the list, the old one comes back
       this.reassignTo = null;
       this.saved.emit();
     } catch (err) {
@@ -261,14 +352,38 @@ export class CourseSettingsComponent implements OnInit {
     }
   }
 
-  async archive(): Promise<void> {
-    this.error.set(null);
-    try {
-      this.course = await this.api.archive(this.course.id);
-      this.saved.emit();
-    } catch (err) {
-      this.error.set(apiError(err).message ?? 'Could not archive the course.');
-    }
+  /** OP189: asks first; Cancel (or closing the box) changes nothing. */
+  archive(): void {
+    this.confirm.confirm({
+      key: 'course-archive',
+      ...ARCHIVE_CONFIRM,
+      acceptButtonStyleClass: 'p-button-danger',
+      accept: async () => {
+        this.error.set(null);
+        try {
+          this.course = await this.api.archive(this.course.id);
+          this.saved.emit();
+        } catch (err) {
+          this.error.set(apiError(err).message ?? 'Could not archive the course.');
+        }
+      },
+    });
+  }
+  /** OP189: back to Published, or to Draft if it was never published. */
+  unarchive(): void {
+    this.confirm.confirm({
+      key: 'course-archive',
+      ...unarchiveConfirm(!!this.course.published_at),
+      accept: async () => {
+        this.error.set(null);
+        try {
+          this.course = await this.api.unarchive(this.course.id);
+          this.saved.emit();
+        } catch (err) {
+          this.error.set(apiError(err).message ?? 'Could not unarchive the course.');
+        }
+      },
+    });
   }
 
   jumpTo(section: Section): void {
@@ -284,4 +399,9 @@ export class CourseSettingsComponent implements OnInit {
   private numOrNull(v: number | null): number | null {
     return v === null || (v as unknown as string) === '' ? null : Number(v);
   }
+}
+
+/** OP197: the confirm box text (wording agreed with the user 2026-12-05). */
+export function certificatesOnMessage(n: number): string {
+  return `${n} learner${n === 1 ? '' : 's'} completed this course while certificates were off. Turning certificates on issues a certificate to each of them now, and each gets a "Certificate earned" notice. Their certificate expires on the same day as their completion, as set by Validity period.`;
 }

@@ -4,8 +4,10 @@
 // editor (lesson-editor.component.*), collaborators (course-collaborators.component.html), upload limits
 // (LF83 migration 1931000000000), API CourseAccessGuard and publish-validator (cover required), lesson
 // is_required default, learner completion rules (learner-runtime.service.ts completionProblem).
-// Left out on purpose until fixed: switching a YouTube, PDF or Gallery rule off (OP147), lesson
-// "Completion mode" (OP148), whether collaborators may publish (OP149), Duplicate and Preview (not built).
+// OP164 to OP167 (batch 2): the lesson's Completion switch (Off = complete on opening) replaces the
+// old per-type rule switches and the "Completion mode" dropdown (OP147, OP148 closed into them).
+// OP188 (batch 5, wording agreed 2026-12-05): collaborators edit content only; Settings, publish and
+// archive are for the owner and admins. Left out on purpose: Duplicate and Preview (not built).
 import { GuideTopicContent } from '../guide.types';
 
 const BUILDERS = ['admin', 'instructor'] as const;
@@ -84,7 +86,7 @@ export const COURSES: GuideTopicContent = {
           kind: 'list',
           items: [
             '**Content:** modules, lessons and the course basics. This topic.',
-            '**Settings:** category, slug, owner, drip and unlock rules, validity, what learners see after access ends, certificate and learning objectives. See ((drip)) and ((certificates)).',
+            '**Settings:** category, slug, owner, drip and unlock rules, validity, what learners see after access ends, and the certificate. See ((drip)) and ((certificates)).',
             '**Collaborators:** who else can edit this course.',
             '**Enrolments:** who is enrolled. See ((enrolments)).',
             '**Analytics:** how learners are doing in this course.',
@@ -101,8 +103,8 @@ export const COURSES: GuideTopicContent = {
         {
           kind: 'list',
           items: [
-            '**Cover image** (required to publish): 16:9, at least 1280 × 720 px, JPG or PNG. Learners see it cropped, so keep the main subject and any text in the centre.',
-            '**Square thumbnail** (optional): 1:1, at least 400 × 400 px. Used in the small square tiles on the learner Home page and on phones. If empty, the cover is cut to a square.',
+            '**Cover image** (required to publish): 16:9 is best, at least 1280 × 720 px, JPG, PNG or WebP. Learners see it cropped, so keep the main subject and any text in the centre.',
+            '**Square thumbnail** (optional): 1:1 is best, at least 400 × 400 px, JPG, PNG or WebP. Used in the small square tiles on the learner Home page and on phones. If empty, the cover is cut to a square.',
             '**Title** and **Short description** (required).',
             '**Full description** (optional): shown on the course page learners see. You can make text bold, italic or underlined, and add links.',
           ],
@@ -127,7 +129,7 @@ export const COURSES: GuideTopicContent = {
         {
           kind: 'list',
           items: [
-            '**Required:** on by default. A course is complete when all its required lessons are done; optional lessons do not count.',
+            '**Required:** on by default. A course is complete when all its required lessons are done; optional lessons do not count. A change counts for learners at once. A published course keeps at least one required lesson: the last one cannot be made optional or deleted.',
             '**Estimated time:** in minutes. For video and audio it is read from the file.',
           ],
         },
@@ -141,17 +143,21 @@ export const COURSES: GuideTopicContent = {
       blocks: [
         {
           kind: 'table',
-          head: ['Type', 'What you add', 'Done when (by default)'],
+          head: ['Type', 'What you add', 'Done when (Completion switch on, the default)'],
           rows: [
-            ['**Video**', 'An MP4, WebM or MOV file. It is processed after upload and plays once ready; you can leave the page while it processes.', 'The learner watches 90%. You can change the percentage or turn the rule off.'],
-            ['**PDF**', 'A PDF file. The page count is read from the file; **Preview PDF** opens it.', 'The learner reaches the last page. You can set a smaller number of pages.'],
-            ['**Audio**', 'An MP3 or M4A file, with an optional square cover image.', 'The learner listens to 90%. You can change it or turn it off.'],
-            ['**Text**', 'An article written in the editor. The word count and size show at the bottom.', 'The learner scrolls to the end. If you turn auto-complete off, they press [[Mark complete]] at the end.'],
-            ['**Gallery**', 'Up to 50 images (JPG, PNG, WebP or GIF), each with an optional caption. Drag to reorder. Learners see each image in a 4:3 frame and can tap to see all of it.', 'The learner views every image. You can set a smaller number.'],
-            ['**YouTube**', 'A YouTube link (`youtube.com/watch?v=…` or `youtu.be/…`).', 'The learner watches 90%. Watch tracking on YouTube is approximate.'],
-            ['**Link**', 'A web address (http or https only), an optional button label (default "Open resource") and a short description. It opens in a new tab.', 'The learner opens the link and confirms.'],
-            ['**Quiz**', 'Questions. See ((quizzes)).', 'The learner passes the quiz.'],
+            ['**Video**', 'An MP4, WebM or MOV file. It is processed after upload and plays once ready; you can leave the page while it processes.', 'The learner watches 90%, then presses [[Mark complete]]. You can change the percentage.'],
+            ['**PDF**', 'A PDF file. The page count is read from the file; **Preview PDF** opens it.', 'The learner reaches the last page, then it completes by itself. You can set an earlier page. Set to the last page, it follows a longer PDF uploaded later.'],
+            ['**Audio**', 'An MP3 or M4A file, with an optional square cover image.', 'The learner listens to 90%, then presses [[Mark complete]]. You can change the percentage.'],
+            ['**Text**', 'An article written in the editor. The word count and size show at the bottom.', 'The learner scrolls to the end, then it completes by itself.'],
+            ['**Gallery**', 'Up to 50 images (JPG, PNG, WebP or GIF), each with an optional caption. Drag to reorder. Learners see each image in a 4:3 frame and can tap to see all of it.', 'The learner views every image, then presses [[Mark complete]]. You can set a smaller number. Set to all images, it includes images added later.'],
+            ['**YouTube**', 'A YouTube link (`youtube.com/watch?v=…` or `youtu.be/…`).', 'The learner watches 90%, then presses [[Mark complete]]. You can change the percentage. Only the seconds really played count; skipping ahead adds nothing. If a learner’s browser blocks YouTube tracking, they cannot complete this lesson until they allow it; turn the Completion switch off if that is a problem.'],
+            ['**Link**', 'A web address (http or https only), an optional button label (default "Open resource") and a short description. It opens in a new tab.', 'The learner clicks the link button, then it completes by itself. Opening the lesson page alone is not enough.'],
+            ['**Quiz**', 'Questions. See ((quizzes)).', 'The learner passes the quiz. A quiz has no Completion switch.'],
           ],
+        },
+        {
+          kind: 'p',
+          text: 'Each lesson except a quiz has a **Completion** switch in its editor. Switched off, the lesson is marked complete as soon as the learner opens it, with nothing to watch, read, view or click. Need a quiz pass before the learner moves on? Add a required quiz lesson after it and set drip to Sequential.',
         },
       ],
     },
@@ -179,7 +185,8 @@ export const COURSES: GuideTopicContent = {
         {
           kind: 'list',
           items: [
-            "A {{collaborator}} can edit the course's modules, lessons and quizzes. They cannot change the owner or delete the course.",
+            'A {{collaborator}} can edit the course details, modules, lessons and quizzes, including adding and deleting them. They can see **Settings** but cannot change them, and cannot publish, archive or delete the course.',
+            "The owner can edit everything, change **Settings**, publish and archive. Only an admin can change the owner or collaborators, set the certificate's custom title, subtitle or signatory, or delete the course.",
             'Only admins can add or remove collaborators. A collaborator must be an admin or an instructor.',
           ],
         },

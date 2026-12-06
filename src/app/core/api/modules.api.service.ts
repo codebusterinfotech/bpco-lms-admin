@@ -14,7 +14,7 @@ export type UpdateModulePayload = Partial<{
   title: string;
   description: string | null;
   unlock_offset_days: number | null;
-  unlock_absolute_at: string | null;
+  unlock_date: string | null;
 }>;
 
 /** Module 3 module endpoints (admin). */

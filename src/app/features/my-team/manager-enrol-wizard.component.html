@@ -111,6 +111,9 @@
           Due date <span class="due-block__label-optional">optional</span>
         </div>
         <div class="due-input-row">
+          @if (courseDefaultDays() != null) {
+            <span role="button" tabindex="0" appKeyActivate class="due-quick-chip" [class.due-quick-chip--active]="dueChipActive('default')" (click)="setDueDefault()" data-testid="due-chip-default">{{ courseDefaultLabel() }}</span>
+          }
           <span role="button" tabindex="0" appKeyActivate class="due-quick-chip" [class.due-quick-chip--active]="dueChipActive('none')" (click)="setDueNone()">No due date</span>
           <span role="button" tabindex="0" appKeyActivate class="due-quick-chip" [class.due-quick-chip--active]="dueChipActive('7')" (click)="setDueRelative(7)">+7 days</span>
           <span role="button" tabindex="0" appKeyActivate class="due-quick-chip" [class.due-quick-chip--active]="dueChipActive('14')" (click)="setDueRelative(14)">+14 days</span>
