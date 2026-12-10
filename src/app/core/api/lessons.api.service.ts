@@ -7,6 +7,7 @@ import {
   LessonContentType,
   LessonDto,
 } from './course.types';
+import { OwnMessage, ownMessageContext } from './skip-error-toast';
 
 export interface CreateLessonPayload {
   title: string;
@@ -34,32 +35,32 @@ export class LessonsApiService {
   private http = inject(HttpClient);
   private readonly base = `${environment.apiBaseUrl}/admin`;
 
-  create(moduleId: string, payload: CreateLessonPayload): Promise<LessonDto> {
+  create(moduleId: string, payload: CreateLessonPayload, opts: OwnMessage = {}): Promise<LessonDto> {
     return firstValueFrom(
-      this.http.post<LessonDto>(`${this.base}/modules/${moduleId}/lessons`, payload),
+      this.http.post<LessonDto>(`${this.base}/modules/${moduleId}/lessons`, payload, { context: ownMessageContext(opts) }),
     );
   }
-  get(lessonId: string): Promise<LessonDto> {
-    return firstValueFrom(this.http.get<LessonDto>(`${this.base}/lessons/${lessonId}`));
+  get(lessonId: string, opts: OwnMessage = {}): Promise<LessonDto> {
+    return firstValueFrom(this.http.get<LessonDto>(`${this.base}/lessons/${lessonId}`, { context: ownMessageContext(opts) }));
   }
-  update(lessonId: string, payload: UpdateLessonPayload): Promise<LessonDto> {
-    return firstValueFrom(this.http.patch<LessonDto>(`${this.base}/lessons/${lessonId}`, payload));
+  update(lessonId: string, payload: UpdateLessonPayload, opts: OwnMessage = {}): Promise<LessonDto> {
+    return firstValueFrom(this.http.patch<LessonDto>(`${this.base}/lessons/${lessonId}`, payload, { context: ownMessageContext(opts) }));
   }
   /**
    * force=true asks the API to delete even when learners have progress on the
    * lesson (erasing it). Honoured only when the tenant master setting
    * allow_lesson_delete_with_progress is on — otherwise the API still 409s.
    */
-  remove(lessonId: string, force = false): Promise<void> {
+  remove(lessonId: string, force = false, opts: OwnMessage = {}): Promise<void> {
     return firstValueFrom(
-      this.http.delete<void>(`${this.base}/lessons/${lessonId}`, { params: force ? { force: 'true' } : {} }),
+      this.http.delete<void>(`${this.base}/lessons/${lessonId}`, { params: force ? { force: 'true' } : {}, context: ownMessageContext(opts) }),
     );
   }
-  reorder(moduleId: string, lessonIds: string[]): Promise<LessonDto[]> {
+  reorder(moduleId: string, lessonIds: string[], opts: OwnMessage = {}): Promise<LessonDto[]> {
     return firstValueFrom(
       this.http.patch<LessonDto[]>(`${this.base}/modules/${moduleId}/lessons/reorder`, {
         lesson_ids: lessonIds,
-      }),
+      }, { context: ownMessageContext(opts) }),
     );
   }
   move(lessonId: string, targetModuleId: string, sortOrder?: number): Promise<LessonDto> {

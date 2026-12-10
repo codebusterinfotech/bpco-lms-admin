@@ -18,13 +18,13 @@ export { SKIP_ERROR_TOAST };
 function titleFor(status: number): string {
   switch (status) {
     case 400:
-      return 'Invalid request';
+      return 'Please check the details'; // OP213: plain words (user 2026-12-10)
     case 403:
       return 'Not allowed';
     case 404:
       return 'Not found';
     case 409:
-      return 'Conflict';
+      return "Can't do this"; // OP213: plain words (user 2026-12-10)
     case 429:
       return 'Too many requests';
     case 0:

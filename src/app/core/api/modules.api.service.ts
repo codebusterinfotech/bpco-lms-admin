@@ -4,6 +4,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ModuleDto } from './course.types';
+import { OwnMessage, ownMessageContext } from './skip-error-toast';
 
 export interface CreateModulePayload {
   title: string;
@@ -23,22 +24,22 @@ export class ModulesApiService {
   private http = inject(HttpClient);
   private readonly base = `${environment.apiBaseUrl}/admin`;
 
-  create(courseId: string, payload: CreateModulePayload): Promise<ModuleDto> {
+  create(courseId: string, payload: CreateModulePayload, opts: OwnMessage = {}): Promise<ModuleDto> {
     return firstValueFrom(
-      this.http.post<ModuleDto>(`${this.base}/courses/${courseId}/modules`, payload),
+      this.http.post<ModuleDto>(`${this.base}/courses/${courseId}/modules`, payload, { context: ownMessageContext(opts) }),
     );
   }
-  update(moduleId: string, payload: UpdateModulePayload): Promise<ModuleDto> {
-    return firstValueFrom(this.http.patch<ModuleDto>(`${this.base}/modules/${moduleId}`, payload));
+  update(moduleId: string, payload: UpdateModulePayload, opts: OwnMessage = {}): Promise<ModuleDto> {
+    return firstValueFrom(this.http.patch<ModuleDto>(`${this.base}/modules/${moduleId}`, payload, { context: ownMessageContext(opts) }));
   }
-  remove(moduleId: string): Promise<void> {
-    return firstValueFrom(this.http.delete<void>(`${this.base}/modules/${moduleId}`));
+  remove(moduleId: string, opts: OwnMessage = {}): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.base}/modules/${moduleId}`, { context: ownMessageContext(opts) }));
   }
-  reorder(courseId: string, moduleIds: string[]): Promise<ModuleDto[]> {
+  reorder(courseId: string, moduleIds: string[], opts: OwnMessage = {}): Promise<ModuleDto[]> {
     return firstValueFrom(
       this.http.patch<ModuleDto[]>(`${this.base}/courses/${courseId}/modules/reorder`, {
         module_ids: moduleIds,
-      }),
+      }, { context: ownMessageContext(opts) }),
     );
   }
 }

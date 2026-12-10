@@ -1,6 +1,7 @@
 // src/app/core/api/courses.api.service.ts
 import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { SKIP_ERROR_TOAST } from './error.interceptor';
+import { OwnMessage, ownMessageContext } from './skip-error-toast';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -57,8 +58,8 @@ export class CoursesApiService {
     return firstValueFrom(this.http.post<CourseDetail>(this.base, payload));
   }
 
-  update(id: string, payload: UpdateCoursePayload): Promise<CourseDetail> {
-    return firstValueFrom(this.http.patch<CourseDetail>(`${this.base}/${id}`, payload));
+  update(id: string, payload: UpdateCoursePayload, opts: OwnMessage = {}): Promise<CourseDetail> {
+    return firstValueFrom(this.http.patch<CourseDetail>(`${this.base}/${id}`, payload, { context: ownMessageContext(opts) }));
   }
 
   /** Persist a manual course order (drag-to-reorder). */
@@ -101,8 +102,8 @@ export class CoursesApiService {
     );
   }
 
-  publish(id: string): Promise<PublishResult> {
-    return firstValueFrom(this.http.post<PublishResult>(`${this.base}/${id}/publish`, {}));
+  publish(id: string, opts: OwnMessage = {}): Promise<PublishResult> {
+    return firstValueFrom(this.http.post<PublishResult>(`${this.base}/${id}/publish`, {}, { context: ownMessageContext(opts) }));
   }
 
   reassignOwner(id: string, ownerId: string): Promise<CourseDetail> {

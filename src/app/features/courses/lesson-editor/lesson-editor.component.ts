@@ -325,7 +325,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
       this.textImageUploading.set(true);
       this.busyChange.emit(true);
       try {
-        const { url } = await this.contentApi.uploadTextImage(this.lessonId, f);
+        const { url } = await this.contentApi.uploadTextImage(this.lessonId, f, { ownMessage: true });
         const index = at ?? q.getSelection(true)?.index ?? q.getLength();
         q.insertEmbed(index, 'image', url, 'user');
         q.setSelection(index + 1, 0, 'silent');
@@ -400,7 +400,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
     this.ytSaving.set(true);
     this.error.set(null);
     try {
-      const c = await this.contentApi.putYoutube(this.lessonId, await this.youtubePayload());
+      const c = await this.contentApi.putYoutube(this.lessonId, await this.youtubePayload(), { ownMessage: true });
       this.youtubeVideoId.set(c.youtube_video_id);
       this.savedAt.set(Date.now());
       this.changed.emit();
@@ -459,7 +459,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
         external_url: this.extUrl().trim(),
         button_label: this.buttonLabel().trim() || DEFAULT_LINK_LABEL,
         short_description: this.extDesc().trim() || null,
-      });
+      }, { ownMessage: true });
       this.savedAt.set(Date.now());
       this.changed.emit();
     } catch (err) {
@@ -563,7 +563,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
     this.completeOnOpen.set(false);
     if (this.contentType === 'quiz') return;
     try {
-      const l = await this.lessonsApi.get(lessonId);
+      const l = await this.lessonsApi.get(lessonId, { ownMessage: true });
       if (lessonId !== this.lessonId) return; // another lesson was opened meanwhile
       this.completeOnOpen.set(!!l.complete_on_open);
       this.completionLoaded.set(true);
@@ -580,7 +580,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
     this.completionSaving.set(true);
     this.error.set(null);
     try {
-      await this.lessonsApi.update(this.lessonId, { complete_on_open: !on });
+      await this.lessonsApi.update(this.lessonId, { complete_on_open: !on }, { ownMessage: true });
       this.savedAt.set(Date.now());
       this.changed.emit();
     } catch (err) {
@@ -721,13 +721,13 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
 
       if (ticket) {
         await this.uploadToBunnyStream(file, ticket);
-        const c = await this.contentApi.finalizeVideo(this.lessonId, ticket.video_id, file.size);
+        const c = await this.contentApi.finalizeVideo(this.lessonId, ticket.video_id, file.size, { ownMessage: true });
         this.videoUrl.set(c.video_url);
         this.videoSize.set(c.file_size_bytes);
         this.videoMinWatch.set(c.min_watch_percent > 0 ? c.min_watch_percent : 90);
         this.encode.start(true); // show Bunny transcode progress
       } else {
-        const c = await this.contentApi.uploadVideo(this.lessonId, file);
+        const c = await this.contentApi.uploadVideo(this.lessonId, file, { ownMessage: true });
         this.videoUrl.set(c.video_url);
         this.videoSize.set(c.file_size_bytes);
         this.videoMinWatch.set(c.min_watch_percent > 0 ? c.min_watch_percent : 90);
@@ -799,7 +799,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
   async onMinWatch(value: number): Promise<void> {
     this.videoMinWatch.set(value);
     try {
-      await this.contentApi.updateVideo(this.lessonId, value);
+      await this.contentApi.updateVideo(this.lessonId, value, { ownMessage: true });
       this.savedAt.set(Date.now());
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not update the watch requirement.');
@@ -822,7 +822,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
     this.audioUploadPct.set(null);
     this.error.set(null);
     try {
-      const c = await this.contentApi.uploadAudio(this.lessonId, file, (p) => this.audioUploadPct.set(p));
+      const c = await this.contentApi.uploadAudio(this.lessonId, file, (p) => this.audioUploadPct.set(p), { ownMessage: true });
       this.audioUrl.set(c.audio_url);
       this.audioName.set(c.file_name);
       this.audioSize.set(c.file_size_bytes);
@@ -849,7 +849,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
   async onAudioMinListen(value: number): Promise<void> {
     this.audioMinListen.set(value);
     try {
-      await this.contentApi.updateAudio(this.lessonId, value);
+      await this.contentApi.updateAudio(this.lessonId, value, { ownMessage: true });
       this.savedAt.set(Date.now());
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not update the listen requirement.');
@@ -876,7 +876,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
     reader.onload = async () => {
       try {
         const dataUrl = reader.result as string;
-        const c = await this.contentApi.updateAudioThumbnail(this.lessonId, dataUrl);
+        const c = await this.contentApi.updateAudioThumbnail(this.lessonId, dataUrl, { ownMessage: true });
         this.audioThumb.set(c.thumbnail_url ?? dataUrl);
         this.audioThumbInfo.set(null);
         this.savedAt.set(Date.now());
@@ -889,7 +889,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
   async removeAudioThumb(): Promise<void> {
     this.audioThumbPreview.set(null);
     try {
-      await this.contentApi.updateAudioThumbnail(this.lessonId, null);
+      await this.contentApi.updateAudioThumbnail(this.lessonId, null, { ownMessage: true });
       this.audioThumb.set(null);
       this.savedAt.set(Date.now());
     } catch (err) {
@@ -959,6 +959,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
         const batch = queued.slice(i, i + BATCH);
         latest = await this.contentApi.uploadGallery(this.lessonId, batch, (p) =>
           this.galUploadPct.set(Math.round(((done + (p / 100) * batch.length) / total) * 100)),
+          { ownMessage: true },
         );
         done += batch.length;
         this.galUploadPct.set(Math.round((done / total) * 100));
@@ -978,7 +979,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
   }
   async removeGalleryImage(id: string): Promise<void> {
     try {
-      const c = await this.contentApi.removeGalleryImage(this.lessonId, id);
+      const c = await this.contentApi.removeGalleryImage(this.lessonId, id, { ownMessage: true });
       this.galImages.set(c.images);
       this.changed.emit();
     } catch (err) {
@@ -1001,7 +1002,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
   }
   private async saveGalCompletion(minImagesViewed: number | null): Promise<void> {
     try {
-      await this.contentApi.updateGalleryCompletion(this.lessonId, minImagesViewed);
+      await this.contentApi.updateGalleryCompletion(this.lessonId, minImagesViewed, { ownMessage: true });
       this.savedAt.set(Date.now());
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not update the completion rule.');
@@ -1034,7 +1035,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
     arr.forEach((im, idx) => (im.sort_order = idx));
     this.galImages.set(arr);
     try {
-      await this.contentApi.reorderGallery(this.lessonId, arr.map((a) => a.id));
+      await this.contentApi.reorderGallery(this.lessonId, arr.map((a) => a.id), { ownMessage: true });
       this.savedAt.set(Date.now());
       this.changed.emit();
     } catch (err) {
@@ -1045,7 +1046,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
     const next = caption.trim();
     if ((img.caption ?? '') === next) return;
     try {
-      await this.contentApi.updateGalleryImage(this.lessonId, img.id, next || null);
+      await this.contentApi.updateGalleryImage(this.lessonId, img.id, next || null, { ownMessage: true });
       img.caption = next || null;
       this.savedAt.set(Date.now());
     } catch (err) {
@@ -1068,7 +1069,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
     this.pdfUploadPct.set(null);
     this.error.set(null);
     try {
-      const c = await this.contentApi.uploadPdf(this.lessonId, file, (p) => this.pdfUploadPct.set(p));
+      const c = await this.contentApi.uploadPdf(this.lessonId, file, (p) => this.pdfUploadPct.set(p), { ownMessage: true });
       this.pdfUrl.set(c.pdf_url);
       this.pdfName.set(c.file_name);
       this.pdfSize.set(c.file_size_bytes);
@@ -1103,7 +1104,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
   }
   private async savePdfCompletion(minPagesRead: number | null): Promise<void> {
     try {
-      await this.contentApi.updatePdf(this.lessonId, this.pdfAutoComplete(), minPagesRead);
+      await this.contentApi.updatePdf(this.lessonId, this.pdfAutoComplete(), minPagesRead, { ownMessage: true });
       this.savedAt.set(Date.now());
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not update the completion rule.');
@@ -1189,16 +1190,16 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
       if (this.contentType === 'text') {
         await this.contentApi.updateText(this.lessonId, {
           content_html: this.html(),
-        });
+        }, { ownMessage: true });
       } else if (this.contentType === 'youtube') {
-        const c = await this.contentApi.putYoutube(this.lessonId, await this.youtubePayload());
+        const c = await this.contentApi.putYoutube(this.lessonId, await this.youtubePayload(), { ownMessage: true });
         this.youtubeVideoId.set(c.youtube_video_id);
       } else if (this.contentType === 'external_link') {
         await this.contentApi.putExternalLink(this.lessonId, {
           external_url: this.extUrl().trim(),
           button_label: this.buttonLabel().trim() || DEFAULT_LINK_LABEL,
           short_description: this.extDesc().trim() || null,
-        });
+        }, { ownMessage: true });
       }
       this.savedAt.set(Date.now());
       this.changed.emit();

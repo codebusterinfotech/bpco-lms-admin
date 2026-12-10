@@ -516,7 +516,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     const id = this.selLessonId();
     if (!id) return false;
     try {
-      const updated = await this.autosave(() => this.lessonsApi.update(id, patch));
+      const updated = await this.autosave(() => this.lessonsApi.update(id, patch, { ownMessage: true }));
       // reflect title in the tree + selected display
       this.modules.update((ms) =>
         ms.map((m) =>
@@ -607,7 +607,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     arr.splice(toIdx, 0, moved);
     this.modules.set(arr); // optimistic
     try {
-      await this.modulesApi.reorder(this.courseId(), arr.map((x) => x.id));
+      await this.modulesApi.reorder(this.courseId(), arr.map((x) => x.id), { ownMessage: true });
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not reorder modules.');
       await this.load();
@@ -644,7 +644,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     mods[mi] = { ...mods[mi], lessons };
     this.modules.set(mods); // optimistic
     try {
-      await this.lessonsApi.reorder(moduleId, lessons.map((x) => x.id));
+      await this.lessonsApi.reorder(moduleId, lessons.map((x) => x.id), { ownMessage: true });
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not reorder lessons.');
       await this.load();
@@ -677,7 +677,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     const prevSent = this.lastSentDesc;
     if (field === 'full_description') this.lastSentDesc = this.bFullDesc();
     try {
-      this.course.set(await this.autosave(() => this.api.update(this.courseId(), patch)));
+      this.course.set(await this.autosave(() => this.api.update(this.courseId(), patch, { ownMessage: true })));
       void this.refreshReadiness();
     } catch (err) {
       if (field === 'full_description') this.lastSentDesc = prevSent;
@@ -717,7 +717,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     reader.onload = async () => {
       try {
         const dataUrl = reader.result as string;
-        this.course.set(await this.autosave(() => this.api.update(this.courseId(), { cover_image_url: dataUrl })));
+        this.course.set(await this.autosave(() => this.api.update(this.courseId(), { cover_image_url: dataUrl }, { ownMessage: true })));
         this.coverInfo.set({ text: 'Cover saved.', tone: 'ok' });
         void this.refreshReadiness();
       } catch (err) {
@@ -747,7 +747,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     reader.onload = async () => {
       try {
         const dataUrl = reader.result as string;
-        this.course.set(await this.autosave(() => this.api.update(this.courseId(), { thumbnail_url: dataUrl })));
+        this.course.set(await this.autosave(() => this.api.update(this.courseId(), { thumbnail_url: dataUrl }, { ownMessage: true })));
         this.thumbInfo.set({ text: 'Thumbnail saved.', tone: 'ok' });
       } catch (err) {
         this.thumbInfo.set({ text: apiError(err).message ?? 'Could not save the thumbnail.', tone: 'error' });
@@ -761,7 +761,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     if (this.thumbRemoving()) return;
     this.thumbRemoving.set(true);
     try {
-      this.course.set(await this.autosave(() => this.api.update(this.courseId(), { thumbnail_url: null })));
+      this.course.set(await this.autosave(() => this.api.update(this.courseId(), { thumbnail_url: null }, { ownMessage: true })));
       this.thumbPreview.set(null);
       this.thumbInfo.set({ text: 'Thumbnail removed.', tone: 'ok' });
     } catch (err) {
@@ -777,7 +777,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     const title = this.mTitle().trim();
     if (!m || !title || title === m.title) return;
     try {
-      await this.autosave(() => this.modulesApi.update(m.id, { title }));
+      await this.autosave(() => this.modulesApi.update(m.id, { title }, { ownMessage: true }));
       this.modules.update((ms) => ms.map((x) => (x.id === m.id ? { ...x, title } : x)));
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not rename module.');
@@ -787,7 +787,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   // ---- LF4 unlock day (module or lesson) ----
   async saveModuleUnlock(moduleId: string, patch: UnlockPatch): Promise<void> {
     try {
-      await this.autosave(() => this.modulesApi.update(moduleId, patch));
+      await this.autosave(() => this.modulesApi.update(moduleId, patch, { ownMessage: true }));
       this.modules.update((ms) => ms.map((m) => (m.id === moduleId ? { ...m, ...patch } : m)));
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not save the unlock day.');
@@ -797,7 +797,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
 
   async saveLessonUnlock(lessonId: string, patch: UnlockPatch): Promise<void> {
     try {
-      await this.autosave(() => this.lessonsApi.update(lessonId, patch));
+      await this.autosave(() => this.lessonsApi.update(lessonId, patch, { ownMessage: true }));
       this.modules.update((ms) => ms.map((m) => ({ ...m, lessons: m.lessons.map((l) => (l.id === lessonId ? { ...l, ...patch } : l)) })));
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not save the unlock day.');
@@ -814,7 +814,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     if (!title) return;
     this.saving.set(true);
     try {
-      const m = await this.modulesApi.create(this.courseId(), { title });
+      const m = await this.modulesApi.create(this.courseId(), { title }, { ownMessage: true });
       const node: TreeModule = { id: m.id, title: m.title, sort_order: m.sort_order, lessons: [] };
       this.modules.update((ms) => [...ms, node]);
       this.moduleModalOpen.set(false);
@@ -843,7 +843,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     if (!title || !moduleId || !contentType) return;
     this.saving.set(true);
     try {
-      const l = await this.lessonsApi.create(moduleId, { title, content_type: contentType });
+      const l = await this.lessonsApi.create(moduleId, { title, content_type: contentType }, { ownMessage: true });
       const node: TreeLesson = {
         id: l.id,
         title: l.title,
@@ -923,7 +923,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     this.saving.set(true);
     try {
       if (p.kind === 'module') {
-        await this.modulesApi.remove(p.id);
+        await this.modulesApi.remove(p.id, { ownMessage: true });
         this.modules.update((ms) => ms.filter((m) => m.id !== p.id));
         if (this.selModuleId() === p.id) void this.selectBasics();
       } else {
@@ -931,7 +931,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
         // progress on it and how many complete the course), so ask the API to
         // force-delete. The server only honours it when the workspace allows deleting
         // lessons with learner progress; the dialog already disables Delete otherwise.
-        await this.lessonsApi.remove(p.id, true);
+        await this.lessonsApi.remove(p.id, true, { ownMessage: true });
         this.modules.update((ms) =>
           ms.map((m) => (m.id === p.moduleId ? { ...m, lessons: m.lessons.filter((l) => l.id !== p.id) } : m)),
         );
@@ -985,7 +985,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   async doPublish(): Promise<void> {
     this.publishing.set(true);
     try {
-      await this.api.publish(this.courseId());
+      await this.api.publish(this.courseId(), { ownMessage: true });
       this.publishOpen.set(false);
       this.applyCourse(await this.api.get(this.courseId()));
     } catch (err) {

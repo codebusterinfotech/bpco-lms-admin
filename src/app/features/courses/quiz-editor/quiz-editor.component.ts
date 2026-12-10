@@ -119,7 +119,7 @@ export class QuizEditorComponent implements OnChanges, OnDestroy {
     this.expandedId.set(null);
     this.loading.set(true);
     try {
-      const q = await this.api.getForLesson(this.lessonId);
+      const q = await this.api.getForLesson(this.lessonId, { ownMessage: true });
       this.applyQuiz(q);
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not load the quiz.');
@@ -306,7 +306,7 @@ export class QuizEditorComponent implements OnChanges, OnDestroy {
     const knownIds = new Set(this.questions().filter((x) => !x.id.startsWith('tmp_')).map((x) => x.id));
     try {
       const updated = await this.autosave(() =>
-        isNew ? this.api.addQuestion(quiz.id, payload) : this.api.updateQuestion(quiz.id, q.id, payload),
+        isNew ? this.api.addQuestion(quiz.id, payload, { ownMessage: true }) : this.api.updateQuestion(quiz.id, q.id, payload, { ownMessage: true }),
       );
       const serverId = isNew ? updated.questions.find((s) => !knownIds.has(s.id))?.id : q.id;
       this.syncFromServer(updated, serverId ? { localId: q.id, serverId, version } : undefined);
@@ -398,7 +398,7 @@ export class QuizEditorComponent implements OnChanges, OnDestroy {
     }
     if (!quiz) return;
     try {
-      const updated = await this.autosave(() => this.api.deleteQuestion(quiz.id, q.id));
+      const updated = await this.autosave(() => this.api.deleteQuestion(quiz.id, q.id, { ownMessage: true }));
       this.questions.update((qs) => qs.filter((x) => x.id !== q.id));
       this.syncFromServer(updated);
     } catch (err) {
@@ -428,7 +428,7 @@ export class QuizEditorComponent implements OnChanges, OnDestroy {
     const savedIds = arr.filter((x) => !x.id.startsWith('tmp_')).map((x) => x.id);
     if (quiz && savedIds.length) {
       try {
-        const updated = await this.autosave(() => this.api.reorderQuestions(quiz.id, savedIds));
+        const updated = await this.autosave(() => this.api.reorderQuestions(quiz.id, savedIds, { ownMessage: true }));
         this.syncFromServer(updated); // OP160: keeps unsaved questions and edits
       } catch (err) {
         this.error.set(apiError(err).message ?? 'Could not reorder the questions.');
@@ -463,7 +463,7 @@ export class QuizEditorComponent implements OnChanges, OnDestroy {
       accept: async () => {
         this.applying.set(true);
         try {
-          const res = await this.autosave(() => this.api.applyToCourse(q.id));
+          const res = await this.autosave(() => this.api.applyToCourse(q.id, { ownMessage: true }));
           this.toast.add({ severity: 'success', summary: 'Settings applied', detail: `${res.updated} quiz${res.updated === 1 ? '' : 'zes'} in this course now use these settings.`, life: 4000 });
         } catch (err) {
           this.error.set(apiError(err).message ?? 'Could not apply the settings.');
@@ -480,7 +480,7 @@ export class QuizEditorComponent implements OnChanges, OnDestroy {
     this.quiz.set({ ...quiz, ...(patch as Partial<QuizContent>) });
     const seq = ++this.cfgSeq;
     try {
-      const updated = await this.autosave(() => this.api.updateConfig(quiz.id, patch));
+      const updated = await this.autosave(() => this.api.updateConfig(quiz.id, patch, { ownMessage: true }));
       // Only the newest reply is shown, so an older one arriving late cannot undo a newer change.
       if (seq === this.cfgSeq) this.quiz.set({ ...updated });
     } catch (err) {
