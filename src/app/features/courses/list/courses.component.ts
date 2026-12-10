@@ -405,12 +405,6 @@ export class CoursesComponent implements OnInit {
     return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
-  notYet(ev: Event): void {
-    ev.stopPropagation();
-    this.openMenuId.set(null);
-    this.error.set('Duplicate and learner preview arrive in a later module.');
-  }
-
   // ---- display helpers ----
   isIncomplete(c: CourseListItem): boolean {
     return c.status === 'draft' && !c.cover_image_url;
