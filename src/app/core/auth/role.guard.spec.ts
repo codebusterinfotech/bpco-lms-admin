@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, UrlTree, convertToParamMap, provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { AuthService } from './auth.service';
-import { adminOnlyGuard, adminRoleGuard, CHOOSE_PASSWORD_URL, courseAuthorGuard, guestGuard, PAUSED_PATH, TWO_FACTOR_SETUP_PATH } from './role.guard';
+import { adminOnlyGuard, adminRoleGuard, CHOOSE_PASSWORD_URL, courseAuthorGuard, guestGuard, managerGuard, PAUSED_PATH, TWO_FACTOR_SETUP_PATH } from './role.guard';
 
 describe('guestGuard', () => {
   const auth = { isAuthenticated: true, canAccessApp: true };
@@ -165,5 +165,35 @@ describe('course screens and admin-only screens by role (LF3)', () => {
     as('instructor');
     expect(run(adminOnlyGuard)).toBe(false);
     expect(navigate).toHaveBeenCalledWith(['/courses']);
+  });
+
+  // OP221: My Team, Team Roster and Enrol team are for people with the manager role.
+  it('OP221 a manager opens the team screens', () => {
+    as('manager');
+    expect(run(managerGuard)).toBe(true);
+  });
+
+  it('OP221 an admin who is also a manager opens the team screens', () => {
+    as('admin');
+    auth.isManagerRole = true;
+    expect(run(managerGuard)).toBe(true);
+  });
+
+  it('OP221 an admin who is not a manager is sent to the Dashboard', () => {
+    as('admin');
+    expect(run(managerGuard)).toBe(false);
+    expect(navigate).toHaveBeenCalledWith(['/']);
+  });
+
+  it('OP221 an instructor who is not a manager is sent to Courses', () => {
+    as('instructor');
+    expect(run(managerGuard)).toBe(false);
+    expect(navigate).toHaveBeenCalledWith(['/courses']);
+  });
+
+  it('OP221 a signed-out visitor is sent to sign in', () => {
+    auth.isAuthenticated = false;
+    expect(run(managerGuard)).toBe(false);
+    expect(navigate).toHaveBeenCalledWith(['/login']);
   });
 });

@@ -117,6 +117,27 @@ export const adminOnlyGuard: CanActivateFn = (_route, state) => {
 };
 
 /**
+ * My Team, Team Roster and Enrol team (OP221): people with the manager role, admins included
+ * when they also have it. Without it, admins go to the Dashboard and instructors to Courses
+ * (the API answers 403 for these screens).
+ */
+export const managerGuard: CanActivateFn = (_route, state) => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  if (!auth.isAuthenticated) {
+    rememberReturnTo(state.url); // LF61: back here after signing in
+    router.navigate(['/login']);
+    return false;
+  }
+  if (!auth.isManagerRole) {
+    router.navigate(auth.isAdminRole ? ['/'] : landingFor(auth));
+    return false;
+  }
+  return true;
+};
+
+/**
  * Audit log (OP71, DEC-186): admins (both tabs), instructors ("Changes" of their own courses),
  * managers ("Sign-in activity" of their team). The API limits each role's rows.
  */

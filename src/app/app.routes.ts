@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { AuthLayoutComponent } from './layout/auth-layout/auth-layout.component';
 import { AdminLayoutComponent } from './layout/admin-layout/admin-layout.component';
-import { adminRoleGuard, adminOnlyGuard, auditGuard, courseAuthorGuard, guestGuard, pausedPageGuard } from './core/auth/role.guard';
+import { adminRoleGuard, adminOnlyGuard, auditGuard, courseAuthorGuard, guestGuard, managerGuard, pausedPageGuard } from './core/auth/role.guard';
 import { pendingChangesGuard } from './core/guards/pending-changes.guard';
 
 export const routes: Routes = [
@@ -158,18 +158,21 @@ export const routes: Routes = [
       {
         path: 'my-team',
         title: 'My Team · ElevityHub Admin',
+        canActivate: [managerGuard], // OP221
         loadComponent: () =>
           import('./features/my-team/manager-dashboard.component').then((m) => m.ManagerDashboardComponent),
       },
       {
         path: 'my-team/roster',
         title: 'Team Roster · ElevityHub Admin',
+        canActivate: [managerGuard], // OP221
         loadComponent: () =>
           import('./features/my-team/team-roster.component').then((m) => m.TeamRosterComponent),
       },
       {
         path: 'enrol/team',
         title: 'Enrol Team · ElevityHub Admin',
+        canActivate: [managerGuard], // OP221
         loadComponent: () =>
           import('./features/my-team/manager-enrol-wizard.component').then((m) => m.ManagerEnrolWizardComponent),
       },
