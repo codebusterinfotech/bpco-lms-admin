@@ -1,6 +1,8 @@
 // src/app/features/courses/enrolments/assign-learners-modal.component.ts
 import { Component, HostListener, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ConfirmationService } from 'primeng/api';
+import { ConfirmDialog } from 'primeng/confirmdialog';
 import {
   EnrolmentsApiService,
   AssignPayload,
@@ -22,7 +24,7 @@ interface Chosen { id: string; name: string; kind: Kind; }
 /** Assign-learners 4-step wizard (mockups 02a–02d). */
 @Component({
   selector: 'app-assign-learners',
-  imports: [KeyActivateDirective, FormsModule],
+  imports: [KeyActivateDirective, FormsModule, ConfirmDialog],
   templateUrl: './assign-learners-modal.component.html',
   styleUrl: './assign-learners-modal.component.scss',
 })
@@ -41,6 +43,9 @@ export class AssignLearnersModalComponent implements OnInit {
   private usersApi = inject(UsersApiService);
   private cohortsApi = inject(CohortsApiService);
   private deptApi = inject(DepartmentsApiService);
+  private confirm = inject(ConfirmationService);
+  /** OP250: the discard box is open (Escape or a backdrop click must not open a second one). */
+  private readonly discardAsking = signal(false);
 
   readonly step = signal<1 | 2 | 3 | 4>(1);
   readonly pickerTab = signal<PickerTab>('users');
@@ -260,8 +265,30 @@ export class AssignLearnersModalComponent implements OnInit {
 
   close(): void { this.closed.emit(); }
 
+  /** OP250: with people ticked, ask in the app's own box (was the browser's confirm). */
   requestClose(): void {
-    if (this.step() === 4 || !this.chosen().length || confirm('Discard your selection?')) this.close();
+    if (this.discardAsking()) return;
+    if (this.step() === 4 || !this.chosen().length) {
+      this.close();
+      return;
+    }
+    this.discardAsking.set(true);
+    // Cleared a moment later: the same Escape press that closes the box also reaches onEscapeOp95.
+    const done = () => setTimeout(() => this.discardAsking.set(false));
+    this.confirm.confirm({
+      key: 'assign-discard',
+      header: 'Discard your selection?',
+      message: 'The people you ticked are not assigned yet. If you close now, your selection is lost.',
+      acceptLabel: 'Discard',
+      rejectLabel: 'Keep selecting',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-text',
+      accept: () => {
+        done();
+        this.close();
+      },
+      reject: done,
+    });
   }
 
   private uuid(): string {
