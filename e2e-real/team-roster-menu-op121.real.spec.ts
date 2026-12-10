@@ -2,12 +2,13 @@
 // inside the table's scroll box (same setup as OP120), so it could be cut off. The menu is
 // now fixed at the button. Real sign-in and real page; the roster's one row is made up here,
 // since the e2e admin has no direct reports.
+// OP221: the roster is for managers, so the tests sign in as a throwaway admin + manager.
 import { expect, Locator, Page, test } from '@playwright/test';
-import { adminUrl, fx } from './fixtures';
+import { adminUrl, makeAdminManager } from './fixtures';
 
-const A = fx.users.admin;
-
+/** OP221: the roster needs the manager role, so each test signs in as its own admin + manager. */
 const signIn = async (page: Page) => {
+  const A = await makeAdminManager('op121');
   await page.goto(adminUrl('/login'));
   await page.getByLabel('Email address').fill(A.email);
   await page.locator('#password').fill(A.password);

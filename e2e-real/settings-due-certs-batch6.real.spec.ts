@@ -5,7 +5,7 @@
 // OP194: Users > Enrol in course shows the due date the course gives, and uses it; the manager
 //        Enrol team wizard offers "Course default (N days)" and starts on it.
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { adminUrl, fx, memberId, signedInClient, testCategoryId } from './fixtures';
+import { adminUrl, fx, makeAdminManager, memberId, signedInClient, testCategoryId } from './fixtures';
 
 const ok = async (res: { ok(): boolean; status(): number; text(): Promise<string>; json(): Promise<Record<string, unknown>> }) => {
   if (!res.ok()) throw new Error(`${res.status()} ${await res.text()}`);
@@ -27,8 +27,7 @@ async function makeCourse(api: APIRequestContext, title: string, extra: Record<s
   return { id, lessonId: lesson['id'] as string };
 }
 
-async function signIn(page: Page): Promise<void> {
-  const A = fx.users.admin;
+async function signIn(page: Page, A: { email: string; password: string } = fx.users.admin): Promise<void> {
   await page.goto(adminUrl('/login'));
   await page.getByLabel('Email address').fill(A.email);
   await page.locator('#password').fill(A.password);
@@ -139,7 +138,7 @@ test('DU-04 OP194 Enrol team wizard offers "Course default (N days)" and starts 
   await makeCourse(api, withDefault, { default_due_date_offset_days: 21 });
   await makeCourse(api, without);
 
-  await signIn(page);
+  await signIn(page, await makeAdminManager('du04')); // OP221: Enrol team is for managers
   await page.goto(adminUrl('/enrol/team'));
   const pickAndNext = async (title: string) => {
     await page.getByPlaceholder('Search courses by title').fill(title);

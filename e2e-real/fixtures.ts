@@ -80,6 +80,22 @@ export async function memberId(adminApi: APIRequestContext, email: string): Prom
 }
 
 /**
+ * A throwaway admin who is also a manager, made through the real API for this run. My Team,
+ * Team Roster and Enrol team need the manager role (OP221), and the seeded admin has none;
+ * specs never give seeded users new roles (CI order).
+ */
+export async function makeAdminManager(label: string): Promise<{ email: string; password: string }> {
+  const user = { email: `${label}.${Date.now()}@e2eco.test`, password: 'Manager@12345' };
+  const api = await signedInClient(fx.users.admin.email, fx.users.admin.password);
+  const res = await api.post('/api/v1/users', {
+    data: { email: user.email, name: `${label} Admin Manager`, roles: ['tenant_admin', 'manager'], password: user.password, mustChangePassword: false },
+  });
+  if (!res.ok()) throw new Error(`user create failed: ${res.status()} ${await res.text()}`);
+  await api.dispose();
+  return user;
+}
+
+/**
  * Test-only key for the signed internal API ("keyId:secret"). The test API is
  * started with the same value in INTERNAL_KEYS_FROM_MARKETING (CI: workflow env).
  */
