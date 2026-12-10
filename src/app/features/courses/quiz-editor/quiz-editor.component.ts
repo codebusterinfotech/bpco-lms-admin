@@ -359,14 +359,31 @@ export class QuizEditorComponent implements OnChanges, OnDestroy {
     if (again?.dirty && !this.timers.has(again.id)) this.schedule(again.id);
   }
 
+  /** OP251 (wording agreed 2026-12-10): true = Delete. */
+  private askDelete(): Promise<boolean> {
+    return new Promise<boolean>((resolve) =>
+      this.confirm.confirm({
+        key: 'quiz-delete-question',
+        header: 'Delete this question?',
+        message: 'This cannot be undone.',
+        acceptLabel: 'Delete',
+        rejectLabel: 'Cancel',
+        acceptButtonStyleClass: 'p-button-danger',
+        rejectButtonStyleClass: 'p-button-text',
+        accept: () => resolve(true),
+        reject: () => resolve(false),
+      }),
+    );
+  }
+
   async deleteQuestion(q: DraftQuestion): Promise<void> {
     // OP153 (user 6a): an answered question stays (learners' attempts keep their answers to it).
     if (q.answered) {
       this.note.set({ id: q.id, message: ANSWERED_NOTE });
       return;
     }
-    // A saved question is gone for good once deleted, so ask first.
-    if (!q.id.startsWith('tmp_') && !window.confirm('Delete this question? This cannot be undone.')) return;
+    // A saved question is gone for good once deleted, so ask first (OP251: the app's own box).
+    if (!q.id.startsWith('tmp_') && !(await this.askDelete())) return;
     const quiz = this.quiz();
     const timer = this.timers.get(q.id);
     if (timer) {

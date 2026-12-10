@@ -4,7 +4,8 @@ import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Select } from 'primeng/select';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmDialog } from 'primeng/confirmdialog';
 import { SelectAutoFilterDirective } from '../../../shared/select-auto-filter.directive';
 import { CoursesApiService } from '../../../core/api/courses.api.service';
 import { ModulesApiService } from '../../../core/api/modules.api.service';
@@ -108,6 +109,7 @@ interface UploadNote { text: string; tone: 'busy' | 'ok' | 'error'; }
     CourseCollaboratorsComponent,
     CourseEnrolmentsComponent,
     CourseAnalyticsComponent,
+    ConfirmDialog, // OP251
   ],
   templateUrl: './course-builder.component.html',
   styleUrls: ['./course-builder.component.scss'],
@@ -116,6 +118,9 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private toast = inject(MessageService);
+  private confirm = inject(ConfirmationService);
+  /** OP251: a leave box is open; a second click or the router must not open another. */
+  private leaveAsking = false;
   private api = inject(CoursesApiService);
   private uploadLimits = inject(UploadLimitsStore);
   private authSvc = inject(AuthService);
@@ -303,12 +308,15 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     }
   }
 
-  /** In-app route guard: confirm before navigating away mid-upload/save. */
-  canDeactivate(): boolean {
+  /** In-app route guard: confirm before navigating away mid-upload/save (OP251: the app's own box). */
+  canDeactivate(): boolean | Promise<boolean> {
     if (this.editorUnfinished()) return this.confirmLeaveEditor();
     if (!this.busySaving()) return true;
-    return window.confirm(
-      'An upload or save is still in progress. If you leave now, those changes may be lost.\n\nLeave anyway?',
+    if (this.leaveAsking) return false;
+    return this.askLeave(
+      'Leave this page?',
+      'An upload or save is still in progress. If you leave now, those changes may be lost.',
+      'Stay',
     );
   }
 
@@ -316,13 +324,38 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
    * OP160 step 3: an unfinished quiz question lives only on this page. Ask before anything that
    * closes the quiz editor (another lesson, module, tab or page). True = go ahead.
    */
-  confirmLeaveEditor(): boolean {
+  async confirmLeaveEditor(): Promise<boolean> {
     if (!this.editorUnfinished()) return true;
-    const ok = window.confirm(
-      'You have an unfinished quiz question. It is saved only once it has its text, two options and the right answer.\n\nLeave anyway? The unfinished question will be lost.',
+    if (this.leaveAsking) return false;
+    const ok = await this.askLeave(
+      'Leave the quiz editor?',
+      'You have an unfinished quiz question. It is saved only once it has its text, two options and the right answer. If you leave, the unfinished question will be lost.',
+      'Keep editing',
     );
     if (ok) this.editorUnfinished.set(false);
     return ok;
+  }
+
+  /** OP251 (wording agreed 2026-12-10): the app's own leave box. True = Leave anyway. */
+  private askLeave(header: string, message: string, stayLabel: string): Promise<boolean> {
+    this.leaveAsking = true;
+    return new Promise<boolean>((resolve) => {
+      const done = (leave: boolean) => {
+        setTimeout(() => (this.leaveAsking = false)); // after the box has closed
+        resolve(leave);
+      };
+      this.confirm.confirm({
+        key: 'builder-leave',
+        header,
+        message,
+        acceptLabel: 'Leave anyway',
+        rejectLabel: stayLabel,
+        acceptButtonStyleClass: 'p-button-danger',
+        rejectButtonStyleClass: 'p-button-text',
+        accept: () => done(true),
+        reject: () => done(false),
+      });
+    });
   }
 
   private async load(): Promise<void> {
@@ -394,8 +427,8 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   back(): void {
     this.router.navigate(['/courses']);
   }
-  setTab(t: Tab): void {
-    if (t !== this.tab() && !this.confirmLeaveEditor()) return;
+  async setTab(t: Tab): Promise<boolean> {
+    if (t !== this.tab() && !(await this.confirmLeaveEditor())) return false;
     this.tab.set(t);
     // Mirror the tab into the URL so refresh/share lands on the same tab.
     // replaceUrl keeps tab switches out of the back-history, as before.
@@ -405,6 +438,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
+    return true;
   }
 
   /** Open the assign-learners wizard (delegates to the enrolments tab component). */
@@ -418,22 +452,22 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   }
 
   // ---- selection ----
-  selectBasics(): void {
-    if (!this.confirmLeaveEditor()) return;
+  async selectBasics(): Promise<void> {
+    if (!(await this.confirmLeaveEditor())) return;
     this.selKind.set('basics');
     this.selModuleId.set(null);
     this.selLessonId.set(null);
   }
-  selectModule(m: TreeModule): void {
-    if (!this.confirmLeaveEditor()) return;
+  async selectModule(m: TreeModule): Promise<void> {
+    if (!(await this.confirmLeaveEditor())) return;
     this.selKind.set('module');
     this.selModuleId.set(m.id);
     this.selLessonId.set(null);
     this.mTitle.set(m.title);
     this.expanded.update((s) => new Set(s).add(m.id));
   }
-  selectLesson(l: TreeLesson, moduleId: string): void {
-    if (l.id !== this.selLessonId() && !this.confirmLeaveEditor()) return;
+  async selectLesson(l: TreeLesson, moduleId: string): Promise<void> {
+    if (l.id !== this.selLessonId() && !(await this.confirmLeaveEditor())) return;
     this.selKind.set('lesson');
     this.selModuleId.set(moduleId);
     this.selLessonId.set(l.id);
@@ -784,7 +818,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
       const node: TreeModule = { id: m.id, title: m.title, sort_order: m.sort_order, lessons: [] };
       this.modules.update((ms) => [...ms, node]);
       this.moduleModalOpen.set(false);
-      this.selectModule(node);
+      void this.selectModule(node);
       void this.refreshReadiness();
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not add module.');
@@ -823,7 +857,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
         ms.map((m) => (m.id === moduleId ? { ...m, lessons: [...m.lessons, node] } : m)),
       );
       this.lessonModalOpen.set(false);
-      this.selectLesson(node, moduleId);
+      void this.selectLesson(node, moduleId);
       void this.refreshReadiness();
     } catch (err) {
       this.error.set(apiError(err).message ?? 'Could not add lesson.');
@@ -891,7 +925,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
       if (p.kind === 'module') {
         await this.modulesApi.remove(p.id);
         this.modules.update((ms) => ms.filter((m) => m.id !== p.id));
-        if (this.selModuleId() === p.id) this.selectBasics();
+        if (this.selModuleId() === p.id) void this.selectBasics();
       } else {
         // The dialog above IS the informed consent (OP96: how many learners have
         // progress on it and how many complete the course), so ask the API to
@@ -903,7 +937,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
         );
         if (this.selLessonId() === p.id && p.moduleId) {
           const mod = this.modules().find((m) => m.id === p.moduleId);
-          if (mod) this.selectModule(mod);
+          if (mod) void this.selectModule(mod);
         }
       }
       this.warnOpen.set(false);
@@ -925,14 +959,15 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     this.publishOpen.set(false);
   }
   /** OP187: a lesson named under a red row opens in the Content tab. */
-  openLessonFromChecklist(lessonId: string): void {
+  async openLessonFromChecklist(lessonId: string): Promise<void> {
     for (const m of this.modules()) {
       const l = m.lessons.find((x) => x.id === lessonId);
       if (!l) continue;
       this.closePublish();
-      if (this.tab() !== 'content') this.setTab('content');
+      // OP251: one answer only; the lesson opens after the tab change was allowed.
+      if (this.tab() !== 'content' && !(await this.setTab('content'))) return;
       this.expanded.update((s) => new Set(s).add(m.id));
-      this.selectLesson(l, m.id);
+      await this.selectLesson(l, m.id);
       return;
     }
   }

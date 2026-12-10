@@ -65,7 +65,7 @@ describe('Answered quiz questions (OP153, OP160 step 4)', () => {
 
   it('A-02 an answered question is not deleted: no request, a plain note on the question', async () => {
     const { api, cmp, settle, el } = await render();
-    const ask = vi.spyOn(window, 'confirm');
+    const ask = vi.spyOn(TestBed.inject(ConfirmationService), 'confirm');
     cmp.toggleExpand('q1');
     await cmp.deleteQuestion(cmp.questions()[0]);
     await settle();
@@ -74,11 +74,16 @@ describe('Answered quiz questions (OP153, OP160 step 4)', () => {
     expect(el.textContent).toContain('Learners have already answered this question, so it cannot be deleted.');
   });
 
-  it('A-03 deleting an unanswered saved question asks first; No keeps it, Yes deletes it', async () => {
+  it('A-03 deleting an unanswered saved question asks first in the app box (OP251); Cancel keeps it, Delete deletes it', async () => {
     const { api, cmp } = await render();
-    vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const answers = [false, true];
+    const ask = vi.spyOn(TestBed.inject(ConfirmationService), 'confirm').mockImplementation((c) => {
+      if (answers.shift()) c.accept?.(); else c.reject?.();
+      return TestBed.inject(ConfirmationService);
+    });
     await cmp.deleteQuestion(cmp.questions()[1]);
     expect(api.deleteQuestion).not.toHaveBeenCalled();
+    expect(ask.mock.calls[0][0]).toMatchObject({ key: 'quiz-delete-question', header: 'Delete this question?', message: 'This cannot be undone.', acceptLabel: 'Delete', rejectLabel: 'Cancel' });
     await cmp.deleteQuestion(cmp.questions()[1]);
     expect(api.deleteQuestion).toHaveBeenCalledWith('z1', 'q2');
   });
