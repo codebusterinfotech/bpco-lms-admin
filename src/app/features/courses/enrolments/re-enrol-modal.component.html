@@ -57,7 +57,8 @@
       </div>
       }
 
-      <div class="warn-strip">Quiz attempts and scores never copy across enrolments. The learner will need to retake quizzes for certificate eligibility. With either choice, timed unlocks (drip) count again from the re-enrol day.</div>
+      <!-- OP243: "With either choice" only when the two choices above are shown (not for a completed enrolment). -->
+      <div class="warn-strip">Quiz attempts and scores never copy across enrolments. The learner will need to retake quizzes for certificate eligibility. @if (prevCompleted) {Timed unlocks (drip) count again from the re-enrol day.} @else {With either choice, timed unlocks (drip) count again from the re-enrol day.}</div>
 
       <!-- Due date -->
       <div class="section-label">New due date</div>

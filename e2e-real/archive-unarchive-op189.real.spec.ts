@@ -121,6 +121,8 @@ test('Re-enrol: offered for a completed enrolment with the note; not offered on 
   // A completed enrolment always starts fresh: no "Previous progress" choice, and the re-enrol goes through.
   await expect(page.getByText('Previous progress', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Preserve completed lessons')).toHaveCount(0);
+  // OP243: no choice is shown, so the note does not say "With either choice".
+  await expect(page.locator('.warn-strip')).toHaveText('Quiz attempts and scores never copy across enrolments. The learner will need to retake quizzes for certificate eligibility. Timed unlocks (drip) count again from the re-enrol day.');
   const saved = page.waitForResponse((r) => r.url().includes(`/enrolments/${enrolmentId}/re-enrol`) && r.request().method() === 'POST');
   await page.getByRole('button', { name: 'Re-enrol learner' }).click();
   expect((await saved).status()).toBe(201);
