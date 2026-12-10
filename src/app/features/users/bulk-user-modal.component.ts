@@ -58,8 +58,7 @@ export class BulkUserModalComponent implements OnInit {
         const res = await this.deptApi.list();
         this.options.set(res.items.map((d) => ({ id: d.id, name: d.name, meta: `${d.userCount} member${d.userCount === 1 ? '' : 's'}` })));
       } else if (this.isEnrol()) {
-        const res = await this.coursesApi.list({ limit: 100 } as never);
-        const items = (res as { items?: { id: string; title: string; status?: string; category?: { name?: string } | null; lesson_count?: number }[] }).items ?? [];
+        const items = await this.coursesApi.listAll(); // OP162: not only the first 100
         this.options.set(items
           .filter((c) => c.status === 'published')
           .map((c) => ({ id: c.id, name: c.title, meta: c.category?.name ?? new PluralPipe().transform(c.lesson_count, 'lesson') })));

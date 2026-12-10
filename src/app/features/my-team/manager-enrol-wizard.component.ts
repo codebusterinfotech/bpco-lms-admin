@@ -86,11 +86,10 @@ export class ManagerEnrolWizardComponent implements OnInit {
   private async loadCourses(): Promise<void> {
     this.coursesLoading.set(true);
     try {
-      const q: Record<string, unknown> = { page_size: 100 };
+      const q: Record<string, unknown> = {};
       if (this.search()) q['search'] = this.search();
       if (this.category() !== 'all') q['category_id'] = this.category();
-      const res = await this.api.enrolCourses(q);
-      this.courses.set(res.data);
+      this.courses.set(await this.api.enrolCoursesAll(q)); // OP162: not only the first 100
     } catch { this.courses.set([]); } finally { this.coursesLoading.set(false); }
   }
   onCourseSearch(v: string): void {
@@ -116,13 +115,13 @@ export class ManagerEnrolWizardComponent implements OnInit {
   private async loadReports(): Promise<void> {
     this.reportsLoading.set(true);
     try {
-      const q: Record<string, unknown> = { page_size: 100, course_id: this.selectedCourse()?.course_id };
+      const q: Record<string, unknown> = { course_id: this.selectedCourse()?.course_id };
       if (this.reportSearch()) q['search'] = this.reportSearch();
       if (this.hideEnrolled()) q['hide_enrolled'] = true;
-      const res = await this.api.directReports(q);
-      this.reports.set(res.data);
+      const data = await this.api.directReportsAll(q); // OP162: not only the first 100
+      this.reports.set(data);
       if (this.preselect.length) {
-        this.selectedReports.set(new Set(this.preselect.filter((id) => res.data.some((r) => r.user_id === id && !r.enrolment_status))));
+        this.selectedReports.set(new Set(this.preselect.filter((id) => data.some((r) => r.user_id === id && !r.enrolment_status))));
         this.preselect = [];
       }
     } catch { this.reports.set([]); } finally { this.reportsLoading.set(false); }

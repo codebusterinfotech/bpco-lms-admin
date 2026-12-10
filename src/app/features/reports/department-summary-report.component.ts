@@ -43,14 +43,13 @@ export class DepartmentSummaryReportComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     await this.load();
     try {
-      const c = await this.coursesApi.list({ limit: 100 } as never);
-      const items = (c as { items?: { id: string; title: string }[] }).items ?? [];
+      const items = await this.coursesApi.listAll(); // OP162: not only the first 100
       this.courseOptions.set([{ label: 'All courses', value: 'all' }, ...items.map((x) => ({ label: x.title, value: x.id }))]);
     } catch { /* */ }
   }
 
   private query(): Record<string, unknown> {
-    const q: Record<string, unknown> = { page: 1, page_size: 100 };
+    const q: Record<string, unknown> = {}; // OP162: reportAll reads every page
     if (this.course() !== 'all') q['course_id'] = this.course();
     if (this.includeZero()) q['include_departments_with_zero_enrolments'] = true;
     return q;
@@ -60,9 +59,9 @@ export class DepartmentSummaryReportComponent implements OnInit {
     this.loading.set(true);
     this.forbidden.set(false);
     try {
-      const res = await this.api.report('department-summary', this.query());
-      this.rows.set(res.data as unknown as Row[]);
-      this.total.set(res.pagination.total);
+      const rows = await this.api.reportAll('department-summary', this.query());
+      this.rows.set(rows as unknown as Row[]);
+      this.total.set(rows.length);
     } catch (e) {
       const err = e as { status?: number };
       if (err?.status === 403) this.forbidden.set(true);

@@ -9,9 +9,8 @@ export async function reportCourses(
   myTeamApi: MyTeamApiService,
 ): Promise<{ id: string; title: string }[]> {
   if (auth.isManagerOnly) {
-    const res = await myTeamApi.enrolCourses({ page_size: 100 });
-    return res.data.map((c) => ({ id: c.course_id, title: c.title }));
+    const res = await myTeamApi.enrolCoursesAll(); // OP162: not only the first 100
+    return res.map((c) => ({ id: c.course_id, title: c.title }));
   }
-  const c = await coursesApi.list({ limit: 100 } as never);
-  return (c as { items?: { id: string; title: string }[] }).items ?? [];
+  return coursesApi.listAll(); // OP162
 }

@@ -58,7 +58,7 @@ export class TeamRosterComponent implements OnInit {
   }
 
   private query(): Record<string, unknown> {
-    const q: Record<string, unknown> = { page_size: 100, status: 'active' };
+    const q: Record<string, unknown> = { status: 'active' }; // OP162: rosterAll reads every page
     if (this.search()) q['search'] = this.search();
     if (this.dept() !== 'all') q['department_id'] = this.dept();
     if (this.progress() !== 'any') {
@@ -71,9 +71,9 @@ export class TeamRosterComponent implements OnInit {
   async load(): Promise<void> {
     this.loading.set(true);
     try {
-      const res = await this.api.roster(this.query());
-      this.rows.set(res.data);
-      this.total.set(res.pagination.total);
+      const rows = await this.api.rosterAll(this.query());
+      this.rows.set(rows);
+      this.total.set(rows.length);
     } catch {
       this.rows.set([]); this.total.set(0);
     } finally {

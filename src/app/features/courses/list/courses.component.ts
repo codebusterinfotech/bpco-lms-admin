@@ -185,13 +185,12 @@ export class CoursesComponent implements OnInit {
     if (this.showingDeleted()) return this.loadDeleted(true);
     this.loading.set(true);
     try {
-      const res = await this.api.list({
+      // OP162 (user 2026-12-10, b): every course, not only the first 100.
+      this.all.set(await this.api.listAll({
         status: this.statusFilter() as Exclude<StatusFilter, 'deleted'>,
         sort: this.sort(),
         category_id: this.categoryFilter() || undefined,
-        limit: 100,
-      });
-      this.all.set(res.items);
+      }));
       this.error.set(null);
     } catch {
       this.error.set('Could not load courses.');

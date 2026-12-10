@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { PAGE_MAX, allPages, dataPage } from './all-pages';
 
 export interface TeamDashboard {
   team_size: number;
@@ -75,12 +76,25 @@ export class MyTeamApiService {
     return firstValueFrom(this.http.get<RosterPage>(`${this.base}/my-team`, { params: this.params(query) }));
   }
 
+  /** OP162: the whole roster (the API sends at most 100 a page). */
+  rosterAll(query: Record<string, unknown> = {}): Promise<RosterPage['data']> {
+    return allPages((page) => this.roster({ ...query, page, page_size: PAGE_MAX }).then(dataPage));
+  }
+
   // ---- enrol wizard ----
   enrolCourses(query: Record<string, unknown> = {}): Promise<{ data: EnrolCourse[]; pagination: { total: number } }> {
     return firstValueFrom(this.http.get<{ data: EnrolCourse[]; pagination: { total: number } }>(`${this.base}/enrol/courses`, { params: this.params(query) }));
   }
   directReports(query: Record<string, unknown> = {}): Promise<{ data: DirectReport[]; pagination: { total: number } }> {
     return firstValueFrom(this.http.get<{ data: DirectReport[]; pagination: { total: number } }>(`${this.base}/my-team/direct-reports`, { params: this.params(query) }));
+  }
+  /** OP162: every course the manager may enrol into (the API sends at most 100 a page). */
+  enrolCoursesAll(query: Record<string, unknown> = {}): Promise<EnrolCourse[]> {
+    return allPages((page) => this.enrolCourses({ ...query, page, page_size: PAGE_MAX }).then(dataPage));
+  }
+  /** OP162: every direct report (the API sends at most 100 a page). */
+  directReportsAll(query: Record<string, unknown> = {}): Promise<DirectReport[]> {
+    return allPages((page) => this.directReports({ ...query, page, page_size: PAGE_MAX }).then(dataPage));
   }
   enrolTeamDryRun(body: Record<string, unknown>): Promise<EnrolPreview> {
     return firstValueFrom(this.http.post<EnrolPreview>(`${this.base}/enrol/team/dry-run`, body));

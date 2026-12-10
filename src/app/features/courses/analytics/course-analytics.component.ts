@@ -193,8 +193,7 @@ export class CourseAnalyticsComponent implements OnInit {
     this.attemptsLoading.set(true);
     this.attempts.set([]);
     try {
-      const res = await this.quizApi.quizAttempts(q.quiz_id, { page_size: 100 });
-      this.attempts.set(res.data);
+      this.attempts.set(await this.quizApi.quizAttemptsAll(q.quiz_id)); // OP162: not only the first 100
     } catch (err) {
       this.toast.add({ severity: 'error', summary: 'Could not load attempts', detail: apiError(err).message, life: 4000 });
     } finally {

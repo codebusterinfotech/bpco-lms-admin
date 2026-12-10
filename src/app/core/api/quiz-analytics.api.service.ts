@@ -4,6 +4,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Pagination } from './enrolments.api.service';
+import { PAGE_MAX, allPages, dataPage } from './all-pages';
 
 export interface QuizAnalyticsRow {
   quiz_id: string;
@@ -117,6 +118,11 @@ export class QuizAnalyticsApiService {
     if (q.page != null) params = params.set('page', String(q.page));
     if (q.page_size != null) params = params.set('page_size', String(q.page_size));
     return firstValueFrom(this.http.get<{ data: QuizAttemptRow[]; pagination: Pagination }>(`${this.base}/quizzes/${quizId}/attempts`, { params }));
+  }
+
+  /** OP162: every submitted attempt of a quiz (the API sends at most 100 a page). */
+  quizAttemptsAll(quizId: string, q: Omit<AttemptQuery, 'page' | 'page_size'> = {}): Promise<QuizAttemptRow[]> {
+    return allPages((page) => this.quizAttempts(quizId, { ...q, page, page_size: PAGE_MAX }).then(dataPage));
   }
 
   attemptDetail(attemptId: string): Promise<AttemptDetail> {

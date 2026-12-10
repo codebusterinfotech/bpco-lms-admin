@@ -2,6 +2,7 @@
 import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { SKIP_ERROR_TOAST } from './error.interceptor';
 import { OwnMessage, ownMessageContext } from './skip-error-toast';
+import { PAGE_MAX } from './all-pages';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -43,6 +44,24 @@ export class CoursesApiService {
     return firstValueFrom(
       this.http.get<CursorPage<CourseListItem>>(this.base, { params }),
     );
+  }
+
+  /**
+   * OP162: every course that matches, for pickers, filters and the Courses list. The API sends at
+   * most 100 a page, so this follows the cursor to the end.
+   */
+  async listAll(query: Omit<CourseListQuery, 'limit' | 'cursor'> = {}): Promise<CourseListItem[]> {
+    const all: CourseListItem[] = [];
+    const seen = new Set<string>();
+    let cursor: string | undefined;
+    do {
+      const res = await this.list({ ...query, limit: PAGE_MAX, cursor });
+      all.push(...res.items);
+      const next = res.page.has_more ? res.page.next_cursor : null;
+      cursor = next && !seen.has(next) ? next : undefined; // a repeated cursor would never end
+      if (next) seen.add(next);
+    } while (cursor);
+    return all;
   }
 
   get(id: string): Promise<CourseDetail> {

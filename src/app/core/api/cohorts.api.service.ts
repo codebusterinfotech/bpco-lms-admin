@@ -4,6 +4,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Paginated, Ref } from './org.types';
+import { PAGE_MAX, allPages } from './all-pages';
 
 export interface CohortDto {
   id: string;
@@ -56,6 +57,11 @@ export class CohortsApiService {
       if (v !== undefined && v !== null && v !== '') params = params.set(k, String(v));
     }
     return firstValueFrom(this.http.get<Paginated<CohortDto>>(this.base, { params }));
+  }
+
+  /** OP162: every cohort that matches, for pickers and filters (the API sends at most 100 a page). */
+  listAll(query: Omit<CohortsQuery, 'page' | 'pageSize'> = {}): Promise<CohortDto[]> {
+    return allPages((page) => this.list({ ...query, page, pageSize: PAGE_MAX }));
   }
 
   get(id: string): Promise<CohortDto> {

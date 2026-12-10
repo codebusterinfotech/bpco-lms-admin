@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { PAGE_MAX, allPages, dataPage } from './all-pages';
 
 export interface ComplianceSnapshot {
   overdue_count: number;
@@ -53,6 +54,11 @@ export class ReportsApiService {
       if (v !== undefined && v !== null && v !== '') params = params.set(k, String(v));
     }
     return firstValueFrom(this.http.get<ReportPage>(`${this.base}/${type}`, { params }));
+  }
+
+  /** OP162: every row of a report shown whole on screen (Department Summary), 100 a page. */
+  reportAll(type: ReportType, query: Record<string, unknown> = {}): Promise<ReportPage['data']> {
+    return allPages((page) => this.report(type, { ...query, page, page_size: PAGE_MAX }).then(dataPage));
   }
 
   // §5 CSV exports

@@ -105,8 +105,8 @@ export class LearnerProgressReportComponent implements OnInit {
       this.courseOptions.set([{ label: 'All courses', value: 'all' }, ...items.map((x) => ({ label: x.title, value: x.id }))]);
     } catch { /* */ }
     if (this.auth.isAdminRole) try {
-      const co = await this.cohortsApi.list({ pageSize: 100 } as never);
-      this.cohortOptions.set([{ label: 'All cohorts', value: 'all' }, ...co.items.map((x) => ({ label: x.name, value: x.id }))]);
+      const co = await this.cohortsApi.listAll(); // OP162: not only the first 100
+      this.cohortOptions.set([{ label: 'All cohorts', value: 'all' }, ...co.map((x) => ({ label: x.name, value: x.id }))]);
     } catch { /* */ }
   }
 

@@ -176,8 +176,7 @@ export class UsersComponent {
     if (this.advancedOpen() && !this.loadedAdvanced) {
       this.loadedAdvanced = true;
       try {
-        const courses = await this.coursesApi.list({ status: 'published', limit: 100 } as never);
-        const items = (courses as { items?: { id: string; title: string }[] }).items ?? [];
+        const items = await this.coursesApi.listAll({ status: 'published' }); // OP162: not only the first 100
         this.courseOptions.set([{ label: 'Any course', value: 'all' }, ...items.map((c) => ({ label: c.title, value: c.id }))]);
       } catch { /* non-fatal */ }
       try {
