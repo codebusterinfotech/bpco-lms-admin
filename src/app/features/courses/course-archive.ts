@@ -24,3 +24,13 @@ export function unarchiveConfirm(wasPublished: boolean): Box {
     rejectLabel: 'Cancel',
   };
 }
+
+/**
+ * OP219 (user 2026-12-10, a): the note at the top of an archived course's Content tab, the same
+ * lines as Settings but pointing to Settings › Danger zone. Nothing on the tab can be changed.
+ */
+export function archivedContentNote(canManage: boolean): string {
+  return canManage
+    ? 'This course is archived, so nothing in it can be changed. To make changes, unarchive it in Settings › Danger zone.'
+    : 'This course is archived, so nothing in it can be changed. The course owner or a workspace admin can unarchive it.';
+}

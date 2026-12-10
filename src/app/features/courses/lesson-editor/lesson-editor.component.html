@@ -15,7 +15,7 @@
           </div>
           <quill-editor class="rte-quill" theme="snow" format="html"
             placeholder="Write the lesson content…"
-            [modules]="quillModules" bounds="self"
+            [modules]="quillModules" bounds="self" [readOnly]="readOnly"
             [ngModel]="html()" (ngModelChange)="html.set($event ?? '')"
             (onBlur)="save()" (onEditorCreated)="onTextEditorCreated($event)"></quill-editor>
           <div class="rte-footer">
@@ -42,9 +42,9 @@
           <div class="url-input-wrap">
             <span class="url-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"/></svg></span>
             <input class="url-input" [class.url-input--valid]="ytId()" [class.url-input--invalid]="youtubeUrl().trim() && !ytId()"
-              type="url" placeholder="https://www.youtube.com/watch?v=…"
+              type="url" placeholder="https://www.youtube.com/watch?v=…" [disabled]="readOnly"
               [ngModel]="youtubeUrl()" (ngModelChange)="youtubeUrl.set($event)" (blur)="saveYoutube()" />
-            @if (youtubeUrl()) {
+            @if (youtubeUrl() && !readOnly) {
               <button class="url-clear-btn" type="button" (click)="clearYoutube()">Clear</button>
             }
           </div>
@@ -94,7 +94,7 @@
               <span class="url-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
               <input id="le-url" class="url-input url-input--mono"
                 [class.url-input--valid]="extValid()" [class.url-input--invalid]="extUrl().trim() && !extValid()"
-                type="text" placeholder="https://example.com/resource"
+                type="text" placeholder="https://example.com/resource" [disabled]="readOnly"
                 [ngModel]="extUrl()" (ngModelChange)="extUrl.set($event)" (blur)="saveExternalLink()" />
               @if (extValid()) {
                 <span class="url-status url-status--valid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></span>
@@ -115,7 +115,7 @@
 
           <div class="lc-field">
             <label for="le-button-label-optional" class="lc-field__label">Button label <span class="lc-field__opt">(optional)</span></label>
-            <input id="le-button-label-optional" class="lc-input" type="text" maxlength="100" [placeholder]="DEFAULT_LINK_LABEL"
+            <input id="le-button-label-optional" class="lc-input" type="text" maxlength="100" [placeholder]="DEFAULT_LINK_LABEL" [disabled]="readOnly"
               [ngModel]="buttonLabel()" (ngModelChange)="buttonLabel.set($event)" (blur)="saveExternalLink()" />
             <div class="lc-field__hint">Up to 100 characters. Defaults to "{{ DEFAULT_LINK_LABEL }}" if blank.</div>
           </div>
@@ -123,7 +123,7 @@
           <!-- OP184: the Link's own text, not the lesson description in the builder (the learner sees this one first). -->
           <div class="lc-field">
             <label for="le-short-description-optional" class="lc-field__label">Text on the link card <span class="lc-field__opt">(optional)</span></label>
-            <textarea id="le-short-description-optional" class="lc-input lc-textarea" rows="2" maxlength="280" placeholder="A line or two about the link…"
+            <textarea id="le-short-description-optional" class="lc-input lc-textarea" rows="2" maxlength="280" placeholder="A line or two about the link…" [disabled]="readOnly"
               [ngModel]="extDesc()" (ngModelChange)="extDesc.set($event)" (blur)="saveExternalLink()"></textarea>
             <div class="lc-field__hint">Shown on the link card, above the button. If empty, the lesson description is used.</div>
           </div>
@@ -162,7 +162,7 @@
             </div>
             @if (videoUrl()) {
               <span class="replace-wrap">
-              <button class="btn btn-secondary" type="button" [disabled]="videoUploading()" (click)="videoInput.click()">
+              <button class="btn btn-secondary" type="button" [disabled]="videoUploading() || readOnly" (click)="videoInput.click()">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                 {{ videoUploading() ? 'Uploading' + (videoUploadPct() !== null ? ' ' + videoUploadPct() + '%' : '') : 'Replace…' }}
               </button>
@@ -244,7 +244,7 @@
               </div>
             }
           } @else {
-            <div role="button" tabindex="0" appKeyActivate class="editor__dropzone" [class.editor__dropzone--busy]="videoUploading()" (click)="videoInput.click()">
+            <div role="button" tabindex="0" appKeyActivate class="editor__dropzone" [class.editor__dropzone--busy]="videoUploading()" [class.editor__dropzone--readonly]="readOnly" [attr.aria-disabled]="readOnly || null" (click)="readOnly || videoInput.click()">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
               <span class="editor__dz-text">
                 @if (videoUploading()) { Uploading…@if (videoUploadPct() !== null) { {{ ' ' + videoUploadPct() + '%' }} } }
@@ -273,7 +273,7 @@
             </div>
             @if (audioUrl()) {
               <span class="replace-wrap">
-              <button class="btn btn-secondary" type="button" [disabled]="audioUploading()" (click)="audioInput.click()">
+              <button class="btn btn-secondary" type="button" [disabled]="audioUploading() || readOnly" (click)="audioInput.click()">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                 {{ audioUploading() ? 'Uploading' + (audioUploadPct() !== null ? ' ' + audioUploadPct() + '%' : '') : 'Replace…' }}
               </button>
@@ -315,7 +315,7 @@
               <div class="audio-thumb__label">Cover image <span class="audio-thumb__opt">— optional</span></div>
               <input #audioThumbInput type="file" accept="image/png,image/jpeg,image/webp" hidden (change)="onAudioThumbSelected($event)" />
               <div class="audio-thumb__row">
-                <div role="button" tabindex="0" appKeyActivate class="audio-thumb__zone" (click)="audioThumbInput.click()">
+                <div role="button" tabindex="0" appKeyActivate class="audio-thumb__zone" [attr.aria-disabled]="readOnly || null" (click)="readOnly || audioThumbInput.click()">
                   @if (audioThumbPreview() || audioThumb()) {
                     <img [src]="audioThumbPreview() || audioThumb()" alt="Audio cover" />
                   } @else {
@@ -323,8 +323,8 @@
                   }
                 </div>
                 <div class="audio-thumb__side">
-                  <button class="btn btn-secondary" type="button" (click)="audioThumbInput.click()">{{ (audioThumb() || audioThumbPreview()) ? 'Replace image' : 'Upload image' }}</button>
-                  @if (audioThumb() || audioThumbPreview()) {
+                  <button class="btn btn-secondary" type="button" [disabled]="readOnly" (click)="audioThumbInput.click()">{{ (audioThumb() || audioThumbPreview()) ? 'Replace image' : 'Upload image' }}</button>
+                  @if ((audioThumb() || audioThumbPreview()) && !readOnly) {
                     <button class="audio-thumb__remove" type="button" (click)="removeAudioThumb()">Remove</button>
                   }
                   <span class="audio-thumb__hint">Best square, at least 400 × 400 px · JPG, PNG or WebP · up to {{ fmtSize(THUMB_MAX_BYTES) }} · shown as a small square on the player, on computers and phones.</span>
@@ -334,7 +334,7 @@
               @if (audioThumbInfo()) { <div class="audio-thumb__info">{{ audioThumbInfo() }}</div> }
             </div>
           } @else {
-            <div role="button" tabindex="0" appKeyActivate class="editor__dropzone" [class.editor__dropzone--busy]="audioUploading()" (click)="audioInput.click()">
+            <div role="button" tabindex="0" appKeyActivate class="editor__dropzone" [class.editor__dropzone--busy]="audioUploading()" [class.editor__dropzone--readonly]="readOnly" [attr.aria-disabled]="readOnly || null" (click)="readOnly || audioInput.click()">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
               <span class="editor__dz-text">
                 @if (audioUploading()) { Uploading…@if (audioUploadPct() !== null) { {{ ' ' + audioUploadPct() + '%' }} } }
@@ -363,7 +363,7 @@
             </div>
             @if (pdfUrl()) {
               <span class="replace-wrap">
-              <button class="btn btn-secondary" type="button" [disabled]="pdfUploading()" (click)="pdfInput.click()">
+              <button class="btn btn-secondary" type="button" [disabled]="pdfUploading() || readOnly" (click)="pdfInput.click()">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                 {{ pdfUploading() ? 'Uploading' + (pdfUploadPct() !== null ? ' ' + pdfUploadPct() + '%' : '') : 'Replace…' }}
               </button>
@@ -418,7 +418,7 @@
               <div class="pdf-info__filesize"><span class="pdf-info__meta-label">File size</span><span class="pdf-info__meta-value">{{ fmtSize(pdfSize()) }}</span></div>
             </div>
           } @else {
-            <div role="button" tabindex="0" appKeyActivate class="editor__dropzone" (click)="pdfInput.click()">
+            <div role="button" tabindex="0" appKeyActivate class="editor__dropzone" [class.editor__dropzone--readonly]="readOnly" [attr.aria-disabled]="readOnly || null" (click)="readOnly || pdfInput.click()">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
               <span class="editor__dz-text">
                 @if (pdfUploading()) { Uploading…@if (pdfUploadPct() !== null) { {{ ' ' + pdfUploadPct() + '%' }} } }
@@ -446,7 +446,7 @@
           <div class="img-grid">
             @for (img of galImages(); track img.id; let i = $index) {
               <div class="img-card" [class.img-card--drag]="galOverIndex() === i"
-                draggable="true"
+                [attr.draggable]="readOnly ? null : 'true'"
                 (dragstart)="galDragStart(i)" (dragend)="galDragEnd()"
                 (dragover)="galDragOver(i, $event)" (drop)="galDrop(i)">
                 <div class="img-card__thumb">
@@ -454,13 +454,15 @@
                   <span class="img-card__handle" title="Drag to reorder">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="18" r="1"/></svg>
                   </span>
+                  @if (!readOnly) {
                   <button class="img-card__delete" type="button" title="Remove" (click)="removeGalleryImage(img.id)">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                   </button>
+                  }
                   <span class="img-card__order">{{ i + 1 }}</span>
                 </div>
                 <div class="img-card__body">
-                  <input class="img-card__caption" type="text" placeholder="Caption (optional)…"
+                  <input class="img-card__caption" type="text" placeholder="Caption (optional)…" [disabled]="readOnly"
                     [value]="img.caption || ''" (blur)="saveCaption(img, $any($event.target).value)" />
                   <div class="img-card__meta">{{ galDims()[img.id] ? galDims()[img.id] + ' · ' : '' }}{{ fmtSize(img.file_size_bytes) }}</div>
                 </div>
@@ -468,7 +470,7 @@
             }
 
             <!-- Add tile -->
-            @if (galImages().length < galMax()) {
+            @if (galImages().length < galMax() && !readOnly) {
               <div role="button" tabindex="0" appKeyActivate class="img-add" (click)="galInput.click()">
                 <span class="img-add__icon">
                   @if (galUploading()) {
@@ -503,7 +505,7 @@
         </div>
       }
       @case ('quiz') {
-        <app-quiz-editor [lessonId]="lessonId" (busyChange)="quizBusy.set($event)" (unfinishedChange)="unfinishedChange.emit($event)" />
+        <app-quiz-editor [lessonId]="lessonId" [readOnly]="readOnly" (busyChange)="quizBusy.set($event)" (unfinishedChange)="unfinishedChange.emit($event)" />
       }
       @default {
         <div class="editor__stub">
@@ -523,7 +525,7 @@
             <div class="lc-card__sub">{{ completionText() }}</div>
           </div>
           <label class="toggle"><input #ruleSwitch type="checkbox" aria-label="Completion rule" [checked]="!completeOnOpen()"
-            [disabled]="completionSaving() || !completionLoaded()" (change)="setRuleOn(ruleSwitch.checked, ruleSwitch)" /><span class="toggle__slider"></span></label>
+            [disabled]="completionSaving() || !completionLoaded() || readOnly" (change)="setRuleOn(ruleSwitch.checked, ruleSwitch)" /><span class="toggle__slider"></span></label>
         </div>
         @if (!completeOnOpen()) {
           @switch (contentType) {
@@ -531,7 +533,7 @@
               <div class="lc-field">
                 <label for="le-minimum-watch-percentage" class="lc-field__label">Minimum watch percentage</label>
                 <div class="slider-row">
-                  <input id="le-minimum-watch-percentage" class="slider" type="range" min="1" max="100" [ngModel]="videoMinWatch()" (ngModelChange)="videoMinWatch.set($event)" (change)="onMinWatch(videoMinWatch())" />
+                  <input id="le-minimum-watch-percentage" class="slider" [disabled]="readOnly" type="range" min="1" max="100" [ngModel]="videoMinWatch()" (ngModelChange)="videoMinWatch.set($event)" (change)="onMinWatch(videoMinWatch())" />
                   <span class="slider-value">{{ videoMinWatch() }}%</span>
                 </div>
               </div>
@@ -540,7 +542,7 @@
               <div class="lc-field">
                 <label for="le-minimum-listen-percentage" class="lc-field__label">Minimum listen percentage</label>
                 <div class="slider-row">
-                  <input id="le-minimum-listen-percentage" class="slider" type="range" min="1" max="100" [ngModel]="audioMinListen()" (ngModelChange)="audioMinListen.set($event)" (change)="onAudioMinListen(audioMinListen())" />
+                  <input id="le-minimum-listen-percentage" class="slider" [disabled]="readOnly" type="range" min="1" max="100" [ngModel]="audioMinListen()" (ngModelChange)="audioMinListen.set($event)" (change)="onAudioMinListen(audioMinListen())" />
                   <span class="slider-value">{{ audioMinListen() }}%</span>
                 </div>
               </div>
@@ -549,7 +551,7 @@
               <div class="lc-field">
                 <label for="le-minimum-watch-percentage-2" class="lc-field__label">Minimum watch percentage</label>
                 <div class="slider-row">
-                  <input id="le-minimum-watch-percentage-2" class="slider" type="range" min="1" max="100" [ngModel]="minWatch() ?? 90" (ngModelChange)="minWatch.set($event)" (change)="saveYoutube()" />
+                  <input id="le-minimum-watch-percentage-2" class="slider" [disabled]="readOnly" type="range" min="1" max="100" [ngModel]="minWatch() ?? 90" (ngModelChange)="minWatch.set($event)" (change)="saveYoutube()" />
                   <span class="slider-value">{{ minWatch() ?? 90 }}%</span>
                 </div>
               </div>
@@ -558,7 +560,7 @@
               <div class="lc-field">
                 <label for="le-minimum-pages-read" class="lc-field__label">Minimum pages read</label>
                 <div class="slider-row">
-                  <input id="le-minimum-pages-read" class="slider" type="range" min="1" [max]="pdfPages() ?? 1" [ngModel]="pdfMinShown()" (ngModelChange)="pdfMinInput($event)" (change)="onPdfMinPages(pdfMinPages())" />
+                  <input id="le-minimum-pages-read" class="slider" [disabled]="readOnly" type="range" min="1" [max]="pdfPages() ?? 1" [ngModel]="pdfMinShown()" (ngModelChange)="pdfMinInput($event)" (change)="onPdfMinPages(pdfMinPages())" />
                   <span class="slider-value">{{ pdfMinShown() }} / {{ pdfPages() ?? '—' }}</span>
                 </div>
               </div>
@@ -567,7 +569,7 @@
               <div class="lc-field">
                 <label for="le-minimum-images-viewed" class="lc-field__label">Minimum images viewed</label>
                 <div class="slider-row">
-                  <input id="le-minimum-images-viewed" class="slider" type="range" min="1" [max]="galImages().length" [ngModel]="galMinShown()" (ngModelChange)="galMinInput($event)" (change)="onGalMinImages(galMinImages())" />
+                  <input id="le-minimum-images-viewed" class="slider" [disabled]="readOnly" type="range" min="1" [max]="galImages().length" [ngModel]="galMinShown()" (ngModelChange)="galMinInput($event)" (change)="onGalMinImages(galMinImages())" />
                   <span class="slider-value">{{ galMinShown() }} / {{ galImages().length }}</span>
                 </div>
               </div>

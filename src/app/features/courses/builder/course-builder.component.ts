@@ -20,6 +20,7 @@ import {
 import { apiError } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { canManageCourse } from '../course-permissions';
+import { archivedContentNote } from '../course-archive';
 import { formatBytes, IMAGE_OPTIMISE_NOTE, tooLargeMessage, withinLimit } from '../../../core/upload/upload-limits';
 import { UploadLimitsStore } from '../../../core/upload/upload-limits.store';
 import { HasPendingChanges } from '../../../core/guards/pending-changes.guard';
@@ -128,6 +129,9 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   get isAdmin(): boolean { return this.authSvc.isAdminRole; }
   /** OP188: the owner or a workspace admin may publish; a collaborator edits content only. */
   get canManage(): boolean { return canManageCourse(this.isAdmin, this.authSvc.currentUser()?.id, this.course()?.owner?.id); }
+  /** OP219: an archived course is read-only (the API refuses every edit); the Content tab says so. */
+  readonly readOnly = computed(() => this.course()?.status === 'archived');
+  get archivedNote(): string { return archivedContentNote(this.canManage); }
   private modulesApi = inject(ModulesApiService);
   private lessonsApi = inject(LessonsApiService);
 
@@ -583,6 +587,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   }
   onModuleDragStart(m: TreeModule, ev: DragEvent): void {
     ev.stopPropagation();
+    if (this.readOnly()) { ev.preventDefault(); return; } // OP219
     this.dragModuleId.set(m.id);
     if (ev.dataTransfer) {
       ev.dataTransfer.effectAllowed = 'move';
@@ -615,6 +620,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   }
   onLessonDragStart(l: TreeLesson, moduleId: string, ev: DragEvent): void {
     ev.stopPropagation();
+    if (this.readOnly()) { ev.preventDefault(); return; } // OP219
     this.dragLesson.set({ id: l.id, moduleId });
     if (ev.dataTransfer) {
       ev.dataTransfer.effectAllowed = 'move';
@@ -806,6 +812,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
 
   // ---- add module ----
   openAddModule(): void {
+    if (this.readOnly()) return; // OP219
     this.fModuleTitle.set('');
     this.moduleModalOpen.set(true);
   }
@@ -829,6 +836,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
 
   // ---- add lesson ----
   openAddLesson(moduleId: string, type?: LessonContentType): void {
+    if (this.readOnly()) return; // OP219
     this.lessonModuleId.set(moduleId);
     this.fLessonTitle.set('');
     // The type-grid entry point passes an explicit type; the plain "Add lesson"

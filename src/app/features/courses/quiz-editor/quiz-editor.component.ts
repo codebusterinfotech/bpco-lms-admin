@@ -51,6 +51,8 @@ export class QuizEditorComponent implements OnChanges, OnDestroy {
   readonly partialHelp = 'For questions with more than one right answer: each right tick earns its share of the points and each wrong tick takes a share away (never below 0). Off: all right and nothing wrong, or 0.';
 
   @Input({ required: true }) lessonId!: string;
+  /** OP219: the course is archived; questions and settings show, nothing can be changed. */
+  @Input() readOnly = false;
   /** OP160 step 3: true while a question save is waiting or running (the builder shows "Saving…"). */
   @Output() busyChange = new EventEmitter<boolean>();
   /** OP160 step 3: true while a question on the page is unfinished, so leaving would lose it. */
@@ -210,6 +212,7 @@ export class QuizEditorComponent implements OnChanges, OnDestroy {
   }
 
   markCorrect(q: DraftQuestion, idx: number): void {
+    if (this.readOnly) return; // OP219
     if (this.isMulti(q)) {
       q.options[idx].is_correct = !q.options[idx].is_correct;
     } else {
@@ -408,6 +411,7 @@ export class QuizEditorComponent implements OnChanges, OnDestroy {
 
   // ---- drag reorder (saved questions only) ----
   onDragStart(q: DraftQuestion): void {
+    if (this.readOnly) return; // OP219
     this.dragId.set(q.id);
   }
   onDragOver(ev: DragEvent): void {

@@ -27,7 +27,7 @@
     <div class="q-list">
       @for (q of questions(); track q.id; let i = $index) {
         <div class="q-card" [class.q-card--expanded]="expandedId() === q.id"
-          draggable="true" (dragstart)="onDragStart(q)" (dragover)="onDragOver($event)" (drop)="onDrop(q)">
+          [attr.draggable]="readOnly ? null : 'true'" (dragstart)="onDragStart(q)" (dragover)="onDragOver($event)" (drop)="onDrop(q)">
           <div role="button" tabindex="0" appKeyActivate class="q-collapsed" (click)="toggleExpand(q.id)">
             <span class="q-drag" title="Drag to reorder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="18" r="1"/></svg></span>
             <span class="q-num">Q{{ i + 1 }}</span>
@@ -50,18 +50,20 @@
               <div class="q-row-head">
                 <div class="q-row-head__left">
                   <span class="q-num-expanded">Q{{ i + 1 }}</span>
-                  <p-select styleClass="q-type-select" [options]="typeOptions"
+                  <p-select styleClass="q-type-select" [options]="typeOptions" [disabled]="readOnly"
                     [ngModel]="q.question_type" (onChange)="onTypeChange(q, $event.value)"
                     optionLabel="label" optionValue="value" appendTo="body" />
                   <span class="q-points-wrap">
-                    <input class="q-points" type="number" min="1" max="100" step="1" [ngModel]="q.points" (ngModelChange)="q.points = $event; edited(q)" />
+                    <input class="q-points" type="number" min="1" max="100" step="1" [disabled]="readOnly" [ngModel]="q.points" (ngModelChange)="q.points = $event; edited(q)" />
                     <span class="q-points-label">pts</span>
                   </span>
                 </div>
                 <div class="q-row-head__actions">
+                  @if (!readOnly) {
                   <button class="q-mini-btn q-mini-btn--danger" type="button" title="Delete question" (click)="deleteQuestion(q)">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                   </button>
+                  }
                 </div>
               </div>
 
@@ -70,7 +72,7 @@
               }
               <div class="q-field">
                 <label [for]="'qe-question-text-' + q.id" class="q-field__label">Question text</label>
-                <input [id]="'qe-question-text-' + q.id" class="q-text-input" type="text" placeholder="Type the question…"
+                <input [id]="'qe-question-text-' + q.id" class="q-text-input" type="text" [disabled]="readOnly" placeholder="Type the question…"
                   [ngModel]="q.question_text" (ngModelChange)="q.question_text = $event; edited(q)" />
               </div>
 
@@ -84,11 +86,12 @@
                       <span role="button" tabindex="0" appKeyActivate class="opt-marker"
                         [class.opt-marker--square]="isMulti(q)"
                         [class.opt-marker--correct]="opt.is_correct"
-                        title="Mark correct" (click)="markCorrect(q, oi)"></span>
-                      <input class="opt-text" type="text" placeholder="Option text…"
+                        [attr.aria-disabled]="readOnly || null"
+                        title="Mark correct" (click)="readOnly || markCorrect(q, oi)"></span>
+                      <input class="opt-text" type="text" placeholder="Option text…" [disabled]="readOnly"
                         [ngModel]="opt.option_text" (ngModelChange)="opt.option_text = $event; edited(q)"
                         [readonly]="q.question_type === 'true_false'" />
-                      @if (q.question_type !== 'true_false' && q.options.length > 2) {
+                      @if (q.question_type !== 'true_false' && q.options.length > 2 && !readOnly) {
                         <button class="opt-remove" type="button" (click)="removeOption(q, oi)"
                           [title]="opt.picked ? 'Learners picked this option, so it cannot be removed' : 'Remove option'">
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -97,7 +100,7 @@
                     </div>
                   }
                 </div>
-                @if (q.question_type !== 'true_false') {
+                @if (q.question_type !== 'true_false' && !readOnly) {
                   <button class="add-opt-btn" type="button" (click)="addOption(q)">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                     Add option
@@ -105,7 +108,7 @@
                 }
                 @if (isMulti(q)) {
                   <label class="q-partial">
-                    <input type="checkbox" [ngModel]="q.partial_credit_enabled" (ngModelChange)="q.partial_credit_enabled = $event; edited(q)" />
+                    <input type="checkbox" [disabled]="readOnly" [ngModel]="q.partial_credit_enabled" (ngModelChange)="q.partial_credit_enabled = $event; edited(q)" />
                     Award partial credit for partially-correct answers
                   </label>
                   <app-help-tip label="Partial credit" [text]="partialHelp" />
@@ -114,7 +117,7 @@
 
               <div class="q-field">
                 <label [for]="'qe-explanation-' + q.id" class="q-field__label">Explanation <span class="q-field__opt">— shown in the learner's Review answers after they submit, with the correct answers</span></label>
-                <textarea [id]="'qe-explanation-' + q.id" class="q-explain-input" rows="2" placeholder="e.g., Length beats complexity — a passphrase is much harder to brute-force."
+                <textarea [id]="'qe-explanation-' + q.id" class="q-explain-input" rows="2" [disabled]="readOnly" placeholder="e.g., Length beats complexity — a passphrase is much harder to brute-force."
                   [ngModel]="q.explanation" (ngModelChange)="q.explanation = $event; edited(q)"></textarea>
               </div>
             </div>
@@ -123,6 +126,7 @@
       }
     </div>
 
+    @if (!readOnly) {
     <div class="add-q-types">
       <span class="add-q-label">Click to Add New Question:</span>
       <button class="add-q-btn" type="button" (click)="addQuestion('single_choice')">
@@ -139,6 +143,7 @@
       </button>
     </div>
     }
+    }
   </div>
 
   <!-- Quiz configuration card -->
@@ -154,14 +159,14 @@
     @if (configOpen()) {
     <div class="cfg-body">
     <!-- OP160 step 11: the same fields as Settings › General › Quiz defaults. -->
-    <app-quiz-settings-fields [value]="qz" idPrefix="qe" (changed)="patchConfig($event)" />
+    <app-quiz-settings-fields [value]="qz" idPrefix="qe" [disabled]="readOnly" (changed)="patchConfig($event)" />
 
     <div class="apply-course" data-testid="apply-to-course">
       <div class="apply-course__text">
         <strong>Apply these settings to all quizzes in this course <app-help-tip label="Apply these settings to all quizzes in this course" [text]="applyHelp" /></strong>
         <em>{{ applyNote(qz) }}</em>
       </div>
-      <button type="button" class="apply-course__btn" data-testid="apply-to-course-btn" [disabled]="!qz.other_quizzes_in_course || applying()" (click)="applyToCourse(qz)">{{ applying() ? 'Applying…' : 'Apply to all' }}</button>
+      <button type="button" class="apply-course__btn" data-testid="apply-to-course-btn" [disabled]="!qz.other_quizzes_in_course || applying() || readOnly" (click)="applyToCourse(qz)">{{ applying() ? 'Applying…' : 'Apply to all' }}</button>
     </div>
     </div>
     }

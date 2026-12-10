@@ -269,3 +269,6 @@
 
 /* OP79: the Replace button and its (?) stay together at the right of the card header. */
 .replace-wrap { display: inline-flex; align-items: center; gap: 0.25rem; }
+
+/* OP219: an archived course: upload areas show, but cannot be clicked. */
+.editor__dropzone--readonly { cursor: default; opacity: 0.6; }

@@ -47,4 +47,19 @@ describe('UnlockFieldComponent (OP174, OP173)', () => {
       'Counted in calendar days from the day each learner was enrolled. For example, 7 means it opens at 12:00 AM on the 7th day after that day, in the workspace time zone (set in Settings › General). 0 or empty means it opens straight away.',
     );
   });
+
+  it('UF-05 OP219 on an archived course both inputs show their value but are off', async () => {
+    for (const dateMode of ['absolute', 'relative']) {
+      const f = make({ dateMode, unlockDate: '2099-11-29', offsetDays: 7, readOnly: true });
+      await f.whenStable();
+      f.detectChanges();
+      const input = f.nativeElement.querySelector(dateMode === 'absolute' ? '[data-testid="unlock-date"]' : '[data-testid="unlock-days"]') as HTMLInputElement;
+      expect(input.disabled).toBe(true);
+      expect(input.value).toBe(dateMode === 'absolute' ? '2099-11-29' : '7');
+    }
+    const editable = make({ dateMode: 'relative', offsetDays: 7 });
+    await editable.whenStable();
+    editable.detectChanges();
+    expect((editable.nativeElement.querySelector('[data-testid="unlock-days"]') as HTMLInputElement).disabled).toBe(false);
+  });
 });

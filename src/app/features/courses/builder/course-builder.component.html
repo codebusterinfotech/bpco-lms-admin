@@ -100,6 +100,8 @@
 
   <!-- ===== Content tab: two-pane ===== -->
   @if (tab() === 'content') {
+    <!-- OP219: an archived course is read-only; the tab says why and where to unarchive. -->
+    @if (readOnly()) { <div class="builder-readonly" role="note" data-testid="builder-readonly">{{ archivedNote }}</div> }
     <div class="b-body">
       <!-- LEFT: curriculum tree -->
       <aside class="pane-left">
@@ -124,7 +126,7 @@
               <div role="button" tabindex="0" appKeyActivate class="module-row" [class.module-row--selected]="selKind() === 'module' && selModuleId() === m.id"
                 [class.tree-dragging]="dragModuleId() === m.id"
                 [class.tree-drop-target]="dragOverModuleId() === m.id && dragModuleId() !== m.id"
-                draggable="true"
+                [attr.draggable]="readOnly() ? null : 'true'"
                 (dragstart)="onModuleDragStart(m, $event)" (dragover)="onModuleDragOver($event, m)" (drop)="onModuleDrop(m)" (dragend)="clearDrag()"
                 (click)="selectModule(m)">
                 <span role="button" tabindex="0" appKeyActivate class="chevron" [class.chevron--collapsed]="!isExpanded(m.id)" (click)="toggleExpand(m.id, $event)">
@@ -139,7 +141,7 @@
                     <div role="button" tabindex="0" appKeyActivate class="lesson-row" [class.lesson-row--selected]="selLessonId() === l.id"
                       [class.tree-dragging]="dragLesson()?.id === l.id"
                       [class.tree-drop-target]="dragOverLessonId() === l.id && dragLesson()?.id !== l.id"
-                      draggable="true"
+                      [attr.draggable]="readOnly() ? null : 'true'"
                       (dragstart)="onLessonDragStart(l, m.id, $event)" (dragover)="onLessonDragOver($event, l, m.id)" (drop)="onLessonDrop(l, m.id)" (dragend)="clearDrag()"
                       (click)="selectLesson(l, m.id)">
                       <span class="lesson-type-icon {{ typeIconClass(l.content_type) }}">
@@ -150,9 +152,11 @@
                   } @empty {
                     <div class="lesson-empty">No lessons yet</div>
                   }
+                  @if (!readOnly()) {
                   <div role="button" tabindex="0" appKeyActivate class="add-lesson-row" (click)="openAddLesson(m.id)">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add lesson
                   </div>
+                  }
                 </div>
               }
             </div>
@@ -162,13 +166,15 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
               </div>
               <div class="tree-empty__text">No modules yet. Modules group your lessons into sections.</div>
+              @if (!readOnly()) {
               <button class="add-module-btn" type="button" (click)="openAddModule()">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add first module
               </button>
+              }
             </div>
           }
         </div>
-        @if (modules().length) {
+        @if (modules().length && !readOnly()) {
           <div class="pane-foot">
             <button class="add-module-btn add-module-btn--foot" type="button" (click)="openAddModule()">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add module
@@ -191,7 +197,7 @@
                   <label class="field__label">Cover image <span class="req">*</span>
                     <app-help-tip label="About the cover image" [text]="coverHelp" /></label>
                   <input #coverInput type="file" accept="image/png,image/jpeg,image/webp" hidden (change)="onCoverSelected($event)" />
-                  <div role="button" tabindex="0" appKeyActivate class="cover-zone" (click)="coverInput.click()">
+                  <div role="button" tabindex="0" appKeyActivate class="cover-zone" [class.zone--readonly]="readOnly()" [attr.aria-disabled]="readOnly() || null" (click)="readOnly() || coverInput.click()">
                     @if (coverPreview()) {
                       <img class="cover-img" [src]="coverPreview()" alt="Selected cover" />
                     } @else if (c.cover_image_url) {
@@ -212,7 +218,7 @@
                   <label class="field__label">Square thumbnail <span class="field__hint">optional — used in the small square tiles</span>
                     <app-help-tip label="About the square thumbnail" [text]="thumbHelp" /></label>
                   <input #thumbInput type="file" accept="image/png,image/jpeg,image/webp" hidden (change)="onThumbSelected($event)" />
-                  <div role="button" tabindex="0" appKeyActivate class="thumb-zone" (click)="thumbInput.click()">
+                  <div role="button" tabindex="0" appKeyActivate class="thumb-zone" [class.zone--readonly]="readOnly()" [attr.aria-disabled]="readOnly() || null" (click)="readOnly() || thumbInput.click()">
                     @if (thumbPreview()) {
                       <img class="thumb-img" [src]="thumbPreview()" alt="Selected thumbnail" />
                     } @else if (c.thumbnail_url) {
@@ -223,7 +229,7 @@
                     }
                   </div>
                   <!-- OP195: the thumbnail is optional, so it can be removed (the cover is required: replace only). -->
-                  @if (thumbPreview() || c.thumbnail_url) {
+                  @if ((thumbPreview() || c.thumbnail_url) && !readOnly()) {
                     <button class="thumb-remove" type="button" [disabled]="thumbRemoving()" (click)="removeThumb()">Remove</button>
                   }
                   <div class="image-size-hint">Best 1:1 square, at least 400 × 400 px · JPG, PNG or WebP · up to {{ imageMaxLabel }}</div>
@@ -232,11 +238,11 @@
                 </div>
                 <div class="field">
                   <label for="cb-title" class="field__label">Title <span class="req">*</span></label>
-                  <input id="cb-title" class="input" type="text" maxlength="120" [ngModel]="bTitle()" (ngModelChange)="bTitle.set($event)" (blur)="saveBasics('title')" />
+                  <input id="cb-title" class="input" type="text" [disabled]="readOnly()" maxlength="120" [ngModel]="bTitle()" (ngModelChange)="bTitle.set($event)" (blur)="saveBasics('title')" />
                 </div>
                 <div class="field">
                   <label for="cb-short-description" class="field__label">Short description <span class="req">*</span></label>
-                  <textarea id="cb-short-description" class="textarea" maxlength="240" [ngModel]="bShortDesc()" (ngModelChange)="bShortDesc.set($event)" (blur)="saveBasics('short_description')"></textarea>
+                  <textarea id="cb-short-description" class="textarea" [disabled]="readOnly()" maxlength="240" [ngModel]="bShortDesc()" (ngModelChange)="bShortDesc.set($event)" (blur)="saveBasics('short_description')"></textarea>
                 </div>
                 <div class="field" data-testid="full-description">
                   <!-- OP95: this label heads the rich text editor below; there is no single field. -->
@@ -246,12 +252,12 @@
                   <!-- LF19: a real editor with only bold, italic, underline and link (the API keeps only safe tags). -->
                   <quill-editor class="rte rte-desc" theme="snow" format="html"
                     placeholder="Describe what learners will gain, prerequisites, and who this course is for…"
-                    [modules]="descQuillModules" bounds="self"
+                    [modules]="descQuillModules" bounds="self" [readOnly]="readOnly()"
                     [ngModel]="bFullDesc()" (ngModelChange)="onFullDescChange($event)"
                     (onBlur)="flushFullDesc()" (onEditorCreated)="onDescEditorCreated($event)"></quill-editor>
                 </div>
               </div>
-              @if (modules().length === 0) {
+              @if (modules().length === 0 && !readOnly()) {
                 <div class="first-module-prompt">
                   <div class="first-module-prompt__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
                   <div class="first-module-prompt__body">
@@ -274,11 +280,11 @@
               <div class="canvas-wrap">
                 <div class="mo-head"><span class="mo-eyebrow">Module {{ moduleIndex(mod.id) }} of {{ modules().length }}</span></div>
                 <div class="mo-title-row">
-                  <input class="mo-title" [ngModel]="mTitle()" (ngModelChange)="mTitle.set($event)" (blur)="saveModuleTitle()" />
+                  <input class="mo-title" [disabled]="readOnly()" [ngModel]="mTitle()" (ngModelChange)="mTitle.set($event)" (blur)="saveModuleTitle()" />
                 </div>
                 @if (unlockLevel() === 'module') {
                   <div class="unlock-card">
-                    <app-unlock-field kind="module" [dateMode]="unlockDateMode()" [offsetDays]="mod.unlock_offset_days ?? null" [unlockDate]="mod.unlock_date ?? null" [timeZone]="workspaceTimeZone()"
+                    <app-unlock-field kind="module" [dateMode]="unlockDateMode()" [offsetDays]="mod.unlock_offset_days ?? null" [unlockDate]="mod.unlock_date ?? null" [timeZone]="workspaceTimeZone()" [readOnly]="readOnly()"
                       (save)="saveModuleUnlock(mod.id, $event)" />
                   </div>
                 }
@@ -298,12 +304,15 @@
                       </div>
                     </div>
                     <span class="lesson-card__req" [class.lesson-card__req--required]="l.is_required">{{ l.is_required ? 'Required' : 'Optional' }}</span>
+                    @if (!readOnly()) {
                     <button class="lesson-card__del" type="button" (click)="confirmDeleteLesson(mod.id, l, $event)" aria-label="Delete lesson">✕</button>
+                    }
                   </div>
                 } @empty {
                   <div class="module-empty">No lessons in this module yet — pick a content type below to add one.</div>
                 }
 
+                @if (!readOnly()) {
                 <div class="add-lesson-panel">
                   <div class="add-lesson-panel__head">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -330,6 +339,7 @@
                     <button class="btn btn-danger" type="button" (click)="confirmDeleteModule(mod, $event)">Delete module</button>
                   </div>
                 </div>
+                }
               </div>
             }
           }
@@ -354,13 +364,13 @@
                     {{ lessonTypeLabel(selType()!) }}
                   </span>
                 </div>
-                <input class="lesson-title-input" type="text" maxlength="255"
+                <input class="lesson-title-input" type="text" maxlength="255" [disabled]="readOnly()"
                   [ngModel]="lTitle()" (ngModelChange)="lTitle.set($event)" (blur)="saveLessonTitle()" />
-                <textarea class="lesson-desc" placeholder="Short description shown to learners…"
+                <textarea class="lesson-desc" [disabled]="readOnly()" placeholder="Short description shown to learners…"
                   [ngModel]="lDesc()" (ngModelChange)="lDesc.set($event)" (blur)="saveLessonDesc()"></textarea>
 
                 <!-- content — every editable type provides its own cards -->
-                <app-lesson-editor class="bare-editor" [lessonId]="lid" [contentType]="selType()!"
+                <app-lesson-editor class="bare-editor" [lessonId]="lid" [contentType]="selType()!" [readOnly]="readOnly()"
                   (busyChange)="editorBusy.set($event)" (unfinishedChange)="editorUnfinished.set($event)" (changed)="onLessonChanged()"
                   (durationDetected)="onMediaDuration($event)" (mediaLength)="lMediaSecs.set($event)" />
 
@@ -369,7 +379,7 @@
                   <div class="editor-card__head"><div class="editor-card__title">Lesson settings</div></div>
                   @if (unlockLevel() === 'lesson' && selTreeLesson(); as tl) {
                     <div class="unlock-card unlock-card--inset">
-                      <app-unlock-field kind="lesson" [dateMode]="unlockDateMode()" [offsetDays]="tl.unlock_offset_days ?? null" [unlockDate]="tl.unlock_date ?? null" [timeZone]="workspaceTimeZone()"
+                      <app-unlock-field kind="lesson" [dateMode]="unlockDateMode()" [offsetDays]="tl.unlock_offset_days ?? null" [unlockDate]="tl.unlock_date ?? null" [timeZone]="workspaceTimeZone()" [readOnly]="readOnly()"
                         (save)="saveLessonUnlock(tl.id, $event)" />
                     </div>
                   }
@@ -378,7 +388,7 @@
                       <div class="settings-tile__label">Required</div>
                       <div class="settings-tile__value">
                         <span class="settings-tile__text">{{ lRequired() ? 'Yes' : 'Optional' }}</span>
-                        <label class="toggle"><input type="checkbox" [checked]="lRequired()" (change)="toggleRequired()" /><span class="toggle__slider"></span></label>
+                        <label class="toggle"><input type="checkbox" aria-label="Required" [disabled]="readOnly()" [checked]="lRequired()" (change)="toggleRequired()" /><span class="toggle__slider"></span></label>
                       </div>
                     </div>
                     <div class="settings-tile">
@@ -389,7 +399,7 @@
                         <div class="settings-tile__hint">Taken from the {{ selType() === 'audio' ? "audio's" : "video's" }} length.</div>
                       } @else {
                         <div class="settings-tile__value">
-                          <input class="input-mini" type="number" min="0" [ngModel]="lEstTime()" (ngModelChange)="lEstTime.set($event)" (blur)="saveEstTime()" />
+                          <input class="input-mini" type="number" min="0" [disabled]="readOnly()" [ngModel]="lEstTime()" (ngModelChange)="lEstTime.set($event)" (blur)="saveEstTime()" />
                           <span class="unit">min</span>
                         </div>
                       }
@@ -398,6 +408,7 @@
                 </div>
 
                 <!-- danger -->
+                @if (!readOnly()) {
                 <div class="danger-card">
                   <div class="danger-row">
                     <div>
@@ -407,6 +418,7 @@
                     <button class="btn btn-danger" type="button" (click)="confirmDeleteLesson(selModuleId()!, { id: lid, title: selTitle(), content_type: selType()!, sort_order: 0, is_required: lRequired(), estimated_duration_minutes: lEstTime() }, $event)">Delete lesson</button>
                   </div>
                 </div>
+                }
               </div>
             }
           }

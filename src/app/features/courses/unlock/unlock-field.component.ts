@@ -22,7 +22,7 @@ const MAX_DAYS = 3650;
       @if (dateMode() === 'absolute') {
         <div class="uf__row">
           <span class="uf__word">Opens on</span>
-          <input class="uf__input uf__input--date" type="date" data-testid="unlock-date"
+          <input class="uf__input uf__input--date" type="date" data-testid="unlock-date" [disabled]="readOnly()"
                  [ngModel]="dateValue()" (ngModelChange)="dateValue.set($event)" (blur)="saveDate()" (change)="saveDate()" />
         </div>
         <!-- OP174 (DEC-218 Q6): the day opens at 12:00 AM in the workspace time zone. -->
@@ -30,7 +30,7 @@ const MAX_DAYS = 3650;
         @if (isPast()) { <div class="uf__hint">This date has passed, so it is open now.</div> }
       } @else {
         <div class="uf__row">
-          <input class="uf__input" type="number" min="0" [max]="max" step="1" data-testid="unlock-days" placeholder="Now"
+          <input class="uf__input" type="number" min="0" [max]="max" step="1" data-testid="unlock-days" placeholder="Now" [disabled]="readOnly()"
                  [class.uf__input--bad]="!!daysError()"
                  [ngModel]="daysValue()" (ngModelChange)="daysValue.set($event)" (blur)="saveDays()" />
           <span class="uf__word">days after enrolment</span>
@@ -62,6 +62,8 @@ export class UnlockFieldComponent {
   readonly timeZone = input<string>('Asia/Kolkata');
   /** 'module' or 'lesson', for the help text. */
   readonly kind = input<'module' | 'lesson'>('module');
+  /** OP219: an archived course; the field shows its value but cannot be changed. */
+  readonly readOnly = input(false);
   readonly save = output<UnlockPatch>();
 
   readonly max = MAX_DAYS;

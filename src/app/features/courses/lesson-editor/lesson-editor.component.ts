@@ -99,6 +99,8 @@ const Delta = Quill.import('delta') as unknown as new () => unknown;
 export class LessonEditorComponent implements OnChanges, OnDestroy {
   @Input({ required: true }) lessonId!: string;
   @Input({ required: true }) contentType!: LessonContentType;
+  /** OP219: the course is archived; everything shows, nothing can be changed (the API refuses edits). */
+  @Input() readOnly = false;
   @Output() changed = new EventEmitter<void>();
   /** True whenever a save/upload is in flight — lets the builder show "Saving…". */
   @Output() busyChange = new EventEmitter<boolean>();
@@ -1014,6 +1016,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
       this.galDims.update((d) => ({ ...d, [id]: `${el.naturalWidth} × ${el.naturalHeight}` }));
   }
   galDragStart(i: number): void {
+    if (this.readOnly) return; // OP219
     this.galDragIndex.set(i);
   }
   galDragOver(i: number, ev: DragEvent): void {
