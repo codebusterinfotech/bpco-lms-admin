@@ -94,6 +94,9 @@ const TYPE_ICON_CLASS: Record<LessonContentType, string> = {
  * Content: left curriculum tree (Course basics + modules/lessons), center canvas
  * (basics form / module view with lesson cards + type picker / lesson editor).
  */
+/** OP241: an upload message and its type. */
+interface UploadNote { text: string; tone: 'busy' | 'ok' | 'error'; }
+
 @Component({
   selector: 'app-course-builder',
   imports: [KeyActivateDirective, SelectAutoFilterDirective, UnlockFieldComponent, QuillEditorComponent, HelpTipComponent, BillingLinkDirective, 
@@ -218,9 +221,10 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
   readonly busySaving = computed(() => this.inflight() > 0 || this.editorBusy());
   /** OP160 step 3: the open quiz has an unfinished question that is not saved yet. */
   readonly editorUnfinished = signal(false);
-  readonly coverInfo = signal<string | null>(null);
+  /** OP241: the message under the cover / thumbnail with its type (error red, busy grey, ok green). */
+  readonly coverInfo = signal<UploadNote | null>(null);
   readonly coverPreview = signal<string | null>(null);
-  readonly thumbInfo = signal<string | null>(null);
+  readonly thumbInfo = signal<UploadNote | null>(null);
   readonly thumbPreview = signal<string | null>(null);
   /** OP195: true while a thumbnail Remove is saving (stops a double click). */
   readonly thumbRemoving = signal(false);
@@ -666,24 +670,24 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     input.value = ''; // allow re-selecting the same file
     if (!file) return;
     if (!/^image\/(png|jpe?g|webp)$/.test(file.type)) {
-      this.coverInfo.set('Please choose a PNG, JPG, or WebP image.');
+      this.coverInfo.set({ text: 'Please choose a PNG, JPG, or WebP image.', tone: 'error' });
       return;
     }
     if (!withinLimit(file, this.IMAGE_MAX_BYTES)) {
-      this.coverInfo.set(tooLargeMessage(file, this.IMAGE_MAX_BYTES, 'The cover image'));
+      this.coverInfo.set({ text: tooLargeMessage(file, this.IMAGE_MAX_BYTES, 'The cover image'), tone: 'error' });
       return;
     }
     this.coverPreview.set(URL.createObjectURL(file));
-    this.coverInfo.set('Uploading…');
+    this.coverInfo.set({ text: 'Uploading…', tone: 'busy' });
     const reader = new FileReader();
     reader.onload = async () => {
       try {
         const dataUrl = reader.result as string;
         this.course.set(await this.autosave(() => this.api.update(this.courseId(), { cover_image_url: dataUrl })));
-        this.coverInfo.set('Cover saved.');
+        this.coverInfo.set({ text: 'Cover saved.', tone: 'ok' });
         void this.refreshReadiness();
       } catch (err) {
-        this.coverInfo.set(apiError(err).message ?? 'Could not save the cover image.');
+        this.coverInfo.set({ text: apiError(err).message ?? 'Could not save the cover image.', tone: 'error' });
       }
     };
     reader.readAsDataURL(file);
@@ -696,23 +700,23 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     input.value = ''; // allow re-selecting the same file
     if (!file) return;
     if (!/^image\/(png|jpe?g|webp)$/.test(file.type)) {
-      this.thumbInfo.set('Please choose a PNG, JPG, or WebP image.');
+      this.thumbInfo.set({ text: 'Please choose a PNG, JPG, or WebP image.', tone: 'error' });
       return;
     }
     if (!withinLimit(file, this.IMAGE_MAX_BYTES)) {
-      this.thumbInfo.set(tooLargeMessage(file, this.IMAGE_MAX_BYTES, 'The thumbnail'));
+      this.thumbInfo.set({ text: tooLargeMessage(file, this.IMAGE_MAX_BYTES, 'The thumbnail'), tone: 'error' });
       return;
     }
     this.thumbPreview.set(URL.createObjectURL(file));
-    this.thumbInfo.set('Uploading…');
+    this.thumbInfo.set({ text: 'Uploading…', tone: 'busy' });
     const reader = new FileReader();
     reader.onload = async () => {
       try {
         const dataUrl = reader.result as string;
         this.course.set(await this.autosave(() => this.api.update(this.courseId(), { thumbnail_url: dataUrl })));
-        this.thumbInfo.set('Thumbnail saved.');
+        this.thumbInfo.set({ text: 'Thumbnail saved.', tone: 'ok' });
       } catch (err) {
-        this.thumbInfo.set(apiError(err).message ?? 'Could not save the thumbnail.');
+        this.thumbInfo.set({ text: apiError(err).message ?? 'Could not save the thumbnail.', tone: 'error' });
       }
     };
     reader.readAsDataURL(file);
@@ -725,9 +729,9 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     try {
       this.course.set(await this.autosave(() => this.api.update(this.courseId(), { thumbnail_url: null })));
       this.thumbPreview.set(null);
-      this.thumbInfo.set('Thumbnail removed.');
+      this.thumbInfo.set({ text: 'Thumbnail removed.', tone: 'ok' });
     } catch (err) {
-      this.thumbInfo.set(apiError(err).message ?? 'Could not remove the thumbnail.');
+      this.thumbInfo.set({ text: apiError(err).message ?? 'Could not remove the thumbnail.', tone: 'error' });
     } finally {
       this.thumbRemoving.set(false);
     }

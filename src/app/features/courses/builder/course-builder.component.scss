@@ -211,7 +211,10 @@
 .field { margin-bottom: 1.125rem; &:last-child { margin-bottom: 0; } }
 .field__label { display: block; font-size: 0.8125rem; font-weight: 600; color: #334155; margin-bottom: 0.4375rem; }
 .field__opt { color: var(--color-text-light); font-weight: 400; font-size: 0.75rem; }
-.field-info { margin-top: 0.5rem; font-size: 0.75rem; color: #92400e; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 0.375rem 0.5rem; }
+/* OP241: neutral while uploading; green when saved or removed; red for an error. */
+.field-info { margin-top: 0.5rem; font-size: 0.75rem; color: var(--color-text-muted); background: var(--color-surface-alt); border: 1px solid var(--color-border); border-radius: 6px; padding: 0.375rem 0.5rem; }
+.field-info--ok { color: #047857; background: var(--color-success-soft); border-color: var(--color-success); }
+.field-info--error { color: #b91c1c; background: var(--color-danger-soft); border-color: var(--color-danger); }
 .req { color: var(--color-danger); }
 .input, .textarea { width: 100%; padding: 0.5625rem 0.75rem; border: 1px solid var(--color-border-strong); border-radius: 8px; background: var(--color-surface); color: var(--color-text); font-family: inherit; font-size: 0.875rem; &:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15); } }
 .textarea { resize: vertical; min-height: 64px; line-height: 1.5; }

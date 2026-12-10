@@ -204,7 +204,7 @@
                   <!-- LF50: always shown, also when replacing an image. -->
                   <div class="image-size-hint">Best 16:9, at least 1280 × 720 px · JPG, PNG or WebP · up to {{ imageMaxLabel }}</div>
                   <div class="image-size-hint image-size-hint--note">{{ imageOptimiseNote }}</div>
-                  @if (coverInfo()) { <div class="field-info">{{ coverInfo() }}</div> }
+                  @if (coverInfo(); as note) { <div class="field-info" [class.field-info--ok]="note.tone === 'ok'" [class.field-info--error]="note.tone === 'error'">{{ note.text }}</div> }
                 </div>
                 <div class="field">
                   <!-- OP95: this label heads the thumbnail upload area; linking the hidden file field would open the file picker on a label click. -->
@@ -228,7 +228,7 @@
                   }
                   <div class="image-size-hint">Best 1:1 square, at least 400 × 400 px · JPG, PNG or WebP · up to {{ imageMaxLabel }}</div>
                   <div class="image-size-hint image-size-hint--note">{{ imageOptimiseNote }}</div>
-                  @if (thumbInfo()) { <div class="field-info">{{ thumbInfo() }}</div> }
+                  @if (thumbInfo(); as note) { <div class="field-info" [class.field-info--ok]="note.tone === 'ok'" [class.field-info--error]="note.tone === 'error'">{{ note.text }}</div> }
                 </div>
                 <div class="field">
                   <label for="cb-title" class="field__label">Title <span class="req">*</span></label>
