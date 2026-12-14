@@ -46,7 +46,10 @@ async function signIn(page: Page, email = fx.users.admin.email, password = fx.us
 const writesSeen = (page: Page): string[] => {
   const seen: string[] = [];
   page.on('request', (r) => {
-    if (r.url().includes('/api/v1/admin/') && r.method() !== 'GET') seen.push(`${r.method()} ${new URL(r.url()).pathname}`);
+    const path = new URL(r.url()).pathname;
+    // OP174: the app sends the browser time zone once per app session after sign-in; not a course save
+    if (path === '/api/v1/admin/tenant-settings/browser-time-zone') return;
+    if (r.url().includes('/api/v1/admin/') && r.method() !== 'GET') seen.push(`${r.method()} ${path}`);
   });
   return seen;
 };
@@ -116,6 +119,7 @@ test('OP219-3 archived: the quiz editor shows its questions and settings, none c
   await expect(card.getByTitle('Delete question')).toHaveCount(0);
   await expect(card.locator('.add-opt-btn')).toHaveCount(0);
   await expect(page.locator('.add-q-types')).toHaveCount(0);
+  await page.getByText('Quiz configuration', { exact: true }).click(); // the card opens collapsed
   await expect(page.locator('#qe-pass-mark')).toBeDisabled();
   await expect(page.getByTestId('apply-to-course-btn')).toBeDisabled();
 });
@@ -128,8 +132,9 @@ test('OP219-4 archived: clicking around the Content tab sends no save', async ({
   await page.goto(adminUrl(`/courses/${c.id}`));
   const writes = writesSeen(page);
 
-  await page.locator('.cover-zone').click();
-  await page.locator('.thumb-zone').click();
+  // both zones are aria-disabled when archived; force the click to prove it does nothing
+  await page.locator('.cover-zone').click({ force: true });
+  await page.locator('.thumb-zone').click({ force: true });
   await page.locator('.module-row', { hasText: 'Module' }).click();
   await page.locator('.lesson-row', { hasText: 'Text lesson' }).click();
   await page.locator('.settings-tile', { hasText: 'Required' }).locator('label.toggle').click({ force: true });
@@ -137,7 +142,7 @@ test('OP219-4 archived: clicking around the Content tab sends no save', async ({
   await page.getByText('Questions', { exact: true }).click();
   const card = page.locator('.q-card', { hasText: 'Saved question one' });
   await card.locator('.q-collapsed').click();
-  await card.locator('.opt-marker').nth(1).click();
+  await card.locator('.opt-marker').nth(1).click({ force: true }); // aria-disabled when archived
   await page.waitForTimeout(1500); // any autosave would have gone by now
   expect(writes).toEqual([]);
 });

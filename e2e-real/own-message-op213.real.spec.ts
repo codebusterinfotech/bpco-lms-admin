@@ -73,7 +73,7 @@ test('OP213-2 lesson editor: a refused completion switch shows the editor line o
   await page.locator('.lesson-row', { hasText: 'Text lesson' }).click();
   const sw = page.getByLabel('Completion rule');
   await expect(sw).toBeEnabled();
-  await sw.click({ force: true });
+  await page.locator('label.toggle', { has: sw }).click(); // the checkbox itself is hidden; the switch is its label
   await expect(page.locator('.editor__error')).toHaveText('Could not update the completion rule. Refused for the OP213 check.');
   await page.waitForTimeout(500);
   await expect(toasts(page)).toHaveCount(0);
