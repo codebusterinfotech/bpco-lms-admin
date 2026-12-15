@@ -110,7 +110,7 @@ describe('Quiz questions save by themselves (OP160 step 3)', () => {
     await type('.q-text-input', 'First, edited');
     await settle(SAVE_WAIT);
     expect(cmp.questions().map((q) => q.question_text)).toEqual(['First, edited', 'Second']);
-    expect(api.updateQuestion).toHaveBeenCalledWith('z1', expect.any(String), expect.objectContaining({ question_text: 'First, edited' }));
+    expect(api.updateQuestion).toHaveBeenCalledWith('z1', expect.any(String), expect.objectContaining({ question_text: 'First, edited' }), { ownMessage: true });
   });
 
   it('E-04 the editor tells the builder while a question is unfinished', async () => {

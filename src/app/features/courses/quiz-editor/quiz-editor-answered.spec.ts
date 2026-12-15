@@ -85,7 +85,7 @@ describe('Answered quiz questions (OP153, OP160 step 4)', () => {
     expect(api.deleteQuestion).not.toHaveBeenCalled();
     expect(ask.mock.calls[0][0]).toMatchObject({ key: 'quiz-delete-question', header: 'Delete this question?', message: 'This cannot be undone.', acceptLabel: 'Delete', rejectLabel: 'Cancel' });
     await cmp.deleteQuestion(cmp.questions()[1]);
-    expect(api.deleteQuestion).toHaveBeenCalledWith('z1', 'q2');
+    expect(api.deleteQuestion).toHaveBeenCalledWith('z1', 'q2', { ownMessage: true });
   });
 
   it('A-04 an option learners picked stays; the note says why', async () => {

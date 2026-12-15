@@ -59,7 +59,7 @@ describe('Quiz configuration number fields (OP160 step 2)', () => {
     expect(input('qe-pass-mark').value).toBe('60');
     await finish('qe-pass-mark');
     expect(api.updateConfig).toHaveBeenCalledTimes(1);
-    expect(api.updateConfig).toHaveBeenCalledWith('z1', { pass_mark_percent: 60 });
+    expect(api.updateConfig).toHaveBeenCalledWith('z1', { pass_mark_percent: 60 }, { ownMessage: true });
   });
 
   it('C-02 an empty or out-of-range pass mark is not saved, shows a plain message and puts the saved value back', async () => {
@@ -83,7 +83,7 @@ describe('Quiz configuration number fields (OP160 step 2)', () => {
     expect(el.textContent).toContain('Enter a whole number, 0 or more.');
     await typeKeys('qe-time-limit', '20');
     await finish('qe-time-limit');
-    expect(api.updateConfig).toHaveBeenCalledWith('z1', { time_limit_minutes: 20 });
+    expect(api.updateConfig).toHaveBeenCalledWith('z1', { time_limit_minutes: 20 }, { ownMessage: true });
     expect(el.textContent).not.toContain('Enter a whole number, 0 or more.');
   });
 
@@ -95,7 +95,7 @@ describe('Quiz configuration number fields (OP160 step 2)', () => {
     expect(box.checked).toBe(false);
     box.click();
     await new Promise((r) => setTimeout(r, 0));
-    expect(api.updateConfig).toHaveBeenCalledWith('z1', { allow_retake_after_pass: true });
+    expect(api.updateConfig).toHaveBeenCalledWith('z1', { allow_retake_after_pass: true }, { ownMessage: true });
   });
 
   it('C-05 OP160 step 11 "Apply these settings to all quizzes in this course": greyed out for the only quiz, otherwise asks first', async () => {
@@ -116,6 +116,6 @@ describe('Quiz configuration number fields (OP160 step 2)', () => {
     expect(asked?.message).toContain('2 other quizzes');
     expect(two.api.applyToCourse).not.toHaveBeenCalled(); // nothing until Yes
     await asked!.accept!();
-    expect(two.api.applyToCourse).toHaveBeenCalledWith('z1');
+    expect(two.api.applyToCourse).toHaveBeenCalledWith('z1', { ownMessage: true });
   });
 });
