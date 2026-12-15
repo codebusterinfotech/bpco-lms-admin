@@ -17,7 +17,7 @@ import { ModulesApiService } from './modules.api.service';
 import { QuizApiService } from './quiz.api.service';
 import { SKIP_ERROR_TOAST } from './skip-error-toast';
 
-type Own = { ownMessage?: boolean };
+interface Own { ownMessage?: boolean }
 type Call = (o: Own) => Promise<unknown>;
 
 describe('Own message instead of the global toast (OP213)', () => {
