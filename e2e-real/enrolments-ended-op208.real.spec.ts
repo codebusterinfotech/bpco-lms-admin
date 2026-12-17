@@ -4,6 +4,7 @@
 // course's Enrolments tab, a cancelled learner's row shows the due date with "Access ended", no
 // "in N days". OP235: this check moved here from the learner suite (its CS-06), because learner CI
 // runs only the learner app. The rule itself is unit-tested in due-relative.spec.ts (DR-01).
+// OP262 (user OK 2026-12-17): the enrolment detail page's header follows the same rule (ED-02).
 import { expect, test } from '@playwright/test';
 import { adminUrl, apiClient, fx, signedInClient, testCategoryId } from './fixtures';
 
@@ -13,7 +14,7 @@ const ok = async <T = Record<string, string>>(res: { ok(): boolean; status(): nu
 };
 
 /** A published one-lesson course, assigned to the plain learner due in 10 days, then cancelled. */
-async function cancelledCourse(): Promise<string> {
+async function cancelledCourse(): Promise<{ courseId: string; enrolmentId: string }> {
   const admin = await signedInClient(fx.users.admin.email, fx.users.admin.password);
   const learner = await apiClient();
   try {
@@ -34,7 +35,7 @@ async function cancelledCourse(): Promise<string> {
     const mine = await ok<{ data?: { enrolment_id: string; course: { title: string } }[] }>(await learner.get(`/api/v1/learner/my-courses?page_size=50&search=${encodeURIComponent(title)}`));
     const enrolmentId = mine.data!.find((e) => e.course.title === title)!.enrolment_id;
     await ok(await admin.post(`/api/v1/admin/enrolments/${enrolmentId}/cancel`, { data: { reason: 'OP208 check' } }));
-    return courseId;
+    return { courseId, enrolmentId };
   } finally {
     await learner.dispose();
     await admin.dispose();
@@ -42,7 +43,7 @@ async function cancelledCourse(): Promise<string> {
 }
 
 test('ED-01 a cancelled learner\'s Enrolments row shows the date with "Access ended", no countdown', async ({ page }) => {
-  const courseId = await cancelledCourse();
+  const { courseId } = await cancelledCourse();
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(adminUrl('/login'));
   await page.getByLabel('Email address').fill(fx.users.admin.email);
@@ -55,5 +56,20 @@ test('ED-01 a cancelled learner\'s Enrolments row shows the date with "Access en
   await expect(cell).toHaveCount(1);
   await expect(cell.locator('.due-date')).not.toBeEmpty();
   await expect(cell.locator('.due-rel')).toHaveText('Access ended');
+  await expect(cell).not.toContainText(/in \d+ days?/);
+});
+
+test('ED-02 a cancelled enrolment\'s detail page shows the due date with "Access ended", no countdown', async ({ page }) => {
+  const { courseId, enrolmentId } = await cancelledCourse();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(adminUrl('/login'));
+  await page.getByLabel('Email address').fill(fx.users.admin.email);
+  await page.locator('#password').fill(fx.users.admin.password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).not.toHaveURL(/\/login/);
+  await page.goto(adminUrl(`/courses/${courseId}/enrolments/${enrolmentId}`));
+  const cell = page.locator('.snap-cell', { has: page.locator('.snap-label', { hasText: 'Due date' }) });
+  await expect(cell.locator('.snap-value')).not.toHaveText('No due date');
+  await expect(cell.locator('.snap-sub')).toHaveText('Access ended');
   await expect(cell).not.toContainText(/in \d+ days?/);
 });
