@@ -7,31 +7,14 @@ Angular admin UI for **Elevity Hub v2** — a multi-tenant LMS SaaS platform. Se
   tokens (navy + electric blue) · signals · cookie auth (`withCredentials`).
 - **Base href:** `/admin/` (served under the `/admin/` path of each tenant subdomain).
 
-See `CLAUDE.md` and `docs/01-admin-ui-setup.md` for architecture, design tokens, and conventions.
+See `CLAUDE.md` for how this repo is built, tested and deployed, and the docs repo
+`codebusterinfotech/elevityhub-docs` (start at its `README.md`) for the architecture, flows and features
+as built. The June 2026 setup notes (`docs/`) were removed on 2026-12-24 (in git history).
 
-## Status — Phase 0 (project setup)
+## Status
 
-Per `docs/01-admin-ui-setup.md` §9, this pass delivers:
-
-- Angular 21 project + PrimeNG 21 (Aura theme) integrated.
-- Design tokens (navy + electric blue) in `src/styles/design-tokens.scss`, applied globally.
-- Folder structure per §4 (`core/`, `shared/`, `layout/`, `features/`).
-- Core service skeletons: `TenantContextService`, `AuthService` (signals), `adminRoleGuard`,
-  `ApiClient`, functional `tokenInterceptor` + `errorInterceptor`, `ThemeService`,
-  `PlatformService`, `MockApiService`.
-- Layout shells: `AdminLayoutComponent` (sidebar + topbar), `AuthLayoutComponent`,
-  `PublicLayoutComponent`.
-- Routing skeleton with lazy placeholder features ("Coming soon") + a rendered admin
-  **login screen** at `/admin/login`.
-
-**Deferred:** real auth logic (Module 1), feature screens (their modules), charts/reports,
-OpenAPI client generation (runs once the backend publishes `openapi.json`).
-
-> Notes vs. the setup doc: built on the installed **Angular 21 / PrimeNG 21** toolchain
-> (the doc targeted 17), so this uses standalone components + `app.config.ts`, functional
-> interceptors/guards, and PrimeNG 21's `providePrimeNG` theming instead of the v17
-> `primeng/resources` CSS. The `AdminLayout` is a hand-built Sakai-style shell (sidebar +
-> topbar) using the design tokens; drop-in Sakai assets can replace it later.
+Live on prod (every workspace's `/admin`). DEV deploys from `develop-new`, prod from `main` by
+"Run workflow".
 
 ## Local development
 
@@ -45,8 +28,4 @@ npm run build      # production build → dist/elevity-hub-admin
 `localtest.me` resolves any subdomain to `127.0.0.1`, so `acme.localtest.me:4200` lets
 `TenantContextService` see `subdomain = 'acme'`.
 
-Once the backend publishes `openapi.json`, generate the typed client:
-
-```bash
-npm run openapi:generate
-```
+Tests: `npm run lint`, `npm run test:ci`, `npm run e2e:real` (see `docs/testing/HOW-TESTS-RUN.md` in the docs repo).

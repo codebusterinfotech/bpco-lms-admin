@@ -30,7 +30,7 @@ interface NavGroup {
 
 /**
  * Sakai-derived admin shell: collapsible sidebar + topbar + scrollable content.
- * Wraps every protected admin route (see docs/01-admin-ui-setup.md §7.1).
+ * Wraps every protected admin route (old setup notes removed 2026-12-24, see git history).
  */
 @Component({
   selector: 'app-admin-layout',

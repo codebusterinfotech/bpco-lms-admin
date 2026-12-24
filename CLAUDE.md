@@ -1,230 +1,47 @@
-# CLAUDE.md — Elevity Hub v2 (Admin UI)
+# CLAUDE.md: elevity-hub-admin (LMS admin UI)
 
-> **For Claude Code / AI coding agents.** This file is loaded automatically on every prompt. Read it. Follow it.
->
-> **For human developer:** This file is in the root of `elevity-hub-admin`. Update it when conventions change.
+Loaded automatically for AI agents working in this repo. Rewritten 2026-12-24 to match the code that is live on prod; the June 2026 "Phase 0" setup notes and `docs/` folder were removed (they are in git history, the PRD moved to the docs repo).
 
----
+## What this repo is
 
-## What this project is
+The Angular admin app of the ElevityHub LMS, used by workspace admins, instructors and managers. It is served at `https://<workspace>.elevityhub.com/admin/` (built with base `/admin/`) and talks only to the LMS API of the same host (`/api/v1`, cookies, `withCredentials`). The workspace comes from the host name; the app sends no workspace header.
 
-`elevity-hub-admin` is the **Angular admin UI** for Elevity Hub v2 — a multi-tenant LMS SaaS platform. Served at `{tenant}.elevityhub.com/admin/*` for tenant administrators, instructors (Phase 1 has no separate instructor role — Tenant Admins do authoring), and Super Admins (Phase 1.5).
+The other LMS repos: `elevity-hub-api` (NestJS API) and `elevity-hub-learner` (learner PWA). Do not write API or learner code here.
 
----
+## Where the real documentation is
 
-## Out of scope — DO NOT generate code for these
+The docs repo `codebusterinfotech/elevityhub-docs` (locally `E:\Projects\Elevityhub\docs`). Start at its `README.md`. Most useful:
+- `system/01-architecture.md`: multi-tenancy, sign-in, roles, statuses, limits, jobs.
+- `system/02-flows.md`: every flow as built.
+- `system/SERVERS-AND-DEPLOYS.md`: servers, branches, deploys.
+- `product/LMS-FEATURES.md`: every LMS feature as built.
+- `testing/HOW-TESTS-RUN.md`: how the test suites run.
+- `PENDING.md` and `08-decisions.md`: open items and decisions.
 
-In separate repos:
-- `elevity-hub-api` — NestJS backend. **Never generate backend code here.**
-- `elevity-hub-learner` — Angular learner UI. **Never generate learner UI code here.**
-- `elevity-hub-infra` — Nginx config. **Not in this repo.**
+## Stack and layout (as built)
 
-If a user prompt asks for backend logic, database queries, learner UI components, or Nginx config, **stop and tell the user this is out of scope for the admin UI repo**. Suggest they switch to the appropriate repo.
+- Angular 21 (standalone components, signals), PrimeNG 21 with `@primeuix/themes`, SCSS design tokens.
+- `src/app/core/`: API services (`core/api/*.api.service.ts`, hand-written on `HttpClient`; `src/app/api-client/` is empty, no generated client is used), auth, guards, tenant, upload, export.
+- `src/app/features/`: audit, auth, certificates, cohorts, courses (builder, lesson editors, quizzes), dashboard, departments, guide, my-team, notifications, reports, settings, users.
+- `src/app/layout/`: admin, auth and public layouts. `src/app/shared/`: shared components.
+- Roles that use this app: `tenant_admin`, `manager`, `instructor` (learners use the learner app).
 
----
+## Run, test, build
 
-## Always consult these docs before generating code
+- Local: `npm run dev` (port 4200, proxy to the local API on 3000), open `http://acme.localtest.me:4200/admin/login`. Local logins: `docs/system/LOCAL-SETUP.md`.
+- Lint: `npm run lint`. Unit tests (Vitest): `npm run test:ci`; on Windows run them from PowerShell with the `E:\` path.
+- Real browser tests: `npm run e2e:real` against the API started on the e2e database (`npm run e2e:seed` and `npm run e2e:api` in the API repo); see `docs/testing/HOW-TESTS-RUN.md`.
+- Build: `npm run build -- --configuration=staging` (DEV) or `--configuration=production` (prod).
 
-Located in `docs/`:
+## Deploy
 
-| Doc | When to read it |
-|-----|----------------|
-| `docs/01-admin-ui-setup.md` | Angular setup, design tokens (navy + electric blue), folder structure, layouts |
-| `docs/02-api-contract.md` | How to call the backend, auth flow, errors, OpenAPI client |
-| `docs/PHASE-1-SCOPE.md` | What's IN vs DEFERRED to Phase 1.5 |
-| `docs/TEAM-COORDINATION.md` | How to sync with backend and learner UI developers |
-| `docs/03-prd/elevity-hub-prd-v2.md` | Full PRD — admin-related sections only |
-| `docs/modules/<n>-<name>/api-spec.md` | API spec scoped to this UI's needs |
-| `docs/modules/<n>-<name>/flows.md` | UI flows for that module |
-| `docs/modules/<n>-<name>/implementation-notes.md` | Admin UI implementation guidance |
+- Push `develop-new`: deploys to DEV (`dev.elevityhub.com`, the shared company DEV server). **This workflow runs no tests**, so run lint, unit tests and the full real suite locally first.
+- Push `main`: runs the tests only. Prod deploys only by "Run workflow" on `deploy-prod.yml` (tests again, release folder, health check, rollback workflow).
+- Pushes and deploys need the owner's explicit yes.
 
-When a user prompt references "§X", look it up first.
+## Rules
 
----
-
-## Locked tech stack — do not deviate
-
-- **Framework:** Angular 17+ with strict mode
-- **UI library:** PrimeNG with **Sakai admin template** (NOT used for learner UI)
-- **Styling:** SCSS with design tokens (navy + electric blue — see `docs/01-admin-ui-setup.md` §3)
-- **State:** Lightweight — Angular signals or `@ngneat/elf`. **No NgRx.**
-- **HTTP:** Angular `HttpClient` wrapped in generated OpenAPI client (axios under the hood)
-- **Charts:** Chart.js (used from Module 13+; not in Phase 1 scope)
-- **Rich text:** Quill via `ngx-quill` (course content, announcements)
-- **Auth:** httpOnly cookies (same as backend; sent automatically with `withCredentials: true`)
-- **Date library:** `date-fns` (NOT moment.js, NOT Luxon)
-- **Utilities:** `lodash-es` (tree-shakeable)
-
----
-
-## Phase 1 scope — what to build NOW
-
-See `docs/PHASE-1-SCOPE.md`. Admin UI specifics:
-
-**Build in Phase 1:**
-- Admin login + forgot/reset password screens
-- Admin dashboard (basic tenant stats)
-- User management (CRUD, invite, role assignment)
-- Department + cohort management
-- Tenant settings (branding, signatory info, notification toggles)
-- Course builder + lesson editors (all 8 content types) + quiz builder
-- Enrolment UI (assign courses to users/depts/cohorts)
-- Progress + due date visibility
-- In-app notification settings
-
-**Do NOT build (Phase 1.5):**
-- Reports & analytics screens
-- Audit log viewer UI
-- Manager dashboards
-- Razorpay paid course management UI
-- Certificate template editor
-- Bulk CSV import UI
-- Sandbox / demo tenant signup UI
-
----
-
-## Critical patterns — non-negotiable
-
-### Pattern 1: All API calls use generated OpenAPI client (once available)
-
-Once the backend publishes `openapi.json`, run `npm run openapi:generate`. Use the generated typed methods. **No hand-written API calls with `HttpClient` directly** except very early Phase 0 bootstrap.
-
-### Pattern 2: All HTTP requests send credentials
-
-```typescript
-// withCredentials sends the elevity_auth cookie
-fetch(url, { credentials: 'include' })
-// Angular: { withCredentials: true }
-```
-
-### Pattern 3: Verify admin role after login
-
-After successful login, check `user.roles` includes `tenant_admin` or `super_admin`. If not, log out and show error. See `docs/02-api-contract.md` §13.
-
-### Pattern 4: AdminRoleGuard on every protected route
-
-Every route inside `AdminLayout` uses `adminRoleGuard` (see §5.3 of setup doc). Non-admin users hitting `/admin/*` get bounced to `/login` or `/forbidden`.
-
-### Pattern 5: Design tokens, not hardcoded colors
-
-```scss
-.button { background: var(--color-primary); }  // ✅
-.button { background: #1E2A4A; }               // ❌
-```
-
-### Pattern 6: PrimeNG components are tools, not the design
-
-Use PrimeNG (Button, InputText, Dialog, Table, etc.) when they fit. Customize via design tokens. Build custom only when PrimeNG genuinely doesn't fit (rare).
-
-### Pattern 7: Sakai layout is the spine
-
-The Sakai-derived `AdminLayoutComponent` (sidebar + topbar) wraps every protected route. Don't reinvent it per page.
-
-### Pattern 8: Desktop-first
-
-Admin is **primarily desktop UI**. Per PRD §5.2 it's a "web interface". Render reasonably on tablet (768–1023px) — sidebar collapses to icon strip. Below 768px, show a "Best viewed on a larger screen" message + read-only critical screens. Do NOT apply learner UI's mobile-first responsive patterns here.
-
-### Pattern 9: 401 → redirect to /admin/login
-
-`ErrorInterceptor` catches 401, clears auth state, navigates to `/login` (which renders at `/admin/login`).
-
-### Pattern 10: Mock data is OK in Phase 0; replace with API in Module 1
-
-Use static JSON fixtures in `src/assets/fixtures/` and `MockApiService` while backend is being built. Toggle via `environment.enableMockApi`.
-
-### Pattern 11: Lazy load every feature module
-
-```typescript
-{
-  path: 'users',
-  loadChildren: () => import('./features/users/users.module').then(m => m.UsersModule),
-}
-```
-
-Admin UI loads many large feature modules (course builder, quiz builder); lazy loading keeps initial bundle small.
-
-### Pattern 12: Type safety > convenience
-
-Use OpenAPI types everywhere. No `any` for API responses. If types don't fit, regenerate client. If still wrong, flag to Vivek.
-
----
-
-## API contract — quick reference
-
-(Full details in `docs/02-api-contract.md`.)
-
-- Base URL: `window.location.origin + '/api/v1'`
-- Auth: httpOnly cookie `elevity_auth` (automatic via `withCredentials: true`)
-- Errors: `{ statusCode, code, message, details?, requestId }`
-- Pagination: `?page=1&pageSize=20` → `{ items, total, page, pageSize }`
-- Tenant context: backend resolves from subdomain
-- 401 → ErrorInterceptor redirects to login
-
----
-
-## File layout
-
-Follow `docs/01-admin-ui-setup.md` §4:
-- `src/app/core/` — singleton services
-- `src/app/shared/` — reusable components, pipes, directives
-- `src/app/layout/` — AdminLayout (from Sakai), AuthLayout, PublicLayout
-- `src/app/features/` — lazy-loaded feature modules (auth, dashboard, users, departments, cohorts, courses, etc.)
-- `src/app/api-client/` — GENERATED from OpenAPI; do not hand-edit
-
----
-
-## Code style
-
-- TypeScript strict mode
-- Standalone components OR NgModules — consistent
-- Reactive forms for any non-trivial form
-- One component per file
-- Named exports
-- Async with `async/await`
-- Use `signal()` for component state
-
----
-
-## Routing conventions
-
-- Top-level routes in `app-routing.module.ts`
-- Feature module routes in `features/<feature>/<feature>-routing.module.ts`
-- Lazy load every feature
-- Auth routes outside `AdminLayout`
-- Protected routes use `adminRoleGuard`
-- Page titles via Angular Router's `title` field
-
----
-
-## Team coordination
-
-Backend developer (also main dev) owns the API. Part-time developer owns learner UI.
-
-- API is the contract. Generated OpenAPI client is the consumption surface.
-- When API changes, regenerate client. TypeScript errors guide updates.
-- See `docs/TEAM-COORDINATION.md` for the broadcast rules.
-
----
-
-## When you don't know
-
-1. Check `docs/01-admin-ui-setup.md` and `docs/02-api-contract.md`
-2. Check the PRD section for the specific feature
-3. **Ask in chat — do not guess**
-
----
-
-## Phase context (Phase 0)
-
-Right now (Phase 0): Angular project setup, design system (navy + electric blue), folder structure, layout shells, core service skeletons, admin login screen rendered with design tokens.
-
-After Phase 0, Module specs arrive one at a time:
-- ✅ Phase 0 (this) — Angular bootstrap, design tokens, layouts, login screen rendered
-- ⏳ Module 1 (Auth & Sessions) — pending; login form wiring + forgot/reset
-- ⏳ Modules 2–13 — pending
-
-**Do not implement screens that haven't been specified yet.** Phase 0 DoD: `docs/01-admin-ui-setup.md` §9.
-
----
-
-*Project Owner: Vivek Sarvaiya (Code Buster). For design decisions or pushback, ask in chat — do not silently deviate.*
+- Read the real code before any change; plan with a FURPS check (`docs/FURPS-RULES.md`) and tests that fail first.
+- Every setting and feature gets help text on its screen (self-serve product).
+- No hard-coded colours: use the design tokens. Desktop first; tablet must work.
+- Test data dates are relative to today, and a browser test scrolls inside a scroll box before clicking (OP273).
