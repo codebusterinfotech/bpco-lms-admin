@@ -1,8 +1,9 @@
 // src/app/core/api/users.api.service.ts
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { SKIP_ERROR_TOAST } from './skip-error-toast';
 import {
   BulkAction,
   BulkActionResult,
@@ -122,9 +123,12 @@ export class UsersApiService {
   }
 
   // ---- M5 §3 user detail tabs (scope-aware; admin + manager) ----
-  /** Header profile via the scope-enforced endpoint (404 off-scope for managers). */
+  /**
+   * Header profile via the scope-enforced endpoint (404 off-scope for managers).
+   * OP256: no global error toast; the person page shows its own "not found" card or error line.
+   */
   userSummary(id: string): Promise<UserDetailDto> {
-    return firstValueFrom(this.http.get<UserDetailDto>(`${this.detailBase}/${id}`));
+    return firstValueFrom(this.http.get<UserDetailDto>(`${this.detailBase}/${id}`, { context: new HttpContext().set(SKIP_ERROR_TOAST, true) }));
   }
   userEnrolments(id: string, q: { status?: string; page?: number } = {}): Promise<UserTabPage<UserEnrolmentRow>> {
     let params = new HttpParams();

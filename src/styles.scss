@@ -70,6 +70,19 @@ a {
   }
 }
 
+/* OP257: destructive buttons (confirm boxes ask for p-button-danger) stay red. The rule above sits
+   outside PrimeNG's layer, so it beat PrimeNG's own red and every danger button showed navy. */
+.p-button.p-button-danger {
+  background: var(--color-danger-strong);
+  border-color: var(--color-danger-strong);
+  color: var(--color-text-inverse);
+
+  &:hover {
+    background: var(--color-danger-strong-hover);
+    border-color: var(--color-danger-strong-hover);
+  }
+}
+
 .p-button.p-button-text {
   color: var(--color-accent);
   background: transparent;

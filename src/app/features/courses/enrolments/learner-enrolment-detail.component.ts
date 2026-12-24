@@ -23,6 +23,7 @@ import { AttemptDetailModalComponent } from './attempt-detail-modal.component';
 import { HelpTipComponent } from '../../../shared/components/help-tip/help-tip.component';
 import { KeyActivateDirective } from '../../../shared/a11y/key-activate.directive';
 import { completionMethodClass, completionMethodLabel } from './completion-method';
+import { dueRelative } from './due-relative';
 
 /** Learner enrolment detail (mockup 03). Full-page route. */
 @Component({
@@ -371,15 +372,16 @@ export class LearnerEnrolmentDetailComponent implements OnInit {
     const mo = Math.floor(d / 30);
     return `${mo} month${mo === 1 ? '' : 's'} ago`;
   }
+  /**
+   * The line under the header's due date. OP262: the same rule as the Enrolments row (due-relative.ts,
+   * OP208): cancelled or expired "Access ended", completed "Met on <date>", else the countdown.
+   */
   dueRel(): { text: string; color: string } {
     const e = this.enrolment();
-    if (!e?.due_date) return { text: '', color: '#94A3B8' };
-    const days = Math.round((new Date(e.due_date).getTime() - Date.now()) / 86_400_000);
-    if (e.status === 'completed') return { text: 'met', color: '#94A3B8' };
-    if (days < 0) return { text: `${Math.abs(days)} days overdue`, color: '#DC2626' };
-    if (days === 0) return { text: 'due today', color: '#B45309' };
-    if (days <= 14) return { text: `in ${days} days`, color: '#B45309' };
-    return { text: `in ${days} days`, color: '#94A3B8' };
+    if (!e) return { text: '', color: '#94A3B8' };
+    const r = dueRelative(e);
+    const color = r.cls === 'due-rel--overdue' ? '#DC2626' : r.cls === 'due-rel--soon' ? '#B45309' : '#94A3B8';
+    return { text: r.text, color };
   }
   expiresLabel(): string {
     const e = this.enrolment();
