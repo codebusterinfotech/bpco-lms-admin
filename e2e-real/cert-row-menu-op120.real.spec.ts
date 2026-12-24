@@ -20,7 +20,9 @@ const row = {
   id: '00000000-0000-4000-8000-000000000120', certificate_id_text: 'ELV-OP120-0001',
   learner: { id: '00000000-0000-4000-8000-000000000121', full_name: 'Op One Twenty', email: 'op120@e2eco.test', avatar_url: null },
   department_name: null, course: { id: '00000000-0000-4000-8000-000000000122', title: 'OP120 course' },
-  issued_at: '2026-11-01T10:00:00Z', expires_at: null, expires_soon: false, status: 'active',
+  // Relative to today (OP273): a fixed date made the "Issued" text grow ("1 month ago" to
+  // "2 months ago"), which pushed the "⋯" button half out of the table on CI's fonts.
+  issued_at: new Date(Date.now() - 3 * 86_400_000).toISOString(), expires_at: null, expires_soon: false, status: 'active',
   signatory_name: null, reissue_count: 0, verification_url: 'https://example.test/v', download_available: false,
 };
 
@@ -32,6 +34,16 @@ const openReportWithOneRow = async (page: Page) => {
   });
   await page.goto(adminUrl('/reports/certificate-issuance'));
   await expect(page.getByText('ELV-OP120-0001')).toBeVisible();
+};
+
+/**
+ * Like a person (OP273): scroll the table to the "⋯" first, then click. If the button is
+ * half outside the table, Playwright's click would scroll the table itself, and a sideways
+ * scroll closes the menu by design (the "narrow window" test below), so it never opens.
+ */
+const scrollToActions = async (page: Page) => {
+  await page.locator('.table-scroll').evaluate((el) => { el.scrollLeft = el.scrollWidth; });
+  await page.waitForTimeout(100);
 };
 
 /** Whole box inside the window, and the element on top at its centre is the item itself (not cut off or covered). */
@@ -51,6 +63,7 @@ const expectFullyShownAndOnTop = async (page: Page, item: Locator) => {
 test.describe('OP120 certificate report row menu is not cut off', () => {
   test('one row: Re-issue and Revoke are shown in full and open their pop-ups', async ({ page }) => {
     await openReportWithOneRow(page);
+    await scrollToActions(page);
     await page.getByRole('button', { name: 'Certificate actions' }).click();
     const menu = page.locator('.row-menu');
     await expectFullyShownAndOnTop(page, menu.getByRole('button', { name: 'Re-issue' }));
@@ -64,6 +77,7 @@ test.describe('OP120 certificate report row menu is not cut off', () => {
   test('short window: the menu opens upward, and a window resize closes it', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await openReportWithOneRow(page);
+    await scrollToActions(page);
     const btn = page.getByRole('button', { name: 'Certificate actions' });
     const btnBox = (await btn.boundingBox())!;
     // Leave less than the menu's room below the button.
