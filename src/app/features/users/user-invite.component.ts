@@ -67,6 +67,8 @@ export class UserInviteComponent implements OnInit {
   readonly showPassword = signal(false);
   readonly mustChange = signal(true);
   readonly passwordValid = computed(() => passwordOk(this.password()));
+  /** Something is typed and it breaks the rule: the field and its hint turn red (SW16). */
+  readonly passwordBad = computed(() => this.password().length > 0 && !this.passwordValid());
 
   readonly submitting = signal(false);
   readonly error = signal<string | null>(null);
