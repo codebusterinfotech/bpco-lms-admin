@@ -16,6 +16,7 @@ import { GuideNewsService } from './guide-news';
 import { GuideHit } from './guide-search';
 import { GuideSearchComponent } from './guide-search.component';
 import { GUIDE_GROUPS, GUIDE_HOME_ID, GUIDE_TOPICS, guideTopic } from './guide-topics';
+import { displayName } from '../../core/brand/brand';
 import { GUIDE_ROLE_LABEL, GUIDE_ROLES, GuideAudience, GuideRole, GuideSection, GuideTopic } from './guide.types';
 
 /**
@@ -53,6 +54,8 @@ export const guideSectionDomId = (id: string) => `guide-${id}`;
 })
 export class GuidePageComponent implements OnInit {
   private route = inject(ActivatedRoute);
+  /** SW4: the name in the Guide header, the client's when one is set. */
+  protected readonly appName = displayName();
   private router = inject(Router);
   private auth = inject(AuthService);
   private toast = inject(MessageService);

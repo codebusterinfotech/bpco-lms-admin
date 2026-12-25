@@ -15,6 +15,16 @@ This copy runs for one company. The build setting `environment.singleWorkspace` 
 - `npm run dev` runs in this mode (`--configuration single`, `environment.single.ts`): open `http://localhost:4200/admin/login`. `npm run dev:multi` is the normal product (`http://<name>.localtest.me:4200/admin/login`).
 - `environment.staging.ts` and `environment.prod.ts` name the workspace; `environment.ts` (unit and browser tests) keeps `null`, so the suites run as the normal product. The mode's tests: `core/tenant/resolve-host.spec.ts` and `core/tenant/single-workspace.spec.ts`.
 
+## Client branding (this client copy, SW4)
+
+The screens show the client's name and logo in place of ElevityHub. It has two parts:
+
+- **Name:** the build setting `environment.brandName` (`'BPCO'` in `environment.single.ts`, `.staging.ts` and `.prod.ts`, `null` in `environment.ts`). `core/brand/brand.ts` gives it to the sign-in header, the sidebar logo (alt text), the Guide header and the browser tab title (`BrandTitleStrategy`). The route titles in the code still say ElevityHub; the title strategy swaps the name.
+- **Image files and page file:** the `single`, `staging` and `production` builds (`angular.json`) use `src/index.bpco.html` as the page and copy `brand/bpco/` over the product's files of the same name (browser tab icons, `assets/images/icon.svg`, `assets/images/logo-horizontal-dark-notag.png` for the sidebar). When `src/index.html` changes, make the same change in `src/index.bpco.html`.
+- The files in `brand/bpco/` are made by `node brand/make-brand-files.mjs` in the docs repo, from one square icon and one horizontal logo. To change the logo run it with the new files; do not make the sizes by hand. Today they are a text logo (a "B" icon and the word BPCO), until the client sends its logo.
+- `null` is the normal product, and that is what the unit and browser tests run. The tests of this part: `core/brand/brand.spec.ts`.
+- Not changed: the footer line with its links, texts that name ElevityHub support or an ElevityHub login, the Guide texts, and the two unused product logo files `assets/images/logo-horizontal-*-notag.svg` (open items in the docs `PENDING.md` section 13).
+
 ## Where the real documentation is
 
 The docs repo `codebusterinfotech/bpco-lms-docs` (locally the `bpco-lms-docs` folder next to this one). Start at its `README.md`. Most useful:

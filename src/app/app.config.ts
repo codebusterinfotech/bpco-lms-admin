@@ -5,7 +5,7 @@ import {
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import { refreshInterceptor } from './core/auth/refresh.interceptor';
-import { provideRouter, withInMemoryScrolling } from '@angular/router';
+import { provideRouter, TitleStrategy, withInMemoryScrolling } from '@angular/router';
 import {
   provideHttpClient,
   withFetch,
@@ -19,6 +19,7 @@ import { routes } from './app.routes';
 import { tokenInterceptor } from './core/auth/token.interceptor';
 import { errorInterceptor } from './core/api/error.interceptor';
 import { AuthService } from './core/auth/auth.service';
+import { BrandTitleStrategy, brandName } from './core/brand/brand';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -27,6 +28,8 @@ export const appConfig: ApplicationConfig = {
       routes,
       withInMemoryScrolling({ scrollPositionRestoration: 'top' }),
     ),
+    // SW4: the client's name in the browser tab title, only when a client name is set.
+    ...(brandName() ? [{ provide: TitleStrategy, useClass: BrandTitleStrategy }] : []),
     // Cookie-based auth → every request sends credentials (token.interceptor).
     provideHttpClient(
       withFetch(),
