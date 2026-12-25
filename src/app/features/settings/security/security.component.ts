@@ -7,6 +7,7 @@ import { MessageService } from 'primeng/api';
 import { AuthService } from '../../../core/auth/auth.service';
 import type { TwoFactorSetup, TwoFactorStatus } from '../../../core/auth/auth.models';
 import { apiError } from '../../../core/api/api-error';
+import { TenantContextService } from '../../../core/tenant/tenant-context.service';
 
 /**
  * Personal security settings for the signed-in admin: the TOTP second factor
@@ -24,6 +25,7 @@ export class SecurityComponent implements OnInit {
   protected readonly auth = inject(AuthService);
   private toast = inject(MessageService);
   private router = inject(Router);
+  private tenant = inject(TenantContextService);
 
   readonly loading = signal(true);
   readonly busy = signal(false);
@@ -209,8 +211,10 @@ export class SecurityComponent implements OnInit {
         severity: 'success',
         summary: 'Password changed',
         // SEC24 (DEC-90): the portal (billing) password is separate; say so at the moment of the change.
-        detail:
-          'Every session was signed out. Please sign in again. Your billing account (account.elevityhub.com) has its own password: change it there too if someone may know it.',
+        // SW1: a single workspace has no billing account, so that sentence is left out.
+        detail: this.tenant.isSingleWorkspace
+          ? 'Every session was signed out. Please sign in again.'
+          : 'Every session was signed out. Please sign in again. Your billing account (account.elevityhub.com) has its own password: change it there too if someone may know it.',
         life: 10000,
       });
       await this.router.navigate(['/login']);

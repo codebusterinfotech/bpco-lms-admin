@@ -8,6 +8,13 @@ The Angular admin app of the ElevityHub LMS, used by workspace admins, instructo
 
 The other LMS repos: `bpco-lms-api` (NestJS API) and `bpco-lms-learner` (learner PWA). Do not write API or learner code here.
 
+## Single-workspace mode (this client copy, SW1)
+
+This copy runs for one company. The build setting `environment.singleWorkspace` names the one workspace (the same name as the API's `SINGLE_WORKSPACE`); then every address is that workspace (`core/tenant/resolve-host.ts`), nobody is sent to an `app.` address, Google sign-in starts on this address, "Switch workspace" is never shown, and billing links are hidden (the API gives `billingUrl: null`).
+
+- `npm run dev` runs in this mode (`--configuration single`, `environment.single.ts`): open `http://localhost:4200/admin/login`. `npm run dev:multi` is the normal product (`http://<name>.localtest.me:4200/admin/login`).
+- `environment.staging.ts` and `environment.prod.ts` name the workspace; `environment.ts` (unit and browser tests) keeps `null`, so the suites run as the normal product. The mode's tests: `core/tenant/resolve-host.spec.ts` and `core/tenant/single-workspace.spec.ts`.
+
 ## Where the real documentation is
 
 The docs repo `codebusterinfotech/bpco-lms-docs` (locally the `bpco-lms-docs` folder next to this one). Start at its `README.md`. Most useful:

@@ -1,7 +1,7 @@
 // src/app/core/tenant/tenant-context.service.ts
 import { Injectable } from '@angular/core';
 import { environment } from '../../../environments/environment';
-import { linkDomain, resolveHost } from './resolve-host';
+import { linkDomain, resolveHost, singleWorkspaceName } from './resolve-host';
 
 /**
  * Which workspace the admin app is on (DEC-32, see resolve-host.ts). The admin
@@ -9,6 +9,7 @@ import { linkDomain, resolveHost } from './resolve-host';
  * central address (app., www.) it sends the person to the common sign-in at
  * app.<appDomain>/login.
  * Mirrors the learner repo's service by intent (duplicated, not shared).
+ * SW1 single-workspace mode: every address is the one workspace, so nobody is sent away.
  */
 @Injectable({ providedIn: 'root' })
 export class TenantContextService {
@@ -16,7 +17,7 @@ export class TenantContextService {
 
   constructor() {
     const host = window.location.hostname;
-    const where = resolveHost(host, environment.appDomain);
+    const where = resolveHost(host, environment.appDomain, environment.singleWorkspace);
     if (where.kind === 'tenant') {
       this._subdomain = where.subdomain;
     } else if (host !== 'localhost') {
@@ -32,6 +33,11 @@ export class TenantContextService {
 
   get hasTenant(): boolean {
     return this._subdomain !== null;
+  }
+
+  /** SW1: one workspace on one site address: no central sign-in or "Switch workspace". */
+  get isSingleWorkspace(): boolean {
+    return singleWorkspaceName(environment.singleWorkspace) !== null;
   }
 
   get isSuperAdmin(): boolean {

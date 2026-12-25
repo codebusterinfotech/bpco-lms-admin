@@ -20,6 +20,7 @@ import {
 import { RecaptchaService } from './recaptcha.service';
 import { apiError } from '../api/api-error';
 import { SKIP_ERROR_TOAST } from '../api/skip-error-toast';
+import { singleWorkspaceName } from '../tenant/resolve-host';
 
 /** Thrown by login() when the authenticated user is not an admin (§10). */
 export interface AuthError {
@@ -123,7 +124,7 @@ export class AuthService {
         code: 'NOT_ADMIN',
         message:
           'This account does not have admin access. Please use the learner ' +
-          `login at https://${res.user.subdomain}.elevityhub.com/login`,
+          `login at ${this.learnerLoginUrl(res.user.subdomain)}`,
       } as AuthError;
     }
 
@@ -194,8 +195,17 @@ export class AuthService {
     return firstValueFrom(this.http.post<{ url: string; signedIn: boolean }>(`${this.base}/workspace-status/billing-link`, {}));
   }
 
+  /** Where learners sign in. SW1: on this site address (its own dev server locally), not <name>.elevityhub.com. */
+  private learnerLoginUrl(subdomain: string): string {
+    if (!singleWorkspaceName(environment.singleWorkspace)) return `https://${subdomain}.elevityhub.com/login`;
+    const { protocol, hostname, port, origin } = window.location;
+    return port === '4200' ? `${protocol}//${hostname}:4201/login` : `${origin}/login`;
+  }
+
   /** How many workspaces this person can open (BP-2.3): "Switch workspace" shows from 2. */
   async workspaceCount(): Promise<number> {
+    // SW1: one workspace, nothing to switch to (and no request).
+    if (singleWorkspaceName(environment.singleWorkspace)) return 1;
     const res = await firstValueFrom(
       this.http.get<{ workspaces: unknown[] }>(`${this.base}/auth/my-workspaces`),
     );

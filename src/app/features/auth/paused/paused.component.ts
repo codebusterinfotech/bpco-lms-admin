@@ -32,7 +32,9 @@ const REASON_TEXT: Record<string, string> = {
           <span data-testid="paused-deletes">Your data is kept until <strong>{{ deletesAt | date: 'd MMM y' }}</strong>, then deleted.</span>
         }
       </p>
-      <a class="btn-primary paused__cta" [href]="ws()?.billingUrl" appBillingLink data-testid="paused-choose-plan">Choose a plan</a>
+      @if (ws()?.billingUrl; as url) {
+        <a class="btn-primary paused__cta" [href]="url" appBillingLink data-testid="paused-choose-plan">Choose a plan</a>
+      }
       <button type="button" class="link paused__signout" (click)="signOut()">Sign out</button>
     </div>
   `,

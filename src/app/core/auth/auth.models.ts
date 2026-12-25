@@ -113,7 +113,8 @@ export interface WorkspaceStatusInfo {
   pausedAt: string | null;
   pauseReason: 'trial_ended' | 'payment_due' | 'cancelled' | 'refunded' | null;
   deletesAt: string | null;
-  billingUrl: string;
+  /** SW1 single-workspace mode: null (no customer portal), so no billing link is shown. */
+  billingUrl: string | null;
   /** BP-1.8: users and storage against the plan limits (max null = no limit). */
   usage?: {
     users: { used: number; max: number | null };

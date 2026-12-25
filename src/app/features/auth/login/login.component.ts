@@ -89,7 +89,10 @@ export class LoginComponent {
   /** "Continue with Google" (BP-2.4): starts on app., comes back to this workspace's /admin. */
   get googleInitiateUrl(): string {
     const { protocol, hostname, port } = window.location;
-    const central = `${protocol}//${hostname.replace(/^[^.]+\./, 'app.')}${port ? `:${port}` : ''}`;
+    // SW1: one site address, so Google starts and returns right here (there is no app. address).
+    const central = this.tenant.isSingleWorkspace
+      ? window.location.origin
+      : `${protocol}//${hostname.replace(/^[^.]+\./, 'app.')}${port ? `:${port}` : ''}`;
     const keep = this.form.controls.keepSignedIn.value ? '' : '&keep=0';
     return `${central}/api/v1/auth/google/initiate?from=${encodeURIComponent(this.subdomain)}&to=admin${keep}`;
   }
