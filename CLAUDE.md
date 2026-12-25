@@ -52,6 +52,7 @@ The docs repo `codebusterinfotech/bpco-lms-docs` (locally the `bpco-lms-docs` fo
 
 ## Deploy
 
+- **This client copy (SW3):** a push to `single-workspace` runs `deploy-bpco.yml`: lint and unit tests, then a production build and a deploy to the BPCO server (`/var/www/bpco-lms/admin`, served at `/admin/`). The browser suite is not part of it yet. The lines below describe the ElevityHub workflows; their files are still in `.github/workflows` and must not be run for this copy. Server details: docs `system/SERVERS-AND-DEPLOYS.md`.
 - Push `develop-new`: deploys to DEV (`dev.elevityhub.com`, the shared company DEV server). **This workflow runs no tests**, so run lint, unit tests and the full real suite locally first.
 - Push `main`: runs the tests only. Prod deploys only by "Run workflow" on `deploy-prod.yml` (tests again, release folder, health check, rollback workflow).
 - Pushes and deploys need the owner's explicit yes.
