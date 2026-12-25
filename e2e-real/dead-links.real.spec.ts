@@ -1,7 +1,7 @@
 // e2e-real/dead-links.real.spec.ts: LF24, links that used to land on pages that do not exist.
 // Real sign-in and pages; the dashboard summary is the real one with one billing alert and one
 // certificate event added, and the certificate report answer is faked (issuing a real certificate
-// needs a whole course run; the API side is covered by elevity-hub-api tests).
+// needs a whole course run; the API side is covered by bpco-lms-api tests).
 import { Page, Route, expect, test } from '@playwright/test';
 import { adminUrl, fx } from './fixtures';
 

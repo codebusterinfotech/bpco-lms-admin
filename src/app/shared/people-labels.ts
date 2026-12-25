@@ -1,6 +1,6 @@
 // OP157: one place for how people's roles are named and what deactivating does, so the
 // Users list, the Edit page, cohort members and the import never say different things.
-// What deactivating does is in elevity-hub-api users-admin.service.ts deactivateIn():
+// What deactivating does is in bpco-lms-api users-admin.service.ts deactivateIn():
 // signed out, sign-in links stop, taken out of every cohort, no longer department head;
 // enrolments, progress and certificates are kept. Reactivating puts back neither (user 2a).
 

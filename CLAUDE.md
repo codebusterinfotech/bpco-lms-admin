@@ -1,4 +1,4 @@
-# CLAUDE.md: elevity-hub-admin (LMS admin UI)
+# CLAUDE.md: bpco-lms-admin (LMS admin UI)
 
 Loaded automatically for AI agents working in this repo. Rewritten 2026-12-24 to match the code that is live on prod; the June 2026 "Phase 0" setup notes and `docs/` folder were removed (they are in git history, the PRD moved to the docs repo).
 
@@ -6,11 +6,11 @@ Loaded automatically for AI agents working in this repo. Rewritten 2026-12-24 to
 
 The Angular admin app of the ElevityHub LMS, used by workspace admins, instructors and managers. It is served at `https://<workspace>.elevityhub.com/admin/` (built with base `/admin/`) and talks only to the LMS API of the same host (`/api/v1`, cookies, `withCredentials`). The workspace comes from the host name; the app sends no workspace header.
 
-The other LMS repos: `elevity-hub-api` (NestJS API) and `elevity-hub-learner` (learner PWA). Do not write API or learner code here.
+The other LMS repos: `bpco-lms-api` (NestJS API) and `bpco-lms-learner` (learner PWA). Do not write API or learner code here.
 
 ## Where the real documentation is
 
-The docs repo `codebusterinfotech/elevityhub-docs` (locally `E:\Projects\Elevityhub\docs`). Start at its `README.md`. Most useful:
+The docs repo `codebusterinfotech/bpco-lms-docs` (locally the `bpco-lms-docs` folder next to this one). Start at its `README.md`. Most useful:
 - `system/01-architecture.md`: multi-tenancy, sign-in, roles, statuses, limits, jobs.
 - `system/02-flows.md`: every flow as built.
 - `system/SERVERS-AND-DEPLOYS.md`: servers, branches, deploys.

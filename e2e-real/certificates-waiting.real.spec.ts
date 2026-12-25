@@ -2,7 +2,7 @@
 // the admin when certificates are waiting for a signatory, while they are issued, and when
 // some failed on our side. Real sign-in and page; the certificate answers are faked per
 // state so each notice can be shown on purpose (the API side is covered by
-// elevity-hub-api certificate-requests.e2e-spec.ts).
+// bpco-lms-api certificate-requests.e2e-spec.ts).
 import { expect, Page, Route, test } from '@playwright/test';
 import { adminUrl, fx, signedInClient } from './fixtures';
 

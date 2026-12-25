@@ -2,7 +2,7 @@
 // Real sign-in, page and API. The admin types "delete" (the API checks it too); enrolled
 // learners need the "I understand" tick; the read-only Deleted tab shows who deleted it,
 // when, and when its files are removed. Instructors see no Delete and no Deleted tab.
-// The API rules are covered by elevity-hub-api course-delete.e2e-spec.ts.
+// The API rules are covered by bpco-lms-api course-delete.e2e-spec.ts.
 import { APIRequestContext, expect, Page, test } from '@playwright/test';
 import { adminUrl, fx, memberId, signedInClient, testCategoryId } from './fixtures';
 

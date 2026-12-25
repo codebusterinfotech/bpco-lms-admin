@@ -1,5 +1,5 @@
 {
-  "name": "elevity-hub-admin",
+  "name": "bpco-lms-admin",
   "version": "0.1.0",
   "description": "Elevity Hub v2 — Angular admin UI (PrimeNG, navy + electric blue)",
   "scripts": {
@@ -13,7 +13,7 @@
     "test:ci": "ng test --watch=false",
     "e2e:real": "playwright test -c playwright.real.config.ts",
     "lint": "ng lint",
-    "openapi:generate": "openapi --input ../elevity-hub-api/openapi.json --output ./src/app/api-client --client axios --useOptions"
+    "openapi:generate": "openapi --input ../bpco-lms-api/openapi.json --output ./src/app/api-client --client axios --useOptions"
   },
   "prettier": {
     "printWidth": 100,

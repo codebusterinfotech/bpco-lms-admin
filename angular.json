@@ -9,7 +9,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "elevity-hub-admin": {
+    "bpco-lms-admin": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -28,7 +28,7 @@
             "inlineStyleLanguage": "scss",
             "baseHref": "/admin/",
             "deployUrl": "/admin/",
-            "outputPath": "dist/elevity-hub-admin",
+            "outputPath": "dist/bpco-lms-admin",
             "assets": [
               {
                 "glob": "**/*",
@@ -101,10 +101,10 @@
           },
           "configurations": {
             "production": {
-              "buildTarget": "elevity-hub-admin:build:production"
+              "buildTarget": "bpco-lms-admin:build:production"
             },
             "development": {
-              "buildTarget": "elevity-hub-admin:build:development"
+              "buildTarget": "bpco-lms-admin:build:development"
             }
           },
           "defaultConfiguration": "development"

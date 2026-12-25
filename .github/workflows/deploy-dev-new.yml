@@ -57,5 +57,5 @@ jobs:
           # @angular/build emits the browser bundle under dist/<project>/browser
           sshpass -e rsync -avz --delete \
             -e "ssh -o StrictHostKeyChecking=yes" \
-            dist/elevity-hub-admin/browser/ \
+            dist/bpco-lms-admin/browser/ \
             "${{ secrets.DEVNEW_SSH_USER }}@${{ secrets.DEVNEW_SSH_HOST }}:${DEPLOY_PATH}/"

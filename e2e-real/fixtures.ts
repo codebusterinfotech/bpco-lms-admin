@@ -1,6 +1,6 @@
 // e2e-real/fixtures.ts
 //
-// Test data written by elevity-hub-api `npm run e2e:seed`, plus helpers that
+// Test data written by bpco-lms-api `npm run e2e:seed`, plus helpers that
 // talk to the real API through the admin dev-server proxy.
 import { APIRequestContext, request } from '@playwright/test';
 import { createHash, createHmac, randomUUID } from 'crypto';
@@ -103,7 +103,7 @@ const INTERNAL_KEY = process.env['E2E_INTERNAL_KEY'] ?? 'mk-e2e-ui:e2e-ui-intern
 
 /**
  * A signed POST to /api/v1/internal/*, the way the marketing API makes it
- * (BP-2.1; same scheme as elevity-hub-api src/common/internal-signing.ts).
+ * (BP-2.1; same scheme as bpco-lms-api src/common/internal-signing.ts).
  */
 async function postInternal(path: string, body: object): Promise<void> {
   const [keyId, secret] = [INTERNAL_KEY.slice(0, INTERNAL_KEY.indexOf(':')), INTERNAL_KEY.slice(INTERNAL_KEY.indexOf(':') + 1)];

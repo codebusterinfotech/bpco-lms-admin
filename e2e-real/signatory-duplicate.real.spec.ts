@@ -1,7 +1,7 @@
 // e2e-real/signatory-duplicate.real.spec.ts — LF30: the same signatory cannot be added
 // twice. Real sign-in, real page and real API: adding a name + designation that an active
 // signatory already has shows one "Save failed" message with the reason, and the window
-// stays open. The matching rules are covered by elevity-hub-api signatory-duplicate.e2e-spec.ts.
+// stays open. The matching rules are covered by bpco-lms-api signatory-duplicate.e2e-spec.ts.
 import { expect, Page, test } from '@playwright/test';
 import { adminUrl, fx, signedInClient } from './fixtures';
 

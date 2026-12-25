@@ -1,7 +1,7 @@
 // e2e-real/department-delete.real.spec.ts: LF69. "Delete department" in the ⋮ menu opens a
 // window that says what happens, asks where the department's people go (another department or
 // No department; Delete stays disabled until chosen), then deletes it with a toast. An empty
-// department needs no choice. The API rules are in elevity-hub-api department-delete.e2e-spec.ts.
+// department needs no choice. The API rules are in bpco-lms-api department-delete.e2e-spec.ts.
 import { expect, Page, test } from '@playwright/test';
 import { adminUrl, fx, signedInClient } from './fixtures';
 
