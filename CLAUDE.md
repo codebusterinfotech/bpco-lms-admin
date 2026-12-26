@@ -25,6 +25,14 @@ The screens show the client's name and logo in place of ElevityHub. It has two p
 - `null` is the normal product, and that is what the unit and browser tests run. The tests of this part: `core/brand/brand.spec.ts`.
 - Not changed: the footer line with its links, texts that name ElevityHub support or an ElevityHub login, the Guide texts, and the two unused product logo files `assets/images/logo-horizontal-*-notag.svg` (open items in the docs `PENDING.md` section 13).
 
+## Google sign-in off (this client copy, SW22)
+
+The sign-in page of this copy has no "Continue with Google" button. The build setting `environment.googleSignIn` switches it (`false` in `environment.single.ts`, `.staging.ts` and `.prod.ts`, `true` in `environment.ts`); `core/auth/google-sign-in.ts` reads it.
+
+- With `false`, `features/auth/login/` shows no "or" line and no button. A refused sign-in says "Invalid email or password." with no word about Google. An address with `?error=<code>` (the way a Google problem comes back) gets a plain message.
+- `true` is the normal product, and that is what the unit tests and the browser suite run (the suite's `ng serve` uses `environment.ts`). The tests of this part: `features/auth/login/login.component.spec.ts` (GSI-F01 to GSI-F08).
+- Only the page changed. The API still has the Google routes; on the BPCO server they cannot work, because no Google keys are set (docs `PENDING.md`, SW23).
+
 ## Where the real documentation is
 
 The docs repo `codebusterinfotech/bpco-lms-docs` (locally the `bpco-lms-docs` folder next to this one). Start at its `README.md`. Most useful:

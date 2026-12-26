@@ -15,6 +15,12 @@ export const environment = {
    * null = ElevityHub, the normal product.
    */
   brandName: null as string | null,
+  /**
+   * SW22 Google sign-in: false = the sign-in page has no "Continue with Google" button and its texts
+   * do not speak of Google (this client copy: people sign in with a password here, learners come
+   * from the client's app). true = the normal product, with the button.
+   */
+  googleSignIn: true as boolean,
   apiBaseUrl: '/api/v1',
   enableMockApi: false, // Module 1: backend auth endpoints live — use the real API
 };

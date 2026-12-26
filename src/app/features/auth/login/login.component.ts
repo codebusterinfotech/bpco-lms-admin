@@ -6,6 +6,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TitleCasePipe } from '@angular/common';
 import { AuthService } from '../../../core/auth/auth.service';
+import { googleSignIn } from '../../../core/auth/google-sign-in';
 import { isTwoFactorChallenge, type LoginResponse } from '../../../core/auth/auth.models';
 import { TenantContextService } from '../../../core/tenant/tenant-context.service';
 import { apiError } from '../../../core/api/api-error';
@@ -29,6 +30,10 @@ const LOGIN_ERROR_MESSAGES: Record<string, string> = {
     'This sign-in attempt expired. Please enter your password again.',
   AUTH_ACCOUNT_DISABLED: 'This account has been disabled. Contact support.',
 };
+
+/** SW22: the texts of a build without Google sign-in. They do not speak of Google. */
+const INVALID_CREDENTIALS_NO_GOOGLE = 'Invalid email or password.';
+const SIGN_IN_FAILED_NO_GOOGLE = 'Sign-in failed. Please sign in with your email and password.';
 
 /**
  * Admin login screen (admin-login-desktop.html): centered tenant header,
@@ -58,6 +63,9 @@ export class LoginComponent {
   private auth = inject(AuthService);
   private tenant = inject(TenantContextService);
   private router = inject(Router);
+
+  /** SW22: false in this client copy. Then there is no "Continue with Google" button and no word about Google. */
+  readonly googleSignIn = googleSignIn();
 
   readonly subdomain = this.tenant.subdomain ?? 'workspace';
   readonly avatarLetter = this.subdomain.charAt(0).toUpperCase();
@@ -101,7 +109,11 @@ export class LoginComponent {
     // Back from Google with a problem: /admin/login?error=<code> (BP-2.4).
     const code = new URLSearchParams(window.location.search).get('error');
     if (code) {
-      this.errorMessage.set(GOOGLE_ERRORS[code] ?? 'Google sign-in failed. Please try again.');
+      this.errorMessage.set(
+        this.googleSignIn
+          ? (GOOGLE_ERRORS[code] ?? 'Google sign-in failed. Please try again.')
+          : SIGN_IN_FAILED_NO_GOOGLE,
+      );
       history.replaceState(history.state, '', window.location.pathname);
     }
   }
@@ -182,6 +194,7 @@ export class LoginComponent {
 
   private messageFor(err: unknown): string {
     const e = apiError(err);
+    if (e.code === 'AUTH_INVALID_CREDENTIALS' && !this.googleSignIn) return INVALID_CREDENTIALS_NO_GOOGLE;
     if (e.code && LOGIN_ERROR_MESSAGES[e.code]) return LOGIN_ERROR_MESSAGES[e.code];
     // NOT_ADMIN (and anything else) → use the server/app-provided message.
     return e.message || 'Could not sign in. Please try again.';

@@ -65,7 +65,9 @@
 </form>
 
 <!-- BP-2.4 (Q1 a): Google below the password form (DEC-21). Full-page link to app.,
-     where Google returns for every workspace; it comes back here to /admin. -->
+     where Google returns for every workspace; it comes back here to /admin.
+     SW22: not in a build with Google sign-in off (this client copy). -->
+@if (googleSignIn) {
 <div class="login-divider"><span>or</span></div>
 <a class="btn-google" [href]="googleInitiateUrl" data-testid="google-signin">
   <svg viewBox="0 0 48 48" aria-hidden="true">
@@ -76,6 +78,7 @@
   </svg>
   Continue with Google
 </a>
+}
 } @else {
 <form [formGroup]="codeForm" (ngSubmit)="submitCode()" novalidate>
   <p class="step-hint">
