@@ -33,6 +33,16 @@ The sign-in page of this copy has no "Continue with Google" button. The build se
 - `true` is the normal product, and that is what the unit tests and the browser suite run (the suite's `ng serve` uses `environment.ts`). The tests of this part: `features/auth/login/login.component.spec.ts` (GSI-F01 to GSI-F08).
 - Only the page changed. The API still has the Google routes; on the BPCO server they cannot work, because no Google keys are set (docs `PENDING.md`, SW23).
 
+## Course audience (this client copy, SW24)
+
+The Settings tab of a course has an "Audience" section after General (`features/courses/settings/`): a tick for each designation of the company's list (`core/api/designations.api.service.ts`, `GET /designations`) and a tick for Male and for Female.
+
+- It only marks who the course is meant for, and the section says so. It does not limit enrolment and hides nothing (docs `PENDING.md`, SW25).
+- No tick means everyone. Each tick is saved at once with the whole list (`audience_designation_ids`, `audience_genders` of `PATCH /admin/courses/:id`). The saves go one after another; a refused save shows the message and puts the ticks back to what is saved.
+- A collaborator and an archived course see the ticks but cannot change them, like the rest of the page.
+- It is not behind a build setting: the normal build shows it too, and the API of this copy has the list in every workspace.
+- Tests: `features/courses/settings/course-settings.component.spec.ts` (CAU-F01 to CAU-F10).
+
 ## Where the real documentation is
 
 The docs repo `codebusterinfotech/bpco-lms-docs` (locally the `bpco-lms-docs` folder next to this one). Start at its `README.md`. Most useful:

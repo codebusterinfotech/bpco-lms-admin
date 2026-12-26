@@ -1,0 +1,218 @@
+// Course settings: the Audience section (SW24): ticks for the designations and the genders a course
+// is for. The API services and the sign-in state are mocked.
+import { TestBed } from '@angular/core/testing';
+import { ConfirmationService } from 'primeng/api';
+import { CategoriesApiService } from '../../../core/api/categories.api.service';
+import { CertificatesApiService } from '../../../core/api/certificates.api.service';
+import { CourseDetail, UpdateCoursePayload } from '../../../core/api/course.types';
+import { CoursesApiService } from '../../../core/api/courses.api.service';
+import { DesignationDto, DesignationsApiService } from '../../../core/api/designations.api.service';
+import { UsersApiService } from '../../../core/api/users.api.service';
+import { AuthService } from '../../../core/auth/auth.service';
+import { CourseSettingsComponent } from './course-settings.component';
+
+const LIST: DesignationDto[] = [
+  { id: 14, name: 'Pujya Sant', g_shortcode: 'પી.એસ.', dg_name: 'પૂજ્ય સંત', hierarchy: 1.2 },
+  { id: 2, name: 'Department Admin', g_shortcode: null, dg_name: 'Aheval Admin', hierarchy: 2.2 },
+  { id: 32, name: 'Country Coordinator', g_shortcode: 'CC', dg_name: 'Country Coordinator', hierarchy: 2.3 },
+];
+
+function course(over: Partial<CourseDetail> = {}): CourseDetail {
+  return {
+    id: 'c1',
+    title: 'Safety',
+    slug: 'safety',
+    status: 'draft',
+    category: { id: 'cat1', name: 'General' },
+    owner: { id: 'owner1', name: 'Olivia Owner', email: 'owner@x.test', avatar_url: null },
+    estimated_duration_minutes: null,
+    default_due_date_offset_days: null,
+    validity_period_days: null,
+    re_enrolment_policy: 'none',
+    closed_access: 'completed_only',
+    drip_mode: 'free',
+    issues_certificate: false,
+    audience_designation_ids: [],
+    audience_genders: [],
+    ...over,
+  } as unknown as CourseDetail;
+}
+
+describe('CourseSettingsComponent: Audience (SW24)', () => {
+  async function open(opts: { course?: CourseDetail; userId?: string; admin?: boolean; listFails?: boolean } = {}) {
+    let held = opts.course ?? course();
+    // The mocked API keeps the course as the real one does: a sent list takes the place of the old one.
+    const update = vi.fn(async (_id: string, patch: UpdateCoursePayload) => {
+      held = { ...held, ...patch } as CourseDetail;
+      return held;
+    });
+    const list = opts.listFails ? vi.fn().mockRejectedValue(new Error('down')) : vi.fn().mockResolvedValue({ items: LIST });
+    TestBed.configureTestingModule({
+      imports: [CourseSettingsComponent],
+      providers: [
+        ConfirmationService,
+        { provide: CoursesApiService, useValue: { update, get: vi.fn() } },
+        { provide: DesignationsApiService, useValue: { list } },
+        { provide: CategoriesApiService, useValue: { list: vi.fn().mockResolvedValue({ items: [{ id: 'cat1', name: 'General' }] }) } },
+        { provide: UsersApiService, useValue: { listAll: vi.fn().mockResolvedValue([]) } },
+        {
+          provide: CertificatesApiService,
+          useValue: { getTemplate: vi.fn().mockResolvedValue(null), listSignatories: vi.fn().mockResolvedValue({ signatories: [] }) },
+        },
+        { provide: AuthService, useValue: { isAdminRole: opts.admin ?? false, currentUser: () => ({ id: opts.userId ?? 'owner1' }) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(CourseSettingsComponent);
+    fixture.componentRef.setInput('course', held);
+    // A save is queued behind the one before it, so the page is settled only when the queue has run
+    // to its end: wait one turn of the timer queue, which lets every waiting promise finish first.
+    const settle = async () => {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      await new Promise<void>((done) => setTimeout(done));
+      fixture.detectChanges();
+    };
+    await settle();
+    const el: HTMLElement = fixture.nativeElement;
+    const box = (testId: string) => el.querySelector<HTMLInputElement>(`[data-testid="${testId}"]`)!;
+    const tick = async (testId: string, on: boolean) => {
+      const input = box(testId);
+      input.checked = on;
+      input.dispatchEvent(new Event('change'));
+      await settle();
+    };
+    return {
+      fixture, el, update, settle, box, tick,
+      section: () => el.querySelector<HTMLElement>('#set-audience')!,
+      designationBoxes: () => [...el.querySelectorAll<HTMLInputElement>('[data-testid^="audience-designation-"]')].filter((b) => b.type === 'checkbox'),
+      text: (testId: string) => el.querySelector(`[data-testid="${testId}"]`)?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
+    };
+  }
+
+  it('CAU-F01 SW24: the Audience section lists the designations in the order of the list, with both names, and says what the ticks do', async () => {
+    const page = await open();
+    expect(page.section().querySelector('.section-title')?.textContent?.trim()).toBe('Audience');
+    const labels = [...page.section().querySelectorAll('[data-testid="audience-designations"] .tick')].map((l) => l.textContent?.replace(/\s+/g, ' ').trim());
+    // The second name is shown only when it differs from the first.
+    expect(labels).toEqual(['Pujya Sant પૂજ્ય સંત', 'Department Admin Aheval Admin', 'Country Coordinator']);
+    expect(page.designationBoxes().map((b) => b.checked)).toEqual([false, false, false]);
+    expect(page.text('audience-designations-summary')).toBe('Every designation');
+    expect(page.text('audience-genders-summary')).toBe('Everyone');
+    expect(page.text('audience-note')).toBe(
+      'This marks who the course is meant for. It does not limit who can be enrolled, and it does not hide the course from anyone.',
+    );
+    // The jump-to rail has the section.
+    expect([...page.el.querySelectorAll('.rail-item')].map((b) => b.textContent?.trim())).toContain('Audience');
+  });
+
+  it('CAU-F02 SW24: the ticks saved with the course are shown', async () => {
+    const page = await open({ course: course({ audience_designation_ids: [2], audience_genders: ['female'] }) });
+    expect(page.box('audience-designation-14').checked).toBe(false);
+    expect(page.box('audience-designation-2').checked).toBe(true);
+    expect(page.box('audience-gender-male').checked).toBe(false);
+    expect(page.box('audience-gender-female').checked).toBe(true);
+    expect(page.text('audience-designations-summary')).toBe('1 of 3 ticked');
+    expect(page.text('audience-genders-summary')).toBe('Female only');
+  });
+
+  it('CAU-F03 SW24: a tick on a designation saves the whole list at once; taking the tick off saves the list without it', async () => {
+    const page = await open({ course: course({ audience_designation_ids: [2] }) });
+    await page.tick('audience-designation-14', true);
+    expect(page.update).toHaveBeenLastCalledWith('c1', { audience_designation_ids: [2, 14] });
+    expect(page.text('audience-designations-summary')).toBe('2 of 3 ticked');
+    await page.tick('audience-designation-2', false);
+    expect(page.update).toHaveBeenLastCalledWith('c1', { audience_designation_ids: [14] });
+    expect(page.box('audience-designation-14').checked).toBe(true);
+    expect(page.box('audience-designation-2').checked).toBe(false);
+    expect(page.update).toHaveBeenCalledTimes(2);
+  });
+
+  it('CAU-F04 SW24: a tick on a gender saves the genders; both ticked reads "Everyone"', async () => {
+    const page = await open();
+    await page.tick('audience-gender-female', true);
+    expect(page.update).toHaveBeenLastCalledWith('c1', { audience_genders: ['female'] });
+    expect(page.text('audience-genders-summary')).toBe('Female only');
+    await page.tick('audience-gender-male', true);
+    expect(page.update).toHaveBeenLastCalledWith('c1', { audience_genders: ['male', 'female'] });
+    expect(page.text('audience-genders-summary')).toBe('Everyone');
+    await page.tick('audience-gender-female', false);
+    expect(page.update).toHaveBeenLastCalledWith('c1', { audience_genders: ['male'] });
+    expect(page.text('audience-genders-summary')).toBe('Male only');
+  });
+
+  it('CAU-F05 SW24: "Clear all ticks" makes the course for every designation again', async () => {
+    const page = await open({ course: course({ audience_designation_ids: [2, 14] }) });
+    const clear = page.el.querySelector<HTMLButtonElement>('[data-testid="audience-designations-clear"]')!;
+    expect(clear.textContent?.trim()).toBe('Clear all ticks');
+    clear.click();
+    await page.settle();
+    expect(page.update).toHaveBeenLastCalledWith('c1', { audience_designation_ids: [] });
+    expect(page.designationBoxes().some((b) => b.checked)).toBe(false);
+    expect(page.el.querySelector('[data-testid="audience-designations-clear"]')).toBeNull(); // nothing to clear
+  });
+
+  it('CAU-F06 SW24: a collaborator sees the ticks but cannot change them', async () => {
+    const page = await open({ course: course({ audience_designation_ids: [2], audience_genders: ['male'] }), userId: 'someone-else' });
+    expect(page.designationBoxes().every((b) => b.disabled)).toBe(true);
+    expect(page.box('audience-gender-male').disabled).toBe(true);
+    expect(page.box('audience-designation-2').checked).toBe(true);
+    expect(page.el.querySelector('[data-testid="audience-designations-clear"]')).toBeNull();
+    page.fixture.componentInstance.onDesignationTick(14, true);
+    page.fixture.componentInstance.onGenderTick('female', true);
+    await page.settle();
+    expect(page.update).not.toHaveBeenCalled();
+  });
+
+  it('CAU-F07 SW24: an archived course shows the ticks as not changeable', async () => {
+    const page = await open({ course: course({ status: 'archived', audience_designation_ids: [14] }) });
+    expect(page.designationBoxes().every((b) => b.disabled)).toBe(true);
+    expect(page.box('audience-gender-female').disabled).toBe(true);
+  });
+
+  it('CAU-F08 SW24: when the list cannot be loaded the page says so, and the genders still work', async () => {
+    const page = await open({ listFails: true });
+    expect(page.designationBoxes()).toHaveLength(0);
+    expect(page.text('audience-designations-error')).toBe('Could not load the list of designations. Reload the page to try again.');
+    await page.tick('audience-gender-male', true);
+    expect(page.update).toHaveBeenLastCalledWith('c1', { audience_genders: ['male'] });
+  });
+
+  it('CAU-F09 SW24: a save the API refuses shows the message and puts the ticks back to what is saved', async () => {
+    const page = await open({ course: course({ audience_designation_ids: [2] }) });
+    page.update.mockRejectedValueOnce({ code: 'unknown_designation', message: 'A designation you ticked is no longer in the list. Reload the page and try again.' });
+    await page.tick('audience-designation-14', true);
+    expect(page.el.querySelector('.settings-error')?.textContent?.trim()).toBe('A designation you ticked is no longer in the list. Reload the page and try again.');
+    expect(page.box('audience-designation-14').checked).toBe(false);
+    expect(page.box('audience-designation-2').checked).toBe(true);
+    expect(page.text('audience-designations-summary')).toBe('1 of 3 ticked');
+  });
+
+  it('CAU-F10 SW24: quick ticks are sent one after another, and the last one is what stays', async () => {
+    const page = await open();
+    const order: string[] = [];
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    page.update.mockImplementationOnce(async (_id: string, patch: UpdateCoursePayload) => {
+      order.push('first starts');
+      await gate; // the first save is still on its way
+      order.push('first ends');
+      return course(patch as Partial<CourseDetail>);
+    });
+    page.update.mockImplementationOnce(async (_id: string, patch: UpdateCoursePayload) => {
+      order.push('second starts');
+      return course(patch as Partial<CourseDetail>);
+    });
+    page.fixture.componentInstance.onDesignationTick(14, true);
+    page.fixture.componentInstance.onDesignationTick(2, true);
+    await Promise.resolve();
+    expect(page.update).toHaveBeenCalledTimes(1); // the second waits for the first
+    release();
+    await page.settle();
+    await page.settle();
+    expect(order).toEqual(['first starts', 'first ends', 'second starts']);
+    expect(page.update).toHaveBeenNthCalledWith(1, 'c1', { audience_designation_ids: [14] });
+    expect(page.update).toHaveBeenNthCalledWith(2, 'c1', { audience_designation_ids: [2, 14] });
+    expect(page.box('audience-designation-14').checked).toBe(true);
+    expect(page.box('audience-designation-2').checked).toBe(true);
+  });
+});

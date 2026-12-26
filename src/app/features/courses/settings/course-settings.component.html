@@ -5,6 +5,9 @@
     <button class="rail-item" [class.rail-item--active]="activeSection() === 'general'" (click)="jumpTo('general')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg> General
     </button>
+    <button class="rail-item" [class.rail-item--active]="activeSection() === 'audience'" (click)="jumpTo('audience')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Audience
+    </button>
     <button class="rail-item" [class.rail-item--active]="activeSection() === 'delivery'" (click)="jumpTo('delivery')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Delivery &amp; drip
     </button>
@@ -86,6 +89,65 @@
         </div>
         <div class="field__hint">Only Workspace Admins can reassign ownership.</div>
         }
+      </div>
+    </section>
+
+    <!-- Audience (SW24): who the course is meant for. It marks only; it does not limit enrolment. -->
+    <section class="setting-card" id="set-audience">
+      <div class="section-head">
+        <div>
+          <span class="section-icon-dot icon-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+          <span class="section-title">Audience</span>
+          <div class="section-sub">Which designations and which gender this course is for.</div>
+        </div>
+      </div>
+      <div class="audience-note" role="note" data-testid="audience-note">{{ audienceNote }}</div>
+
+      <div class="tick-group" role="group" aria-labelledby="cst-audience-designations-label">
+        <div class="tick-group__head">
+          <span id="cst-audience-designations-label" class="field__label">Designations</span>
+          <span class="tick-group__summary" data-testid="audience-designations-summary">{{ designationsSummary() }}</span>
+          @if (audienceDesignationIds().length && !readOnly) {
+            <button type="button" class="tick-group__clear" data-testid="audience-designations-clear" (click)="clearDesignations()">Clear all ticks</button>
+          }
+        </div>
+        <div class="field__hint">{{ designationsHint }}</div>
+        @if (designationsFailed()) {
+          <div class="tick-group__error" role="alert" data-testid="audience-designations-error">Could not load the list of designations. Reload the page to try again.</div>
+        } @else if (designationsLoading()) {
+          <div class="tick-group__loading" data-testid="audience-designations-loading">Loading the list of designations…</div>
+        } @else {
+          <div class="tick-grid" data-testid="audience-designations">
+            @for (d of designations(); track d.id) {
+              <label class="tick">
+                <input #box type="checkbox" [attr.data-testid]="'audience-designation-' + d.id" [checked]="isDesignationTicked(d.id)" [disabled]="readOnly"
+                  (change)="onDesignationTick(d.id, box.checked)" />
+                <span class="tick__text">
+                  <span class="tick__name">{{ d.name }}</span>
+                  <!-- The company's second name, when it is not the same as the first. -->
+                  @if (d.dg_name && d.dg_name !== d.name) {&ngsp;<span class="tick__alt">{{ d.dg_name }}</span>}
+                </span>
+              </label>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="tick-group" role="group" aria-labelledby="cst-audience-genders-label">
+        <div class="tick-group__head">
+          <span id="cst-audience-genders-label" class="field__label">Gender</span>
+          <span class="tick-group__summary" data-testid="audience-genders-summary">{{ gendersSummary() }}</span>
+        </div>
+        <div class="field__hint">{{ gendersHint }}</div>
+        <div class="tick-row" data-testid="audience-genders">
+          @for (g of genderOptions; track g.value) {
+            <label class="tick tick--short">
+              <input #gbox type="checkbox" [attr.data-testid]="'audience-gender-' + g.value" [checked]="isGenderTicked(g.value)" [disabled]="readOnly"
+                (change)="onGenderTick(g.value, gbox.checked)" />
+              <span class="tick__text"><span class="tick__name">{{ g.label }}</span></span>
+            </label>
+          }
+        </div>
       </div>
     </section>
 

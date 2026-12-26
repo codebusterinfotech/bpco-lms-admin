@@ -11,7 +11,8 @@ import { CoursesApiService } from '../../../core/api/courses.api.service';
 import { CategoriesApiService } from '../../../core/api/categories.api.service';
 import { UsersApiService } from '../../../core/api/users.api.service';
 import { CertificatesApiService, CertTemplate } from '../../../core/api/certificates.api.service';
-import { CourseDetail, UpdateCoursePayload } from '../../../core/api/course.types';
+import { DesignationDto, DesignationsApiService } from '../../../core/api/designations.api.service';
+import { AudienceGender, CourseDetail, UpdateCoursePayload } from '../../../core/api/course.types';
 import { UserDto } from '../../../core/api/org.types';
 import { apiError } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -20,7 +21,9 @@ import { authoringUsers, canManageCourse } from '../course-permissions';
 import { ARCHIVE_CONFIRM, unarchiveConfirm } from '../course-archive';
 
 interface Opt { label: string; value: string; }
-type Section = 'general' | 'delivery' | 'completion' | 'certificate' | 'objectives' | 'danger';
+type Section = 'general' | 'audience' | 'delivery' | 'completion' | 'certificate' | 'objectives' | 'danger';
+/** SW24: the genders a course can be marked for, in the order they are shown and sent. */
+const GENDER_ORDER: AudienceGender[] = ['male', 'female'];
 
 /** Course settings tab (Module 3, mockup 05-course-settings). Autosaves per field. */
 @Component({
@@ -37,6 +40,7 @@ export class CourseSettingsComponent implements OnInit {
   private categoriesApi = inject(CategoriesApiService);
   private usersApi = inject(UsersApiService);
   private certApi = inject(CertificatesApiService);
+  private designationsApi = inject(DesignationsApiService);
   private auth = inject(AuthService);
   private confirm = inject(ConfirmationService);
   /** Owner change, certificate overrides and their lists are admin-only (LF3: an instructor edits the rest). */
@@ -103,6 +107,39 @@ export class CourseSettingsComponent implements OnInit {
   readonly validityDays = signal<number | null>(null);
   readonly reEnrol = signal('none');
   readonly closedAccess = signal('completed_only');
+  // SW24 Audience: who the course is meant for. It marks only; it does not limit enrolment.
+  /** The company's list of designations, in the order of the hierarchy number. */
+  readonly designations = signal<DesignationDto[]>([]);
+  readonly designationsLoading = signal(true);
+  readonly designationsFailed = signal(false);
+  /** The ticked designations (the company's ids, ascending). Empty means every designation. */
+  readonly audienceDesignationIds = signal<number[]>([]);
+  private readonly tickedDesignations = computed(() => new Set(this.audienceDesignationIds()));
+  /** The ticked genders, Male first. Empty means everyone. */
+  readonly audienceGenders = signal<AudienceGender[]>([]);
+  readonly genderOptions: { value: AudienceGender; label: string }[] = [
+    { value: 'male', label: 'Male' },
+    { value: 'female', label: 'Female' },
+  ];
+  readonly designationsSummary = computed(() => {
+    const ticked = this.audienceDesignationIds().length;
+    if (!ticked) return 'Every designation';
+    const all = this.designations().length;
+    return all ? `${ticked} of ${all} ticked` : `${ticked} ticked`;
+  });
+  /** One gender ticked marks the course for that gender; none or both is everyone. */
+  readonly gendersSummary = computed(() => {
+    const g = this.audienceGenders();
+    if (g.length !== 1) return 'Everyone';
+    return g[0] === 'male' ? 'Male only' : 'Female only';
+  });
+  readonly audienceNote = 'This marks who the course is meant for. It does not limit who can be enrolled, and it does not hide the course from anyone.';
+  readonly designationsHint = 'Tick the designations this course is for. No tick means it is for every designation. Each tick is saved at once.';
+  readonly gendersHint = 'Tick one to mark the course for that gender only. No tick, or both ticked, means it is for everyone.';
+  /** Audience saves go one after another, so a quick second tick never overtakes the first. */
+  private audienceQueue: Promise<void> = Promise.resolve();
+  private audienceSeq = 0;
+
   readonly signatoryOverride = signal(false);
   readonly signatoryName = signal('');
   readonly signatoryTitle = signal('');
@@ -157,6 +194,8 @@ export class CourseSettingsComponent implements OnInit {
     this.validityDays.set(c.validity_period_days);
     this.reEnrol.set(c.re_enrolment_policy);
     this.closedAccess.set(c.closed_access ?? 'completed_only');
+    this.syncAudience();
+    void this.loadDesignations(); // not awaited: the rest of the page does not wait for the list
     this.issuesCert.set(c.issues_certificate ?? true);
     this.ovrTitle.set(c.certificate_template_override_title ?? '');
     this.ovrSubtitle.set(c.certificate_template_override_subtitle ?? '');
@@ -384,6 +423,62 @@ export class CourseSettingsComponent implements OnInit {
         }
       },
     });
+  }
+
+  // ---- SW24 Audience ----
+  private async loadDesignations(): Promise<void> {
+    try {
+      this.designations.set((await this.designationsApi.list()).items);
+    } catch {
+      this.designationsFailed.set(true); // the page says so; the gender ticks still work
+    } finally {
+      this.designationsLoading.set(false);
+    }
+  }
+
+  isDesignationTicked(id: number): boolean { return this.tickedDesignations().has(id); }
+  isGenderTicked(gender: AudienceGender): boolean { return this.audienceGenders().includes(gender); }
+
+  /** A tick sends the whole list, so the saved list is always what the page shows. */
+  onDesignationTick(id: number, on: boolean): void {
+    if (this.readOnly) return;
+    const ids = this.audienceDesignationIds().filter((x) => x !== id);
+    if (on) ids.push(id);
+    ids.sort((a, b) => a - b);
+    this.audienceDesignationIds.set(ids);
+    this.queueAudienceSave({ audience_designation_ids: ids });
+  }
+
+  clearDesignations(): void {
+    if (this.readOnly || !this.audienceDesignationIds().length) return;
+    this.audienceDesignationIds.set([]);
+    this.queueAudienceSave({ audience_designation_ids: [] });
+  }
+
+  onGenderTick(gender: AudienceGender, on: boolean): void {
+    if (this.readOnly) return;
+    const genders = GENDER_ORDER.filter((g) => (g === gender ? on : this.audienceGenders().includes(g)));
+    this.audienceGenders.set(genders);
+    this.queueAudienceSave({ audience_genders: genders });
+  }
+
+  /**
+   * Sends one audience save after the one before it has ended. When the last one has ended the
+   * ticks are set to what the course holds, so a refused save puts them back to what is saved.
+   */
+  private queueAudienceSave(patch: UpdateCoursePayload): void {
+    const seq = ++this.audienceSeq;
+    this.audienceQueue = this.audienceQueue.then(async () => {
+      await this.savePatch(patch); // never throws: it shows the error itself
+      if (seq === this.audienceSeq) this.syncAudience();
+    });
+  }
+
+  /** Shows the ticks the course holds. */
+  private syncAudience(): void {
+    this.audienceDesignationIds.set([...(this.course.audience_designation_ids ?? [])].sort((a, b) => a - b));
+    const saved = this.course.audience_genders ?? [];
+    this.audienceGenders.set(GENDER_ORDER.filter((g) => saved.includes(g)));
   }
 
   jumpTo(section: Section): void {

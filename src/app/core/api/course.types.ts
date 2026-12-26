@@ -46,6 +46,9 @@ export interface CourseListItem {
   updated_at: string;
 }
 
+/** SW24: a gender a course can be marked for. */
+export type AudienceGender = 'male' | 'female';
+
 export interface CourseDetail extends CourseListItem {
   full_description: string | null;
   estimated_duration_minutes: number | null;
@@ -54,6 +57,10 @@ export interface CourseDetail extends CourseListItem {
   re_enrolment_policy: string;
   /** SEC69: what a cancelled or expired enrolment can still open. */
   closed_access?: 'completed_only' | 'all' | 'none';
+  /** SW24: the designations the course is for (the company's ids); empty means every designation. */
+  audience_designation_ids?: number[];
+  /** SW24: the genders the course is for; empty means everyone. */
+  audience_genders?: AudienceGender[];
   drip_mode: string;
   /** LF4: 'module' or 'lesson' in the scheduled modes. */
   schedule_granularity?: string | null;
@@ -379,6 +386,9 @@ export type UpdateCoursePayload = Partial<{
   re_enrolment_policy: string;
   /** SEC69: what a cancelled or expired enrolment can still open. */
   closed_access?: 'completed_only' | 'all' | 'none';
+  /** SW24: who the course is for. A sent list takes the place of the saved one; [] means everyone. */
+  audience_designation_ids: number[];
+  audience_genders: AudienceGender[];
   drip_mode: string;
   schedule_granularity: string | null;
   schedule_date_mode: string | null;
