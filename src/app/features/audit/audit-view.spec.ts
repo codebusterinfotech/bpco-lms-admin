@@ -101,4 +101,9 @@ describe('OP71 audit words', () => {
       { label: 'What happened next', value: 'Sign-in was locked after this try' },
     ]);
   });
+
+  it('AUW-08 SW17: a sign-in from the client app and the first-link activation have their own words', () => {
+    expect(howWord({ event: 'sign_in', method: 'sso' })).toBe('Company app (SSO)');
+    expect(actionWord('user.activated_by_sso')).toBe('Activated by the company app (SSO)');
+  });
 });

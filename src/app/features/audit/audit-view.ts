@@ -123,6 +123,7 @@ const ACTIONS: Record<string, string> = {
   'user.created_with_password': 'User added with a password',
   'user.invite_resent': 'Invite sent again',
   'user.invite_accepted': 'Invite accepted',
+  'user.activated_by_sso': 'Activated by the company app (SSO)', // SW17: the first sign-in link of an invited person
   'user.role_assigned': 'Role given',
   'user.role_removed': 'Role removed',
   'user.email_changed': 'Email changed',
@@ -269,6 +270,8 @@ export function howWord(row: Pick<SignInRow, 'event' | 'method'>): string {
       return 'Password';
     case 'google':
       return 'Google';
+    case 'sso':
+      return 'Company app (SSO)'; // SW17: came in signed in from the client's own app
     case 'portal':
       return '"Open workspace" from billing';
     case 'switch':
