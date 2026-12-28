@@ -37,6 +37,13 @@ describe('UsersApiService.listAll (OP157)', () => {
     expect(all[229].id).toBe('u230');
   });
 
+  it('PPL-F06 SW36: course owners and collaborators are asked for by role, each person once, by name', async () => {
+    const pending = api.listAuthors();
+    http.expectOne((r) => r.params.get('role') === 'tenant_admin' && r.params.get('status') === 'active').flush(page(1, people(1, 2), 1));
+    http.expectOne((r) => r.params.get('role') === 'instructor' && r.params.get('status') === 'active').flush(page(1, people(2, 2), 1));
+    expect((await pending).map((u) => u.id)).toEqual(['u1', 'u2', 'u3']);
+  });
+
   it('OP157-U2 one page is one call', async () => {
     const pending = api.listAll({ role: 'manager' });
     http.expectOne((r) => r.params.get('role') === 'manager').flush(page(1, people(1, 4), 1));

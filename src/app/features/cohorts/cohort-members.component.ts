@@ -1,5 +1,5 @@
 // src/app/features/cohorts/cohort-members.component.ts
-import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
@@ -9,6 +9,7 @@ import {
 } from '../../core/api/cohorts.api.service';
 import { UsersApiService } from '../../core/api/users.api.service';
 import { DepartmentsApiService } from '../../core/api/departments.api.service';
+import { PEOPLE_SHOWN, PeopleSearch } from '../../shared/people-search';
 import { apiError } from '../../core/api/api-error';
 import * as dates from '../../shared/format/dates';
 import { KeyActivateDirective } from '../../shared/a11y/key-activate.directive';
@@ -37,7 +38,7 @@ interface PickDept {
   templateUrl: './cohort-members.component.html',
   styleUrl: './cohort-members.component.scss',
 })
-export class CohortMembersComponent implements OnInit {
+export class CohortMembersComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private api = inject(CohortsApiService);
   private usersApi = inject(UsersApiService);
@@ -62,29 +63,27 @@ export class CohortMembersComponent implements OnInit {
   readonly modalOpen = signal(false);
   readonly tab = signal<'users' | 'departments'>('users');
   readonly pickerSearch = signal('');
-  readonly allUsers = signal<PickUser[]>([]);
+  /** SW36: people for the picker, searched on the server; asked for when the window opens. */
+  readonly users = new PeopleSearch(this.usersApi, 'active,locked,pending_invite');
+  readonly PEOPLE_SHOWN = PEOPLE_SHOWN;
   readonly allDepts = signal<PickDept[]>([]);
-  readonly stagedUserIds = signal<string[]>([]);
+  /** The picked people themselves: a later search may not list them any more. */
+  readonly stagedUserChips = signal<PickUser[]>([]);
+  readonly stagedUserIds = computed(() => this.stagedUserChips().map((u) => u.id));
   readonly stagedDeptIds = signal<string[]>([]);
   readonly adding = signal(false);
   readonly addError = signal<string | null>(null);
 
   readonly memberIds = computed(() => new Set(this.members().map((m) => m.id)));
 
-  readonly pickedUsers = computed(() => {
-    const q = this.pickerSearch().trim().toLowerCase();
-    return this.allUsers().filter((u) => !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q));
-  });
+  readonly pickedUsers = computed<PickUser[]>(() =>
+    this.users.people().map((u) => ({ id: u.id, name: u.name, email: u.email, dept: u.department?.name ?? null })),
+  );
   readonly pickedDepts = computed(() => {
     const q = this.pickerSearch().trim().toLowerCase();
     return this.allDepts().filter((d) => !q || d.name.toLowerCase().includes(q));
   });
 
-  readonly stagedUserChips = computed(() =>
-    this.stagedUserIds()
-      .map((id) => this.allUsers().find((u) => u.id === id))
-      .filter((u): u is PickUser => !!u),
-  );
   readonly stagedDeptChips = computed(() =>
     this.stagedDeptIds()
       .map((id) => this.allDepts().find((d) => d.id === id))
@@ -95,16 +94,14 @@ export class CohortMembersComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     await this.reload();
     try {
-      const [users, depts] = await Promise.all([
-        this.usersApi.listAll({ status: 'active,locked,pending_invite' }),
-        this.deptApi.list(),
-      ]);
-      this.allUsers.set(users.map((u) => ({ id: u.id, name: u.name, email: u.email, dept: u.department?.name ?? null })));
+      const depts = await this.deptApi.list();
       this.allDepts.set(depts.items.map((d) => ({ id: d.id, name: d.name, count: d.userCount })));
     } catch {
       /* non-fatal */
     }
   }
+
+  ngOnDestroy(): void { this.users.stop(); }
 
   private async reload(): Promise<void> {
     this.loading.set(true);
@@ -126,7 +123,8 @@ export class CohortMembersComponent implements OnInit {
 
   // ---- modal interactions ----
   openModal(): void {
-    this.stagedUserIds.set([]);
+    this.stagedUserChips.set([]);
+    void this.users.load();
     this.stagedDeptIds.set([]);
     this.pickerSearch.set('');
     this.tab.set('users');
@@ -134,18 +132,29 @@ export class CohortMembersComponent implements OnInit {
     this.modalOpen.set(true);
   }
   closeModal(): void { this.modalOpen.set(false); }
+  onPickerSearch(value: string): void {
+    this.pickerSearch.set(value);
+    if (this.tab() === 'users') this.users.typed(value);
+  }
+  /** The two lists share the search box; it starts empty in each. */
+  setTab(tab: 'users' | 'departments'): void {
+    if (this.tab() === tab) return;
+    this.tab.set(tab);
+    this.pickerSearch.set('');
+    if (tab === 'users') void this.users.load();
+  }
 
   isStagedUser(id: string): boolean { return this.stagedUserIds().includes(id); }
   isStagedDept(id: string): boolean { return this.stagedDeptIds().includes(id); }
 
   toggleUser(u: PickUser): void {
     if (this.memberIds().has(u.id)) return; // already a member
-    this.stagedUserIds.update((ids) => (ids.includes(u.id) ? ids.filter((x) => x !== u.id) : [...ids, u.id]));
+    this.stagedUserChips.update((list) => (list.some((x) => x.id === u.id) ? list.filter((x) => x.id !== u.id) : [...list, u]));
   }
   toggleDept(d: PickDept): void {
     this.stagedDeptIds.update((ids) => (ids.includes(d.id) ? ids.filter((x) => x !== d.id) : [...ids, d.id]));
   }
-  removeStagedUser(id: string): void { this.stagedUserIds.update((ids) => ids.filter((x) => x !== id)); }
+  removeStagedUser(id: string): void { this.stagedUserChips.update((list) => list.filter((x) => x.id !== id)); }
   removeStagedDept(id: string): void { this.stagedDeptIds.update((ids) => ids.filter((x) => x !== id)); }
 
   async confirmAdd(): Promise<void> {

@@ -47,7 +47,7 @@ export class CourseCollaboratorsComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     await this.reload();
     if (this.isAdmin) try {
-      this.allUsers.set(await this.usersApi.listAll({ status: 'active' }));
+      this.allUsers.set(await this.usersApi.listAuthors());
     } catch { /* non-fatal */ }
   }
 

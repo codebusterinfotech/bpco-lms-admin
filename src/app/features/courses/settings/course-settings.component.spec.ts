@@ -54,7 +54,7 @@ describe('CourseSettingsComponent: Audience (SW24)', () => {
         { provide: CoursesApiService, useValue: { update, get: vi.fn() } },
         { provide: DesignationsApiService, useValue: { list } },
         { provide: CategoriesApiService, useValue: { list: vi.fn().mockResolvedValue({ items: [{ id: 'cat1', name: 'General' }] }) } },
-        { provide: UsersApiService, useValue: { listAll: vi.fn().mockResolvedValue([]) } },
+        { provide: UsersApiService, useValue: { listAuthors: vi.fn().mockResolvedValue([]) } },
         {
           provide: CertificatesApiService,
           useValue: { getTemplate: vi.fn().mockResolvedValue(null), listSignatories: vi.fn().mockResolvedValue({ signatories: [] }) },

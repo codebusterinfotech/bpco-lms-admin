@@ -41,6 +41,7 @@ export class UsersApiService {
   /**
    * OP157 (user 4a): everyone who matches, for pickers. The API sends at most 100 a page, so
    * the pickers used to show only the first 100 people; this reads every page.
+   * SW36: only for a role with few people. For everyone use PeopleSearch (shared/people-search.ts).
    */
   async listAll(query: Omit<UsersQuery, 'page' | 'pageSize'>): Promise<UserDto[]> {
     const pageSize = 100;
@@ -50,6 +51,16 @@ export class UsersApiService {
       Array.from({ length: first.totalPages - 1 }, (_, i) => this.list({ ...query, page: i + 2, pageSize })),
     );
     return [...first.items, ...rest.flatMap((r) => r.items)];
+  }
+
+  /**
+   * SW36: the active people who may own or co-edit a course (workspace admins and instructors), by name.
+   * Asks for those roles only: a workspace can have many thousands of learners.
+   */
+  async listAuthors(): Promise<UserDto[]> {
+    const lists = await Promise.all(['tenant_admin', 'instructor'].map((role) => this.listAll({ status: 'active', role })));
+    const byId = new Map(lists.flat().map((u) => [u.id, u]));
+    return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
   }
 
   get(id: string): Promise<UserDetailDto> {

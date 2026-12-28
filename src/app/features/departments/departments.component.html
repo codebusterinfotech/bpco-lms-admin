@@ -154,9 +154,10 @@
           <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
           <label id="dp-department-head-optional-label" class="form-label">Department head <span class="opt">optional</span></label>
           <p-select ariaLabelledBy="dp-department-head-optional-label" styleClass="eh-select-full" [options]="headOptions()" [ngModel]="fHeadId()"
-            (onChange)="fHeadId.set($event.value)" name="head" optionLabel="label" optionValue="value"
-            placeholder="Select a head" [filter]="headOptions().length > 5" [showClear]="true"
-            filterPlaceholder="Search users…" appendTo="body" />
+            (onChange)="pickHead($event.value)" (onFilter)="heads.typed($event.filter ?? '')" (onHide)="heads.shownFor() ? heads.load() : null" name="head" optionLabel="label" optionValue="value"
+            placeholder="Select a head" [filter]="true" serverSearch filterBy="find" [resetFilterOnHide]="true"
+            [emptyFilterMessage]="heads.loading() ? 'Searching…' : 'No people found'" [emptyMessage]="heads.loading() ? 'Loading…' : heads.failed() ? 'Could not load people' : 'No people found'" [showClear]="true"
+            filterPlaceholder="Search by name or employee ID…" appendTo="body" />
         </div>
       </form>
 

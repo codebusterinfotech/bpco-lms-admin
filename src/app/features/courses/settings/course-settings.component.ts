@@ -87,7 +87,7 @@ export class CourseSettingsComponent implements OnInit {
     { label: 'No lessons', value: 'none' },
   ];
   readonly categoryOptions = signal<Opt[]>([]);
-  /** Active users, loaded once for the owner picker. */
+  /** Active admins and instructors, loaded once for the owner picker. */
   private readonly allUsers = signal<UserDto[]>([]);
   /** OP196: only admins and instructors can own a course; the current owner is not offered. */
   private readonly ownerId = signal<string | null>(null);
@@ -214,7 +214,7 @@ export class CourseSettingsComponent implements OnInit {
       this.categoryOptions.set(cats.items.map((x) => ({ label: x.name, value: x.id })));
     } catch { /* non-fatal */ }
     if (this.isAdmin) try {
-      this.allUsers.set(await this.usersApi.listAll({ status: 'active' }));
+      this.allUsers.set(await this.usersApi.listAuthors());
     } catch { /* non-fatal */ }
   }
 

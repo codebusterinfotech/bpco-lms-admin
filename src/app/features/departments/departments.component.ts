@@ -1,11 +1,12 @@
 // src/app/features/departments/departments.component.ts
 import { MessageService } from 'primeng/api';
-import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Select } from 'primeng/select';
 import { SelectAutoFilterDirective } from '../../shared/select-auto-filter.directive';
 import { DepartmentsApiService } from '../../core/api/departments.api.service';
 import { UsersApiService } from '../../core/api/users.api.service';
+import { PeopleSearch } from '../../shared/people-search';
 import { apiError } from '../../core/api/api-error';
 
 type SortKey = 'name' | 'users';
@@ -25,6 +26,9 @@ interface SelectOption {
   label: string;
   value: string;
 }
+interface HeadOption extends SelectOption {
+  find: string;
+}
 
 /**
  * Departments list (Module 2). Matches admin-ui-packet/mockups/departments-list-desktop.html.
@@ -36,7 +40,7 @@ interface SelectOption {
   templateUrl: './departments.component.html',
   styleUrl: './departments.component.scss',
 })
-export class DepartmentsComponent implements OnInit {
+export class DepartmentsComponent implements OnInit, OnDestroy {
   private api = inject(DepartmentsApiService);
   private usersApi = inject(UsersApiService);
   private toast = inject(MessageService);
@@ -59,19 +63,32 @@ export class DepartmentsComponent implements OnInit {
   readonly fHeadId = signal<string | null>(null);
   readonly saving = signal(false);
   readonly modalError = signal<string | null>(null);
-  readonly headOptions = signal<SelectOption[]>([]);
+  /** SW36: people for the head picker, searched on the server; asked for when the form opens. */
+  readonly heads = new PeopleSearch(this.usersApi, 'active,locked');
+  /** The chosen head, so that the name still shows when a search does not list the person. */
+  private readonly chosenHead = signal<SelectOption | null>(null);
+  readonly headOptions = computed<HeadOption[]>(() => {
+    // `find` has the search text itself: the server already chose these people (also by number or designation).
+    const q = this.heads.shownFor();
+    const found = this.heads.people().map((u) => ({
+      label: `${u.name} · ${u.email}`, value: u.id, find: `${q} ${u.name} ${u.email}`,
+    }));
+    const chosen = this.chosenHead();
+    if (!chosen || found.some((o) => o.value === chosen.value)) return found;
+    return [{ ...chosen, find: chosen.label }, ...found];
+  });
 
   readonly isEdit = computed(() => !!this.editId());
   readonly canSave = computed(() => this.fName().trim().length > 0 && !this.saving());
 
   async ngOnInit(): Promise<void> {
     await this.reload();
-    try {
-      const users = await this.usersApi.listAll({ status: 'active,locked' });
-      this.headOptions.set(users.map((u) => ({ label: `${u.name} · ${u.email}`, value: u.id })));
-    } catch {
-      /* non-fatal */
-    }
+  }
+  ngOnDestroy(): void { this.heads.stop(); }
+
+  pickHead(id: string | null): void {
+    this.chosenHead.set(this.headOptions().find((o) => o.value === id) ?? null);
+    this.fHeadId.set(id);
   }
 
   private async reload(): Promise<void> {
@@ -189,6 +206,8 @@ export class DepartmentsComponent implements OnInit {
   openCreate(): void {
     this.editId.set(null);
     this.fName.set(''); this.fShortCode.set(''); this.fDescription.set(''); this.fHeadId.set(null);
+    this.chosenHead.set(null);
+    void this.heads.load();
     this.modalError.set(null);
     this.modalOpen.set(true);
   }
@@ -197,6 +216,8 @@ export class DepartmentsComponent implements OnInit {
     this.editId.set(d.id);
     this.fName.set(d.name); this.fShortCode.set(d.shortCode ?? ''); this.fDescription.set(d.description ?? '');
     this.fHeadId.set(d.headId);
+    this.chosenHead.set(d.headId ? { label: d.headName ?? '', value: d.headId } : null);
+    void this.heads.load();
     this.modalError.set(null);
     this.modalOpen.set(true);
   }
