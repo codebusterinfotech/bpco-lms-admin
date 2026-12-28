@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { Select } from 'primeng/select';
 import { ConfirmDialog } from 'primeng/confirmdialog';
 import { ConfirmationService } from 'primeng/api';
+import { pageWindow } from '../../shared/format/page-window';
 import { SelectAutoFilterDirective } from '../../shared/select-auto-filter.directive';
 import { CohortDto, CohortsApiService } from '../../core/api/cohorts.api.service';
 import * as dates from '../../shared/format/dates';
@@ -65,7 +66,7 @@ export class CohortsComponent {
   readonly totalPages = computed(() => Math.max(1, Math.ceil(this.total() / this.pageSize())));
   readonly rangeStart = computed(() => (this.total() === 0 ? 0 : (this.page() - 1) * this.pageSize() + 1));
   readonly rangeEnd = computed(() => Math.min(this.page() * this.pageSize(), this.total()));
-  readonly pageNumbers = computed(() => Array.from({ length: this.totalPages() }, (_, i) => i + 1));
+  readonly pageNumbers = computed(() => pageWindow(this.page(), this.totalPages()));
 
   constructor() {
     effect(() => {

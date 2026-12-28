@@ -193,8 +193,12 @@
           <button class="page-btn" [class.page-btn--disabled]="pagination().page <= 1" (click)="goToPage(pagination().page - 1)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
           </button>
-          @for (p of pages; track p) {
-            <button class="page-btn" [class.page-btn--active]="p === pagination().page" (click)="goToPage(p)">{{ p }}</button>
+          @for (p of pages; track $index) {
+            @if (p === null) {
+              <span class="page-gap" aria-hidden="true">…</span>
+            } @else {
+              <button class="page-btn" [class.page-btn--active]="p === pagination().page" [attr.aria-current]="p === pagination().page ? 'page' : null" [attr.aria-label]="'Page ' + p" (click)="goToPage(p)">{{ p }}</button>
+            }
           }
           <button class="page-btn" [class.page-btn--disabled]="pagination().page >= pagination().total_pages" (click)="goToPage(pagination().page + 1)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>

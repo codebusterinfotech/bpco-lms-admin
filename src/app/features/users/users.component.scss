@@ -141,7 +141,7 @@
   min-width: 160px;
 }
 :host ::ng-deep .eh-pagesize {
-  min-width: 130px;
+  min-width: 150px;
 
   .p-select {
     padding-block: 0.125rem;
@@ -490,6 +490,8 @@ td {
 /* Pagination */
 .pagination {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
   justify-content: space-between;
   align-items: center;
   padding: 0.875rem 1rem;
@@ -499,6 +501,7 @@ td {
   color: var(--color-text-muted);
 }
 .pagination__info {
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 0.625rem;
@@ -545,6 +548,7 @@ td {
     font-size: 0.875rem;
   }
 }
+.page-gap { min-width: 28px; text-align: center; color: var(--color-text-muted); }
 
 .empty-state {
   text-align: center;

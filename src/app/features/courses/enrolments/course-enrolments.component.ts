@@ -22,6 +22,7 @@ import {
 } from '../../../core/api/enrolments.api.service';
 import { DepartmentsApiService } from '../../../core/api/departments.api.service';
 import { apiError } from '../../../core/api/api-error';
+import { pageWindow } from '../../../shared/format/page-window';
 import { KeyActivateDirective } from '../../../shared/a11y/key-activate.directive';
 
 interface Opt { label: string; value: string | null; }
@@ -183,9 +184,8 @@ export class CourseEnrolmentsComponent implements OnInit {
     this.pagination.update((p) => ({ ...p, page }));
     void this.load();
   }
-  get pages(): number[] {
-    const total = this.pagination().total_pages;
-    return Array.from({ length: total }, (_, i) => i + 1);
+  get pages(): (number | null)[] {
+    return pageWindow(this.pagination().page, this.pagination().total_pages);
   }
 
   // ---- selection ------------------------------------------------------------

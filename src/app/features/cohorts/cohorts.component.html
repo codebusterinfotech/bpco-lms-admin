@@ -98,11 +98,15 @@
         (onChange)="setPageSize($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
     </div>
     <div class="pagination__controls">
-      <button class="page-btn page-btn--arrow" type="button" [class.page-btn--disabled]="page() === 1" (click)="goTo(page() - 1)">‹</button>
-      @for (p of pageNumbers(); track p) {
-        <button class="page-btn" type="button" [class.page-btn--active]="p === page()" (click)="goTo(p)">{{ p }}</button>
+      <button class="page-btn page-btn--arrow" type="button" aria-label="Previous page" [disabled]="page() === 1" [class.page-btn--disabled]="page() === 1" (click)="goTo(page() - 1)">‹</button>
+      @for (p of pageNumbers(); track $index) {
+        @if (p === null) {
+          <span class="page-gap" aria-hidden="true">…</span>
+        } @else {
+          <button class="page-btn" type="button" [class.page-btn--active]="p === page()" [attr.aria-current]="p === page() ? 'page' : null" [attr.aria-label]="'Page ' + p" (click)="goTo(p)">{{ p }}</button>
+        }
       }
-      <button class="page-btn page-btn--arrow" type="button" [class.page-btn--disabled]="page() === totalPages()" (click)="goTo(page() + 1)">›</button>
+      <button class="page-btn page-btn--arrow" type="button" aria-label="Next page" [disabled]="page() === totalPages()" [class.page-btn--disabled]="page() === totalPages()" (click)="goTo(page() + 1)">›</button>
     </div>
   </div>
 </div>

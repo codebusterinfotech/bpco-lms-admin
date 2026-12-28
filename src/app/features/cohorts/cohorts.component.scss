@@ -51,7 +51,7 @@
   svg { width: 14px; height: 14px; }
 }
 :host ::ng-deep .eh-select { min-width: 150px; }
-:host ::ng-deep .eh-pagesize { min-width: 130px; .p-select { padding-block: 0.125rem; } }
+:host ::ng-deep .eh-pagesize { min-width: 150px; .p-select { padding-block: 0.125rem; } }
 
 /* Table */
 .table-wrapper {
@@ -113,10 +113,10 @@ td { padding: 0.875rem 1rem; font-size: 0.875rem; color: var(--color-text); vert
 
 /* Pagination */
 .pagination {
-  display: flex; justify-content: space-between; align-items: center; padding: 0.875rem 1rem;
+  display: flex; flex-wrap: wrap; gap: 0.625rem; justify-content: space-between; align-items: center; padding: 0.875rem 1rem;
   background: #f9fafb; border-top: 1px solid var(--color-border); font-size: 0.8125rem; color: var(--color-text-muted);
 }
-.pagination__info { display: flex; align-items: center; gap: 0.625rem; }
+.pagination__info { white-space: nowrap; display: flex; align-items: center; gap: 0.625rem; }
 .pagination__controls { display: flex; align-items: center; gap: 0.25rem; }
 .page-btn {
   min-width: 28px; height: 28px; border-radius: var(--radius-sm); border: 1px solid transparent; background: transparent;
@@ -126,4 +126,5 @@ td { padding: 0.875rem 1rem; font-size: 0.875rem; color: var(--color-text); vert
   &--active { background: var(--color-primary); color: #fff; &:hover { background: var(--color-primary-hover); } }
   &--disabled { color: var(--color-border-strong); cursor: not-allowed; &:hover { background: transparent; } }
 }
+.page-gap { min-width: 28px; text-align: center; color: var(--color-text-muted); }
 .empty-state { text-align: center; color: var(--color-text-light); padding: 2.5rem 1rem; }

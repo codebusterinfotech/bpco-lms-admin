@@ -15,6 +15,7 @@ import { BulkUserModalComponent } from './bulk-user-modal.component';
 import { apiError } from '../../core/api/api-error';
 import * as dates from '../../shared/format/dates';
 import { KeyActivateDirective } from '../../shared/a11y/key-activate.directive';
+import { pageWindow } from '../../shared/format/page-window';
 import { ROLE_LABEL, deactivateManyMessage, deactivateOneMessage } from '../../shared/people-labels';
 
 type SortKey = 'name' | 'status' | 'lastLogin';
@@ -105,7 +106,7 @@ export class UsersComponent {
   readonly totalPages = computed(() => Math.max(1, Math.ceil(this.total() / this.pageSize())));
   readonly rangeStart = computed(() => (this.total() === 0 ? 0 : (this.page() - 1) * this.pageSize() + 1));
   readonly rangeEnd = computed(() => Math.min(this.page() * this.pageSize(), this.total()));
-  readonly pageNumbers = computed(() => Array.from({ length: this.totalPages() }, (_, i) => i + 1));
+  readonly pageNumbers = computed(() => pageWindow(this.page(), this.totalPages()));
   readonly allVisibleSelected = computed(() => this.rows().length > 0 && this.rows().every((u) => this.selected().has(u.id)));
   readonly partialSelected = computed(() => this.selected().size > 0 && !this.allVisibleSelected());
   readonly colspan = computed(() => 6 + (this.showColumns() ? 4 : 0) + 1);
