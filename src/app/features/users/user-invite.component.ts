@@ -9,7 +9,7 @@ import { Select } from 'primeng/select';
 import { SelectAutoFilterDirective } from '../../shared/select-auto-filter.directive';
 import { UsersApiService } from '../../core/api/users.api.service';
 import { DepartmentsApiService } from '../../core/api/departments.api.service';
-import { AssignableRole } from '../../core/api/org.types';
+import { AssignableRole, GENDER_OPTIONS, Gender } from '../../core/api/org.types';
 import { apiError } from '../../core/api/api-error';
 import { MessageService } from 'primeng/api';
 
@@ -60,6 +60,10 @@ export class UserInviteComponent implements OnInit {
   readonly designation = signal('');
   readonly employeeId = signal('');
   readonly mobile = signal('');
+  /** SW45: male, female or empty. */
+  readonly gender = signal<Gender | null>(null);
+  readonly genderOptions = GENDER_OPTIONS;
+  readonly genderHelp = 'Leave it empty if you do not know it.';
 
   /** How the person signs in the first time (BP-1.3). */
   readonly signInMode = signal<'invite' | 'password'>('invite');
@@ -162,6 +166,7 @@ export class UserInviteComponent implements OnInit {
         designation: this.designation().trim() || undefined,
         employeeId: this.employeeId().trim() || undefined,
         mobile: this.mobile().trim() || undefined,
+        gender: this.gender() ?? undefined,
         setAsDepartmentHead: this.department() ? this.setAsHead() : undefined,
         managerId: this.managerId() ?? undefined, // LF48
       });

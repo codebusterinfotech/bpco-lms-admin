@@ -10,7 +10,7 @@ import { deactivateOneMessage } from '../../shared/people-labels';
 import { SelectAutoFilterDirective } from '../../shared/select-auto-filter.directive';
 import { UsersApiService } from '../../core/api/users.api.service';
 import { DepartmentsApiService } from '../../core/api/departments.api.service';
-import { AssignableRole, UserStatus } from '../../core/api/org.types';
+import { AssignableRole, GENDER_OPTIONS, Gender, UserStatus } from '../../core/api/org.types';
 import { apiError } from '../../core/api/api-error';
 import { UserTabsComponent } from './user-tabs.component';
 import * as dates from '../../shared/format/dates';
@@ -59,6 +59,10 @@ export class UserEditComponent implements OnInit {
   readonly designation = signal('');
   readonly employeeId = signal('');
   readonly mobile = signal('');
+  /** SW45: male, female or empty. */
+  readonly gender = signal<Gender | null>(null);
+  readonly genderOptions = GENDER_OPTIONS;
+  readonly genderHelp = 'Leave it empty if you do not know it.';
 
   // Account metadata.
   /** LF48 part 2: read-only; the head is set per department on the Departments page. */
@@ -93,6 +97,7 @@ export class UserEditComponent implements OnInit {
       this.designation.set(u.designation ?? '');
       this.employeeId.set(u.employeeId ?? '');
       this.mobile.set(u.mobile ?? '');
+      this.gender.set(u.gender ?? null);
       const heads = (u.headOfDepartments ?? []).map((d) => d.name);
       this.departmentHeadText.set(heads.length ? `Head of ${heads.join(', ')}` : 'Not a department head');
       this.meta.set({
@@ -146,6 +151,7 @@ export class UserEditComponent implements OnInit {
         designation: this.designation().trim() || null,
         employeeId: this.employeeId().trim() || null,
         mobile: this.mobile().trim() || null,
+        gender: this.gender(),
         managerId: this.managerId(), // LF48
       });
       void this.router.navigate(['/users']);

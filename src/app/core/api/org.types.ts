@@ -9,6 +9,14 @@ export interface Ref {
   name: string;
 }
 
+/** SW45: the gender of a person; null = not known. */
+export type Gender = 'male' | 'female';
+
+export const GENDER_OPTIONS: { label: string; value: Gender }[] = [
+  { label: 'Male', value: 'male' },
+  { label: 'Female', value: 'female' },
+];
+
 export interface UserDto {
   id: string;
   email: string;
@@ -19,6 +27,7 @@ export interface UserDto {
   designation: string | null;
   employeeId: string | null;
   mobile: string | null;
+  gender: Gender | null;
   manager: Ref | null;
   isDepartmentHead: boolean;
   /** LF48: the departments this person heads (set on the Departments page). */
@@ -76,6 +85,7 @@ export interface CreateUserPayload {
   designation?: string;
   employeeId?: string;
   mobile?: string;
+  gender?: Gender;
   managerId?: string;
   setAsDepartmentHead?: boolean;
   /** Set a password now instead of sending an invite (BP-1.3). */
@@ -133,6 +143,7 @@ export type UpdateUserPayload = Partial<{
   designation: string | null;
   employeeId: string | null;
   mobile: string | null;
+  gender: Gender | null;
   /** LF48: must hold the Manager role; null removes. */
   managerId: string | null;
 }>;
