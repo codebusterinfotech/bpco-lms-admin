@@ -5,6 +5,9 @@
   } @else if (showProfile && profileMode === 'inline') {
     <div role="button" tabindex="0" appKeyActivate class="tab" [class.tab--active]="tab() === 'profile'" (click)="setTab('profile')">{{ profileLabel }}</div>
   }
+  @if (showDesignations) {
+    <div role="button" tabindex="0" appKeyActivate class="tab" data-testid="tab-designations" [class.tab--active]="tab() === 'designations'" (click)="setTab('designations')">Designations <span class="tab__badge">{{ designationTotal() }}</span></div>
+  }
   <div role="button" tabindex="0" appKeyActivate class="tab" [class.tab--active]="tab() === 'enrolments'" (click)="setTab('enrolments')">Enrolments <span class="tab__badge">{{ enrolTotal() }}</span> <span class="tab__new">NEW</span></div>
   <div role="button" tabindex="0" appKeyActivate class="tab" [class.tab--active]="tab() === 'quiz'" (click)="setTab('quiz')">Quiz history <span class="tab__badge">{{ quizTotal() }}</span> <span class="tab__new">NEW</span></div>
   <div role="button" tabindex="0" appKeyActivate class="tab" [class.tab--active]="tab() === 'activity'" (click)="setTab('activity')">Activity <span class="tab__new">NEW</span></div>
@@ -15,6 +18,11 @@
   <!-- ===== Profile (inline / edit form projected) ===== -->
   @if (tab() === 'profile') {
     <ng-content></ng-content>
+  }
+
+  <!-- ===== Designations by place (SW48) ===== -->
+  @if (tab() === 'designations') {
+    <app-user-designations [userId]="userId" (loaded)="onDesignations($event)" />
   }
 
   <!-- ===== Enrolments (04) ===== -->

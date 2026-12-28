@@ -1,0 +1,94 @@
+<!-- SW48: the designations of one person, by place. -->
+@if (error()) {
+  <div class="card state" role="alert">
+    {{ error() }} <button type="button" class="link-btn" (click)="load()">Try again</button>
+  </div>
+} @else if (data(); as d) {
+  <section class="card">
+    <h2 class="card__title">Designations</h2>
+    <p class="card__help">
+      One person can have designations in several mandals. The highest one is shown as the person's designation on the other pages.
+      @if (d.designation && d.items.length) { Now: <strong data-testid="ud-highest">{{ d.designation }}</strong>. }
+    </p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Designation</th><th>Place</th><th>Type</th><th>Is in</th><th><span class="sr-only">Remove</span></th></tr></thead>
+        <tbody>
+          @for (i of d.items; track i.place.id + '-' + i.designation.id) {
+            <tr data-testid="ud-row">
+              <td><strong>{{ i.designation.name }}</strong><div class="sub">{{ i.designation.dgName }}</div></td>
+              <td>{{ i.place.name }}@if (i.place.nameG) { <div class="sub">{{ i.place.nameG }}</div> }</td>
+              <td>{{ i.place.kind }}</td>
+              <td class="muted">{{ under(i.place) || '—' }}</td>
+              <td class="cell-end">
+                <button type="button" class="btn-remove" [attr.aria-label]="'Remove ' + i.designation.name + ' in ' + i.place.name" (click)="remove(i)">Remove</button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="state">No designations by place yet. Add the first one below.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="card__title">Add designations</h2>
+    <p class="card__help">Choose the designation, then tick one or more places. The person gets this designation in each of them.</p>
+
+    <div class="fields">
+      <div class="field">
+        <span id="ud-designation-label" class="field__label">Designation</span>
+        <p-select ariaLabelledBy="ud-designation-label" data-testid="ud-designation" styleClass="eh-select eh-select--full" [options]="designationOptions()"
+          [ngModel]="designationId()" (onChange)="designationId.set($event.value ?? null)" optionLabel="label" optionValue="value" placeholder="Select designation" appendTo="body" />
+      </div>
+      <div class="field">
+        <span id="ud-type-label" class="field__label">Type of place</span>
+        <p-select ariaLabelledBy="ud-type-label" data-testid="ud-type" styleClass="eh-select eh-select--full" [options]="typeOptions"
+          [ngModel]="placeType()" (onChange)="setType($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
+      </div>
+      <div class="field field--wide">
+        <label for="ud-search" class="field__label">Find a place</label>
+        <input id="ud-search" type="search" class="field__input" placeholder="Name of the place, or of its xetra, zone or region" [ngModel]="search()" (ngModelChange)="onSearch($event)" />
+      </div>
+    </div>
+    <p class="card__help">{{ wingNote() }}</p>
+
+    <div class="places" role="group" aria-label="Places" data-testid="ud-places" [attr.aria-busy]="searching()">
+      @if (searchFailed()) {
+        <div class="state" role="alert">Could not load the places. <button type="button" class="link-btn" (click)="find()">Try again</button></div>
+      } @else {
+        @for (p of found(); track p.id) {
+          <label class="place" [class.place--on]="isChosen(p)">
+            <input type="checkbox" [checked]="isChosen(p)" (change)="toggle(p)" />
+            <span class="place__text">
+              <span class="place__name">{{ p.name }} @if (p.nameG) { <span class="sub-inline">{{ p.nameG }}</span> }</span>
+              <span class="sub">{{ p.kind }}@if (!d.user.gender) { · {{ p.wing === 'male' ? 'Purush' : 'Mahila' }} }@if (p.path.length) { · {{ under(p) }} }</span>
+            </span>
+          </label>
+        } @empty {
+          <div class="state">{{ searching() ? 'Loading…' : 'No place found.' }}</div>
+        }
+      }
+    </div>
+    @if (foundTotal() > found().length && !searchFailed()) {
+      <p class="card__help" data-testid="ud-more">Showing {{ found().length }} of {{ foundTotal() }}. Type a name to find the others.</p>
+    }
+
+    @if (chosen().length) {
+      <div class="chips" data-testid="ud-chosen">
+        <span class="field__label">Chosen: {{ chosen().length }}</span>
+        @for (p of chosen(); track p.id) {
+          <span class="chip">{{ p.name }}<button type="button" [attr.aria-label]="'Take out ' + p.name" (click)="toggle(p)">×</button></span>
+        }
+      </div>
+    }
+    <div class="actions">
+      <button type="button" class="btn-add" data-testid="ud-add" [disabled]="!canAdd()" (click)="add()">{{ saving() ? 'Adding…' : 'Add' }}</button>
+    </div>
+  </section>
+} @else {
+  <div class="card state">Loading…</div>
+}
+
+<p-confirmdialog key="user-designations" />

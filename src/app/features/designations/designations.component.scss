@@ -1,0 +1,5 @@
+.page-help { margin: -0.375rem 2rem 1rem; font-size: 0.8125rem; color: var(--color-text-muted); }
+.person { width: 28%; vertical-align: top; }
+.held + .held { margin-top: 0.375rem; }
+.manage { width: 96px; text-align: right; a { font-weight: var(--weight-medium); } }
+.link-btn { padding: 0; font: inherit; color: var(--color-accent-hover); background: none; border: none; cursor: pointer; text-decoration: underline; }

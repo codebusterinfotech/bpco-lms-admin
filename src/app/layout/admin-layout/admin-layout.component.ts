@@ -18,6 +18,7 @@ import { GuideNewsService } from '../../features/guide/guide-news';
 import { ExportToastStackComponent } from '../../shared/export-toast/export-toast-stack.component';
 import { NotificationsApiService, AdminNotification } from '../../core/api/notifications.api.service';
 import { NotificationStreamKeeper } from './notification-stream-keeper';
+import { placeDesignations } from '../../core/tenant/place-designations';
 
 interface NavItem {
   label: string;
@@ -114,6 +115,7 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
           { label: 'Users', key: 'users', route: '/users' },
           { label: 'Departments', key: 'departments', route: '/departments' },
           { label: 'Cohorts', key: 'cohorts', route: '/cohorts' },
+          ...(placeDesignations() ? [{ label: 'Designations', key: 'designations', route: '/designations' }] : []), // SW48
           ...(this.isManager() ? [{ label: 'My Team', key: 'myteam', route: '/my-team' }] : []),
         ],
       },

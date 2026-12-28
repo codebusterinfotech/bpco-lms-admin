@@ -126,6 +126,8 @@ const ACTIONS: Record<string, string> = {
   'user.activated_by_sso': 'Activated by the company app (SSO)', // SW17: the first sign-in link of an invited person
   'user.role_assigned': 'Role given',
   'user.role_removed': 'Role removed',
+  'user.designation_assigned': 'Designation given',
+  'user.designation_removed': 'Designation removed',
   'user.email_changed': 'Email changed',
   'user.profile_updated_admin': 'Profile edited by an admin',
   'user.profile_updated_self': 'Own profile edited',

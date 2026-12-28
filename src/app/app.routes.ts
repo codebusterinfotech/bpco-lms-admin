@@ -83,6 +83,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'designations',
+        title: 'Designations · ElevityHub Admin',
+        canActivate: [adminOnlyGuard],
+        loadComponent: () =>
+          import('./features/designations/designations.component').then((m) => m.DesignationsComponent),
+      },
+      {
         path: 'cohorts',
         title: 'Cohorts · ElevityHub Admin',
         canActivate: [adminOnlyGuard],

@@ -1,13 +1,17 @@
 // src/app/features/users/user-tabs.component.ts
-import { Component, Input, OnInit, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, Input, OnInit, computed, inject, output, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Select } from 'primeng/select';
 import { UsersApiService } from '../../core/api/users.api.service';
+import { UserDesignationsApiService, UserDesignationsDto } from '../../core/api/user-designations.api.service';
+import { AuthService } from '../../core/auth/auth.service';
+import { placeDesignations } from '../../core/tenant/place-designations';
+import { UserDesignationsComponent } from '../designations/user-designations.component';
 import { UserEnrolmentRow, UserQuizRow, UserActivity } from '../../core/api/org.types';
 import { KeyActivateDirective } from '../../shared/a11y/key-activate.directive';
 
-type UTab = 'profile' | 'enrolments' | 'quiz' | 'activity';
+type UTab = 'profile' | 'designations' | 'enrolments' | 'quiz' | 'activity';
 
 /**
  * Reusable Enrolments / Quiz history / Activity tab set (M5 mockups 04–06).
@@ -19,7 +23,7 @@ type UTab = 'profile' | 'enrolments' | 'quiz' | 'activity';
  */
 @Component({
   selector: 'app-user-tabs',
-  imports: [KeyActivateDirective, RouterLink, FormsModule, Select],
+  imports: [KeyActivateDirective, RouterLink, FormsModule, Select, UserDesignationsComponent],
   templateUrl: './user-tabs.component.html',
   styleUrl: './user-tabs.component.scss',
 })
@@ -30,7 +34,16 @@ export class UserTabsComponent implements OnInit {
   @Input() showProfile = true;
   @Input() profileLabel = 'Profile';
 
+  /** SW48: the person's designations by place, after each load and change. */
+  readonly designationsChange = output<UserDesignationsDto>();
+
   private api = inject(UsersApiService);
+  private designationsApi = inject(UserDesignationsApiService);
+  private route = inject(ActivatedRoute, { optional: true });
+
+  /** SW48: only in this client's builds, and only for an admin (the API refuses others). */
+  readonly showDesignations = placeDesignations() && (inject(AuthService).currentUser()?.roles ?? []).includes('tenant_admin');
+  readonly designationTotal = signal(0);
 
   readonly tab = signal<UTab>('enrolments');
 
@@ -62,8 +75,18 @@ export class UserTabsComponent implements OnInit {
 
   ngOnInit(): void {
     if (this.profileMode === 'inline') this.tab.set('profile');
+    if (this.showDesignations) {
+      // The "Designations" page links here with ?tab=designations. That tab loads its own data.
+      if (this.route?.snapshot.queryParamMap?.get('tab') === 'designations') this.tab.set('designations');
+      else void this.designationsApi.get(this.userId).then((d) => this.onDesignations(d)).catch(() => { /* the tab tells it when opened */ });
+    }
     // preload enrolments so the Enrolments badge/count is populated even when Profile is the landing tab
     void this.loadEnrolments();
+  }
+
+  onDesignations(d: UserDesignationsDto): void {
+    this.designationTotal.set(d.items.length);
+    this.designationsChange.emit(d);
   }
 
   setTab(t: UTab): void {

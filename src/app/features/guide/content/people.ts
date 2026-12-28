@@ -39,6 +39,22 @@ export const PEOPLE: GuideTopicContent = {
       ],
     },
     {
+      id: 'designations',
+      title: 'Designations by place',
+      roles: ['admin'],
+      blocks: [
+        {
+          kind: 'list',
+          items: [
+            'One person can have designations in several mandals, xetras, zones or regions. Open `Designations`, find the person and press [[Manage]]; or open the person in `Users` and go to the **Designations** tab.',
+            'Choose the designation, tick one or more places and press [[Add]]. [[Remove]] takes one away; the others stay. Each change is saved at once.',
+            'The highest designation is the one shown on the other pages. It can then not be typed on the Profile tab.',
+          ],
+        },
+        { kind: 'cards', items: [{ icon: 'list', name: 'Designations', route: '/designations', roles: ['admin'], text: 'Everyone with their designations and places.' }] },
+      ],
+    },
+    {
       id: 'deactivate',
       title: 'Deactivating someone',
       roles: ['admin'],

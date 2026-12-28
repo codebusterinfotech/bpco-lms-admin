@@ -43,6 +43,10 @@ The Settings tab of a course has an "Audience" section after General (`features/
 - It is not behind a build setting: the normal build shows it too, and the API of this copy has the list in every workspace.
 - Tests: `features/courses/settings/course-settings.component.spec.ts` (CAU-F01 to CAU-F10).
 
+## Designations by place (this client copy, SW48)
+
+The build setting `environment.placeDesignations` (`true` in `environment.single.ts`, `.staging.ts` and `.prod.ts`, `false` in the others, which the test suites run) shows the menu page `/designations` and the tab "Designations" on Edit user (`features/designations/`). One person can hold designations in several mandals; the highest one is the person's Designation on the Profile tab, which is then read only.
+
 ## Where the real documentation is
 
 The docs repo `codebusterinfotech/bpco-lms-docs` (locally the `bpco-lms-docs` folder next to this one). Start at its `README.md`. Most useful:

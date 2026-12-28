@@ -25,7 +25,7 @@
 </div>
 
 <!-- Tabs: Profile (this edit form) + Enrolments / Quiz history / Activity (M5 mockups 04–06) -->
-<app-user-tabs [userId]="userId" profileMode="inline">
+<app-user-tabs [userId]="userId" profileMode="inline" (designationsChange)="onDesignations($event)">
 
 <!-- Edit form (Profile tab) -->
 <form class="form-container" (ngSubmit)="save()">
@@ -101,7 +101,10 @@
       </div>
       <div class="form-group">
         <label for="ue-designation-optional" class="form-label">Designation <span class="form-label__optional">optional</span></label>
-        <input id="ue-designation-optional" type="text" class="form-input" [ngModel]="designation()" (ngModelChange)="designation.set($event)" name="designation" />
+        <input id="ue-designation-optional" type="text" class="form-input" [readonly]="designationByPlace()" [ngModel]="designation()" (ngModelChange)="designation.set($event)" name="designation" />
+        @if (designationByPlace()) {
+          <span class="form-help">The highest of this person's designations. Change them on the Designations tab.</span>
+        }
       </div>
     </div>
 

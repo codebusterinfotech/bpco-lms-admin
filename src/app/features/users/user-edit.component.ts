@@ -9,6 +9,7 @@ import { ConfirmationService } from 'primeng/api';
 import { deactivateOneMessage } from '../../shared/people-labels';
 import { SelectAutoFilterDirective } from '../../shared/select-auto-filter.directive';
 import { UsersApiService } from '../../core/api/users.api.service';
+import { UserDesignationsDto } from '../../core/api/user-designations.api.service';
 import { DepartmentsApiService } from '../../core/api/departments.api.service';
 import { AssignableRole, GENDER_OPTIONS, Gender, UserStatus } from '../../core/api/org.types';
 import { apiError } from '../../core/api/api-error';
@@ -57,6 +58,8 @@ export class UserEditComponent implements OnInit {
   readonly roleAdmin = signal(false);
   readonly department = signal<string | null>(null);
   readonly designation = signal('');
+  /** SW48: the person has designations by place; the highest one is shown and not typed. */
+  readonly designationByPlace = signal(false);
   readonly employeeId = signal('');
   readonly mobile = signal('');
   /** SW45: male, female or empty. */
@@ -111,6 +114,12 @@ export class UserEditComponent implements OnInit {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  onDesignations(d: UserDesignationsDto): void {
+    const was = this.designationByPlace();
+    this.designationByPlace.set(d.items.length > 0);
+    if (was || d.items.length > 0) this.designation.set(d.designation ?? '');
   }
 
   cancel(): void {

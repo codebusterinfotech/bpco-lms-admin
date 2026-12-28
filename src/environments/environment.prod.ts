@@ -21,6 +21,11 @@ export const environment = {
    * from the client's app). true = the normal product, with the button.
    */
   googleSignIn: false as boolean,
+  /**
+   * SW48 designations by place: true = the menu item and the person's tab "Designations" (this client
+   * copy: one person can hold designations in several mandals). false = the normal product.
+   */
+  placeDesignations: true as boolean,
   apiBaseUrl: '/api/v1',
   enableMockApi: false,
 };

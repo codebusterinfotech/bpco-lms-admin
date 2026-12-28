@@ -1,0 +1,65 @@
+<div class="breadcrumb-row">
+  <nav class="breadcrumb"><span class="breadcrumb-item breadcrumb-item--current">Designations</span></nav>
+</div>
+
+<div class="page-header">
+  <h1 class="page-title">Designations</h1>
+</div>
+<p class="page-help">Who has which designation in which mandal, xetra, zone or region. One person can have several. Press Manage to add or remove them.</p>
+
+<div class="filter-bar">
+  <div class="search-input">
+    <input type="text" aria-label="Search" placeholder="Search name, employee ID or place" [value]="typed()" (input)="onSearch($any($event.target).value)" />
+  </div>
+  <p-select ariaLabel="Designation" data-testid="ds-designation" styleClass="eh-select" [options]="designationOptions()" [ngModel]="designationId()"
+    (onChange)="setDesignation($event.value ?? null)" optionLabel="label" optionValue="value" placeholder="Any designation" appendTo="body" />
+  <p-select ariaLabel="Show" data-testid="ds-show" styleClass="eh-select" [options]="showOptions" [ngModel]="show()"
+    (onChange)="setShow($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
+</div>
+
+<div class="table-wrapper">
+  <table>
+    <thead><tr><th>Person</th><th>Designations</th><th class="numeric">Total</th><th></th></tr></thead>
+    <tbody>
+      @if (failed()) {
+        <tr><td colspan="4" class="empty-state" role="alert">Could not load the list. <button type="button" class="link-btn" (click)="retry()">Try again</button></td></tr>
+      } @else {
+        @for (r of rows(); track r.user.id) {
+          <tr data-testid="ds-row">
+            <td class="person"><strong>{{ r.user.name }}</strong><div class="meta-text">{{ r.user.employeeId || 'No employee ID' }}</div></td>
+            <td>
+              @for (i of r.items; track i.place.id + '-' + i.designation.id) {
+                <div class="held"><strong>{{ i.designation.name }}</strong> in {{ i.place.name }} <span class="meta-text">{{ where(i.place) }}</span></div>
+              } @empty {
+                <span class="meta-text">None</span>
+              }
+            </td>
+            <td class="numeric">{{ r.items.length }}</td>
+            <td class="manage"><a [routerLink]="['/users', r.user.id, 'edit']" [queryParams]="{ tab: 'designations' }" [attr.aria-label]="'Manage the designations of ' + r.user.name">Manage</a></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="4" class="empty-state">{{ loading() ? 'Loading…' : 'Nobody matches.' }}</td></tr>
+        }
+      }
+    </tbody>
+  </table>
+
+  <div class="pagination">
+    <div class="pagination__info">
+      <span>Showing {{ rangeStart() }}–{{ rangeEnd() }} of {{ total() }} people</span>
+      <p-select ariaLabel="People per page" styleClass="eh-pagesize" [options]="pageSizeOptions" [ngModel]="pageSize()"
+        (onChange)="setPageSize($event.value)" optionLabel="label" optionValue="value" appendTo="body" />
+    </div>
+    <div class="pagination__controls">
+      <button class="page-btn page-btn--arrow" type="button" aria-label="Previous page" [disabled]="page() === 1" [class.page-btn--disabled]="page() === 1" (click)="goTo(page() - 1)">‹</button>
+      @for (p of pageNumbers(); track $index) {
+        @if (p === null) {
+          <span class="page-gap" aria-hidden="true">…</span>
+        } @else {
+          <button class="page-btn" type="button" [class.page-btn--active]="p === page()" [attr.aria-current]="p === page() ? 'page' : null" [attr.aria-label]="'Page ' + p" (click)="goTo(p)">{{ p }}</button>
+        }
+      }
+      <button class="page-btn page-btn--arrow" type="button" aria-label="Next page" [disabled]="page() === totalPages()" [class.page-btn--disabled]="page() === totalPages()" (click)="goTo(page() + 1)">›</button>
+    </div>
+  </div>
+</div>
