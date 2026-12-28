@@ -60,10 +60,10 @@ export class UserInviteComponent implements OnInit {
   readonly designation = signal('');
   readonly employeeId = signal('');
   readonly mobile = signal('');
-  /** SW45: male, female or empty. */
+  /** SW45: male or female. SW49: needed to save; null = not chosen yet. */
   readonly gender = signal<Gender | null>(null);
   readonly genderOptions = GENDER_OPTIONS;
-  readonly genderHelp = 'Leave it empty if you do not know it.';
+  readonly genderHelp = 'Needed. Choose Male or Female.';
 
   /** How the person signs in the first time (BP-1.3). */
   readonly signInMode = signal<'invite' | 'password'>('invite');
@@ -92,6 +92,7 @@ export class UserInviteComponent implements OnInit {
       !this.limitMessage() &&
       this.fullName().trim().length > 0 &&
       this.emailValid() &&
+      this.gender() !== null &&
       (this.signInMode() === 'invite' || this.passwordValid()) &&
       !this.submitting(),
   );

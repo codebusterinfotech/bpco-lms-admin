@@ -135,7 +135,7 @@
 
   <!-- Optional -->
   <div class="form-section">
-    <div class="form-section__title">Optional details</div>
+    <div class="form-section__title">Organisation</div>
 
     <div class="form-row">
       <div class="form-group">
@@ -189,8 +189,8 @@
       <div class="form-group">
         <!-- OP95: the select is named through ariaLabelledBy; its combobox is not an element a label's "for" can point to. -->
         <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
-        <label id="ui-gender-optional-label" class="form-label">Gender <span class="form-label__optional">optional</span></label>
-        <p-select ariaLabelledBy="ui-gender-optional-label"
+        <label id="ui-gender-label" class="form-label">Gender <span class="form-label__required">*</span></label>
+        <p-select ariaLabelledBy="ui-gender-label"
           data-testid="gender"
           styleClass="eh-select eh-select--full"
           [options]="genderOptions"
@@ -200,7 +200,6 @@
           optionLabel="label"
           optionValue="value"
           placeholder="Select gender"
-          [showClear]="true"
           appendTo="body"
         />
         <span class="form-help">{{ genderHelp }}</span>

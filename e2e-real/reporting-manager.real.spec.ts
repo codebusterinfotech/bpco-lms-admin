@@ -44,6 +44,8 @@ test('LF48 reporting manager can be set and removed on Edit user, and set on Inv
   await expect(page.getByTestId('reporting-manager')).toContainText('None');
   await expect(page.getByText(HELP)).toBeVisible();
   await expect(page.locator('.tag-future')).toHaveCount(0); // no "Phase 1.5" badges left
+  await page.getByTestId('gender').click();
+  await page.getByRole('option', { name: 'Female' }).click();
   await pick(page, mgrName);
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page).toHaveURL(adminUrl('/users'));
@@ -74,6 +76,8 @@ test('LF48 reporting manager can be set and removed on Edit user, and set on Inv
   await page.getByPlaceholder('e.g., Aanya Sharma').fill(`New ${run}`);
   await page.getByPlaceholder('name@company.com').fill(`new.${run}@e2eco.test`);
   await page.getByLabel('Set a password now').check();
+  await page.getByTestId('gender').click();
+  await page.getByRole('option', { name: 'Female' }).click();
   await page.locator('#invite-password').fill('Temp@12345');
   await expect(page.getByText(HELP)).toBeVisible();
   await pick(page, mgrName);

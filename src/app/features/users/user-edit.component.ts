@@ -62,10 +62,10 @@ export class UserEditComponent implements OnInit {
   readonly designationByPlace = signal(false);
   readonly employeeId = signal('');
   readonly mobile = signal('');
-  /** SW45: male, female or empty. */
+  /** SW45: male or female. SW49: needed to save; null = not chosen yet. */
   readonly gender = signal<Gender | null>(null);
   readonly genderOptions = GENDER_OPTIONS;
-  readonly genderHelp = 'Leave it empty if you do not know it.';
+  readonly genderHelp = 'Needed. Choose Male or Female.';
 
   // Account metadata.
   /** LF48 part 2: read-only; the head is set per department on the Departments page. */
@@ -74,7 +74,7 @@ export class UserEditComponent implements OnInit {
   readonly meta = signal({ lastLogin: '—', lastLoginFrom: '—', invitedBy: '—', joined: '—' });
 
   readonly emailValid = computed(() => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email().trim()));
-  readonly canSubmit = computed(() => this.fullName().trim().length > 0 && this.emailValid() && !this.submitting());
+  readonly canSubmit = computed(() => this.fullName().trim().length > 0 && this.emailValid() && this.gender() !== null && !this.submitting());
 
   async ngOnInit(): Promise<void> {
     try {

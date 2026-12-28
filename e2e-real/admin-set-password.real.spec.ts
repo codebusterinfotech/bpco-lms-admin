@@ -33,6 +33,8 @@ test.describe.serial('Admin-set passwords and import', () => {
     await page.goto(adminUrl('/users/invite'));
     await page.getByPlaceholder('e.g., Aanya Sharma').fill('Pass Person');
     await page.getByPlaceholder('name@company.com').fill('pass.person@e2eco.test');
+    await page.getByTestId('gender').click();
+    await page.getByRole('option', { name: 'Female' }).click();
     await page.getByLabel('Set a password now').check();
     const add = page.getByRole('button', { name: 'Add person' });
     await page.locator('#invite-password').fill('short');
@@ -60,6 +62,8 @@ test.describe.serial('Admin-set passwords and import', () => {
     await page.goto(adminUrl('/users/invite'));
     await page.getByPlaceholder('e.g., Aanya Sharma').fill('Has Login');
     await page.getByPlaceholder('name@company.com').fill('has.login@e2eother.test');
+    await page.getByTestId('gender').click();
+    await page.getByRole('option', { name: 'Female' }).click();
     await page.getByLabel('Set a password now').check();
     await page.locator('#invite-password').fill('Admin@99999');
     await page.getByRole('button', { name: 'Add person' }).click();

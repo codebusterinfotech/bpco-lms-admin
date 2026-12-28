@@ -66,9 +66,10 @@ describe('SW45 gender of a person', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it('USG-F01 SW45: "Invite user" has an optional Gender with Male and Female, and sends the choice', async () => {
+  const saveButton = (fixture: ComponentFixture<unknown>) => (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button[type="submit"].btn-primary')!;
+
+  it('USG-F01 SW45: "Invite user" has Gender with Male and Female, and sends the choice', async () => {
     const fixture = await open(UserInviteComponent);
-    expect((fixture.nativeElement as HTMLElement).querySelector('#ui-gender-optional-label')?.textContent).toContain('Gender');
     expect(await pick(fixture, 'Female')).toEqual(['Male', 'Female']);
     fixture.componentInstance.fullName.set('Asha Example');
     fixture.componentInstance.email.set('asha@example.com');
@@ -76,23 +77,38 @@ describe('SW45 gender of a person', () => {
     expect(api.create).toHaveBeenCalledWith(expect.objectContaining({ gender: 'female' }));
   });
 
-  it('USG-F02 SW45: with no choice the person is added without a gender', async () => {
+  it('USG-F02 SW49: "Invite user" needs a gender: marked with a star, and nothing is sent without it', async () => {
     const fixture = await open(UserInviteComponent);
+    const label = (fixture.nativeElement as HTMLElement).querySelector('#ui-gender-label')!;
+    expect(label.textContent).toContain('*');
+    expect(label.textContent).not.toContain('optional');
     fixture.componentInstance.fullName.set('Asha Example');
     fixture.componentInstance.email.set('asha@example.com');
+    await settle(fixture);
+    expect(saveButton(fixture).disabled).toBe(true);
     await fixture.componentInstance.submit();
-    expect(api.create.mock.calls[0][0].gender).toBeUndefined();
+    expect(api.create).not.toHaveBeenCalled();
+    await pick(fixture, 'Male');
+    expect(saveButton(fixture).disabled).toBe(false);
   });
 
-  it('USG-F03 SW45: "Edit user" shows the stored gender and saves a change, or none', async () => {
+  it('USG-F03 SW45: "Edit user" shows the stored gender and saves a change', async () => {
     const fixture = await open(UserEditComponent);
     expect(field(fixture).textContent).toContain('Female');
     await pick(fixture, 'Male');
     await fixture.componentInstance.save();
     expect(api.update).toHaveBeenLastCalledWith('u1', expect.objectContaining({ gender: 'male' }));
-    fixture.componentInstance.gender.set(null);
-    fixture.componentInstance.submitting.set(false);
+  });
+
+  it('USG-F04 SW49: "Edit user" needs a gender: a person without one is saved only after a choice, and it cannot be emptied', async () => {
+    api.get.mockResolvedValue({ ...USER, gender: null });
+    const fixture = await open(UserEditComponent);
+    expect((fixture.nativeElement as HTMLElement).querySelector('#ue-gender-label')!.textContent).toContain('*');
+    expect(saveButton(fixture).disabled).toBe(true);
     await fixture.componentInstance.save();
-    expect(api.update).toHaveBeenLastCalledWith('u1', expect.objectContaining({ gender: null }));
+    expect(api.update).not.toHaveBeenCalled();
+    await pick(fixture, 'Female');
+    expect(field(fixture).querySelector('[data-pc-section="clearicon"], .p-select-clear-icon')).toBeNull();
+    expect(saveButton(fixture).disabled).toBe(false);
   });
 });
