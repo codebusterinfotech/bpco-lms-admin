@@ -6,14 +6,32 @@
 // role; no delete), workspace-limits (active, pending, locked count; banner at 90%), departments (delete
 // moves people), cohorts (members at that moment, archive has no way back), My Team (direct reports).
 // OP157 (batch 40) made the cohort archive and deactivate confirms say the same as this topic.
-import { GuideTopicContent } from '../guide.types';
+import { placeDesignations } from '../../../core/tenant/place-designations';
+import { GuideSection, GuideTopicContent } from '../guide.types';
+
+const DESIGNATIONS: GuideSection = {
+  id: 'designations',
+  title: 'Designations by place',
+  roles: ['admin'],
+  blocks: [
+    {
+      kind: 'list',
+      items: [
+        'One person can have designations in several mandals, xetras, zones or regions. Open `Designations`, find the person and press [[Manage]]; or open the person in `Users` and go to the **Designations** tab.',
+        'Choose the designation, tick one or more places and press [[Add]]. [[Remove]] takes one away; the others stay. Each change is saved at once.',
+        'The highest designation is the one shown on the other pages. It can then not be typed on the Profile tab.',
+      ],
+    },
+    { kind: 'cards', items: [{ icon: 'list', name: 'Designations', route: '/designations', roles: ['admin'], text: 'Everyone with their designations and places.' }] },
+  ],
+};
 
 export const PEOPLE: GuideTopicContent = {
   intro: [
     {
       kind: 'quick',
       steps: [
-        { title: 'Invite people', text: '`Users` › [[+ Invite user]]: name, email and roles, then [[Send invite]].', section: 'users', linkText: 'Users' },
+        { title: 'Invite people', text: '`Users` › [[+ Invite user]]: name, email, gender and roles, then [[Send invite]].', section: 'users', linkText: 'Users' },
         { title: 'Organise them', text: 'Put people in a **department**, and give them a **reporting manager** if they have one.', section: 'departments', linkText: 'Departments' },
         { title: 'Train a group', text: 'Make a **cohort** and assign a course to it.', section: 'cohorts', linkText: 'Cohorts' },
       ],
@@ -38,22 +56,8 @@ export const PEOPLE: GuideTopicContent = {
         { kind: 'cards', items: [{ icon: 'users', name: 'Users', route: '/users', roles: ['admin'], text: 'Everyone in the workspace: invite, import, edit, deactivate.' }] },
       ],
     },
-    {
-      id: 'designations',
-      title: 'Designations by place',
-      roles: ['admin'],
-      blocks: [
-        {
-          kind: 'list',
-          items: [
-            'One person can have designations in several mandals, xetras, zones or regions. Open `Designations`, find the person and press [[Manage]]; or open the person in `Users` and go to the **Designations** tab.',
-            'Choose the designation, tick one or more places and press [[Add]]. [[Remove]] takes one away; the others stay. Each change is saved at once.',
-            'The highest designation is the one shown on the other pages. It can then not be typed on the Profile tab.',
-          ],
-        },
-        { kind: 'cards', items: [{ icon: 'list', name: 'Designations', route: '/designations', roles: ['admin'], text: 'Everyone with their designations and places.' }] },
-      ],
-    },
+    // SW48: only in the builds that have the page and the tab.
+    ...(placeDesignations() ? [DESIGNATIONS] : []),
     {
       id: 'deactivate',
       title: 'Deactivating someone',
