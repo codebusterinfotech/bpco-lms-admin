@@ -5,6 +5,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { NotificationSetting, NotificationsApiService } from '../../core/api/notifications.api.service';
 import { apiError } from '../../core/api/api-error';
 import { HelpTipComponent } from '../../shared/components/help-tip/help-tip.component';
+import { displayName } from '../../core/brand/brand';
 
 /**
  * LF15: workspace "Notification settings". The admin switches each notice type the app sends on
@@ -17,6 +18,8 @@ import { HelpTipComponent } from '../../shared/components/help-tip/help-tip.comp
   styleUrl: './notifications-settings.component.scss',
 })
 export class NotificationsSettingsComponent {
+  /** SW60: the name people see, the client's when one is set. */
+  protected readonly product = displayName();
   private readonly api = inject(NotificationsApiService);
 
   protected readonly loading = signal(true);

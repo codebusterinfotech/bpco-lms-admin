@@ -84,7 +84,7 @@
         <input type="radio" name="signInMode" value="password" [checked]="signInMode() === 'password'" (change)="signInMode.set('password')" />
         <span>
           <strong>Set a password now</strong>
-          <span class="signin-option__hint">You give them the password. Only for people new to ElevityHub.</span>
+          <span class="signin-option__hint">You give them the password. Only for people new to {{ product }}.</span>
         </span>
       </label>
     </div>

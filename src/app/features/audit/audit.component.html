@@ -107,7 +107,7 @@
               <td class="when">{{ row.created_at | date: 'd MMM y, h:mm a' }}</td>
               <td class="who">
                 @if (row.actor_role === 'elevityhub') {
-                  ElevityHub<small>Billing and support</small>
+                  {{ support }}<small>Billing and support</small>
                 } @else if (row.user_id) {
                   <button type="button" class="who-link" (click)="showPerson(row.user_id, row.actor)" data-testid="audit-who">{{ row.actor ?? 'Removed person' }}</button>
                   @if (row.actor_email) { <small>{{ row.actor_email }}</small> }
@@ -240,7 +240,7 @@
     <ul>
       <li>Who changed what: courses, modules, lessons, quizzes, enrolments, users, departments, cohorts,{{ certificates ? ' certificates,' : '' }} settings and exports.</li>
       <li>Each row keeps the person's role at that time, and what changed, before and after.</li>
-      <li>Changes made by ElevityHub (billing or support) show as "ElevityHub".</li>
+      <li>Changes made by {{ support }} (billing or support) show as "{{ support }}".</li>
     </ul>
     <h3>Sign-in activity</h3>
     <ul>

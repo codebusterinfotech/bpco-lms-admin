@@ -6,7 +6,8 @@ import { provideRouter, TitleStrategy } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { environment } from '../../../environments/environment';
 import { AuthLayoutComponent } from '../../layout/auth-layout/auth-layout.component';
-import { BrandTitleStrategy, brandName, brandTitle, displayName } from './brand';
+import { BrandTitleStrategy, brandName, brandText, brandTitle, displayName } from './brand';
+import { eventWord, roleBadge } from '../../features/audit/audit-view';
 
 @Component({ template: '' })
 class BlankPage {}
@@ -62,5 +63,31 @@ describe('SW4 client branding (admin app)', () => {
     });
     await RouterTestingHarness.create('/');
     expect(TestBed.inject(Title).getTitle()).toBe('Dashboard · BPCO Admin');
+  });
+
+  it('BR-F07 SW60: a text names the client, with the right "a" or "an"', () => {
+    expect(brandText('You already have an ElevityHub login.', 'BPCO')).toBe('You already have a BPCO login.');
+    expect(brandText('You already have an ElevityHub login.', 'Acme')).toBe('You already have an Acme login.');
+    expect(brandText('You already have an ElevityHub login.', null)).toBe('You already have an ElevityHub login.');
+  });
+
+  it('BR-F08 SW60: the footer before sign-in has the client\'s name and no ElevityHub links', () => {
+    environment.brandName = 'BPCO';
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(AuthLayoutComponent);
+    fixture.detectChanges();
+    const footer: HTMLElement = fixture.nativeElement.querySelector('.page-footer');
+    expect(footer.textContent?.trim()).toBe('© 2026 BPCO');
+    expect(footer.querySelectorAll('a').length).toBe(0);
+    expect(fixture.nativeElement.innerHTML).not.toMatch(/elevityhub/i);
+  });
+
+  it('BR-F09 SW60: the audit log and the guide do not name ElevityHub', () => {
+    expect(roleBadge('elevityhub')?.label).toBe('ElevityHub');
+    environment.brandName = 'BPCO';
+    expect(roleBadge('elevityhub')?.label).toBe('Support team');
+    const row = { event: 'sign_in', result: 'failed', reason: 'wrong_password', attempt_no: 1, source: 'central', method: 'password' } as const;
+    expect(eventWord(row)).toContain('at the shared sign-in page');
+    expect(eventWord({ ...row, event: 'two_factor_reset_approved', result: 'success' })).toBe('Two-step reset approved by BPCO support');
   });
 });

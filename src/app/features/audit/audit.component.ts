@@ -18,6 +18,7 @@ import {
   itemWord,
   resultBadge,
   roleBadge,
+  supportTeam,
   signInFacts,
 } from './audit-view';
 
@@ -39,6 +40,8 @@ const SLOW_MS = 10_000;
   styleUrl: './audit.component.scss',
 })
 export class AuditComponent implements OnInit, OnDestroy {
+  /** SW60: the name for changes made from our side. */
+  protected readonly support = supportTeam();
   /** SW56: false = nothing here names certificates. */
   protected readonly certificates = certificatesShown();
   private api = inject(AuditApiService);

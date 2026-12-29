@@ -1,5 +1,6 @@
 // src/app/features/audit/audit-view.ts: turns a saved audit row into words for the page.
 import type { AuditLogRow, SignInRow } from '../../core/api/audit.api.service';
+import { PRODUCT_NAME, brandName, brandText } from '../../core/brand/brand';
 
 export interface AuditChange {
   field: string;
@@ -158,18 +159,24 @@ export interface RoleBadge {
   kind: string;
 }
 
+/** SW60: who made a change from our side: ElevityHub, or in a client copy just the support team. */
+export const supportTeam = (): string => (brandName() ? 'Support team' : PRODUCT_NAME);
+
+/** SW60: the shared sign-in page. A client copy has none, so an old row never names our address. */
+const centralPage = (): string => (brandName() ? 'the shared sign-in page' : 'app.elevityhub.com');
+
 const ROLES: Record<string, RoleBadge> = {
   tenant_admin: { label: 'Admin', kind: 'admin' },
   instructor: { label: 'Instructor', kind: 'instructor' },
   manager: { label: 'Manager', kind: 'manager' },
   learner: { label: 'Learner', kind: 'plain' },
   system: { label: 'System', kind: 'plain' },
-  elevityhub: { label: 'ElevityHub', kind: 'eh' },
 };
 
 /** Null = a row saved before OP71, when no role was kept (shown as "—"). */
 export function roleBadge(role: string | null): RoleBadge | null {
   if (!role) return null;
+  if (role === 'elevityhub') return { label: supportTeam(), kind: 'eh' };
   return ROLES[role] ?? { label: readable(role), kind: 'plain' };
 }
 
@@ -236,6 +243,8 @@ const FAILED: Record<string, string> = {
   two_factor_verify: 'Two-step code failed',
 };
 
+const eventName = (event: string): string | undefined => EVENTS[event] && brandText(EVENTS[event]);
+
 /** "Sign-in failed at app.elevityhub.com: wrong password (5th try)". */
 export function eventWord(row: Pick<SignInRow, 'event' | 'result' | 'reason' | 'attempt_no' | 'source' | 'method'>): string {
   if (row.event === 'account_locked') {
@@ -243,13 +252,13 @@ export function eventWord(row: Pick<SignInRow, 'event' | 'result' | 'reason' | '
     return `Sign-in locked: too many wrong ${codes ? 'codes' : 'passwords'}`;
   }
   if (row.result === 'failed') {
-    const where = row.event === 'sign_in' && row.source === 'central' ? ' at app.elevityhub.com' : '';
-    const head = `${FAILED[row.event] ?? `${EVENTS[row.event] ?? readable(row.event)} failed`}${where}`;
+    const where = row.event === 'sign_in' && row.source === 'central' ? ` at ${centralPage()}` : '';
+    const head = `${FAILED[row.event] ?? `${eventName(row.event) ?? readable(row.event)} failed`}${where}`;
     const why = reasonWord(row.reason);
     const tryNo = row.attempt_no ? ` (${ordinal(row.attempt_no)} try)` : '';
     return why ? `${head}: ${why}${tryNo}` : `${head}${tryNo}`;
   }
-  const base = EVENTS[row.event] ?? readable(row.event);
+  const base = eventName(row.event) ?? readable(row.event);
   return row.event === 'session_ended' && row.reason ? `${base}: ${reasonWord(row.reason)}` : base;
 }
 
@@ -295,7 +304,7 @@ export function howWord(row: Pick<SignInRow, 'event' | 'method'>): string {
 export function signInFacts(row: SignInRow, host: string): { label: string; value: string }[] {
   const facts: { label: string; value: string }[] = [];
   if (row.source === 'workspace') facts.push({ label: 'Sign-in page', value: `This workspace (${host})` });
-  if (row.source === 'central') facts.push({ label: 'Sign-in page', value: 'app.elevityhub.com' });
+  if (row.source === 'central') facts.push({ label: 'Sign-in page', value: centralPage() });
   if (row.attempt_no) {
     const what = row.reason === 'wrong_code' ? 'wrong code' : 'wrong password';
     facts.push({ label: 'Try', value: `${ordinal(row.attempt_no)} ${what} in a row` });

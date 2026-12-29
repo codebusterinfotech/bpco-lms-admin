@@ -21,6 +21,10 @@ import {
   TEMPLATE_EXAMPLE,
   toCsv,
 } from './user-import.parse';
+import { displayName } from '../../core/brand/brand';
+
+/** SW60: the start of the downloaded file names: "elevityhub", or the client's name ("bpco"). */
+const filePrefix = (): string => displayName().toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
 type Step = 'choose' | 'checking' | 'preview' | 'importing' | 'done';
 
@@ -79,7 +83,7 @@ export class UserImportComponent {
   // ---- template downloads ----------------------------------------------------
 
   downloadCsvTemplate(): void {
-    downloadText('elevityhub-people-template.csv', toCsv([templateColumns(), TEMPLATE_EXAMPLE]));
+    downloadText(`${filePrefix()}-people-template.csv`, toCsv([templateColumns(), TEMPLATE_EXAMPLE]));
   }
 
   async downloadExcelTemplate(): Promise<void> {
@@ -87,7 +91,7 @@ export class UserImportComponent {
     const header = templateColumns().map((value) => ({ value, fontWeight: 'bold' as const }));
     const example = TEMPLATE_EXAMPLE.map((value) => ({ value, type: String }));
     await writeXlsxFile([header, example], { columns: templateColumns().map(() => ({ width: 22 })) }).toFile(
-      'elevityhub-people-template.xlsx',
+      `${filePrefix()}-people-template.xlsx`,
     );
   }
 
@@ -170,7 +174,7 @@ export class UserImportComponent {
     const report = this.report();
     if (!sheet || !report) return;
     const errors = new Map(report.rows.filter((r) => r.result === 'error').map((r) => [r.index, r.message ?? 'Error']));
-    downloadText('elevityhub-people-to-fix.csv', toCsv(errorRowsTable(sheet.rows, errors)));
+    downloadText(`${filePrefix()}-people-to-fix.csv`, toCsv(errorRowsTable(sheet.rows, errors)));
   }
 
   startOver(): void {

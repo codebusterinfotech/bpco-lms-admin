@@ -10,6 +10,7 @@ import { googleSignIn } from '../../../core/auth/google-sign-in';
 import { isTwoFactorChallenge, type LoginResponse } from '../../../core/auth/auth.models';
 import { TenantContextService } from '../../../core/tenant/tenant-context.service';
 import { apiError } from '../../../core/api/api-error';
+import { brandText } from '../../../core/brand/brand';
 
 const LOGIN_ERROR_MESSAGES: Record<string, string> = {
   // SEC60 (DEC-73): the same for an unknown email, a wrong password and a Google-only account.
@@ -111,7 +112,7 @@ export class LoginComponent {
     if (code) {
       this.errorMessage.set(
         this.googleSignIn
-          ? (GOOGLE_ERRORS[code] ?? 'Google sign-in failed. Please try again.')
+          ? brandText(GOOGLE_ERRORS[code] ?? 'Google sign-in failed. Please try again.')
           : SIGN_IN_FAILED_NO_GOOGLE,
       );
       history.replaceState(history.state, '', window.location.pathname);
@@ -195,7 +196,7 @@ export class LoginComponent {
   private messageFor(err: unknown): string {
     const e = apiError(err);
     if (e.code === 'AUTH_INVALID_CREDENTIALS' && !this.googleSignIn) return INVALID_CREDENTIALS_NO_GOOGLE;
-    if (e.code && LOGIN_ERROR_MESSAGES[e.code]) return LOGIN_ERROR_MESSAGES[e.code];
+    if (e.code && LOGIN_ERROR_MESSAGES[e.code]) return brandText(LOGIN_ERROR_MESSAGES[e.code]);
     // NOT_ADMIN (and anything else) → use the server/app-provided message.
     return e.message || 'Could not sign in. Please try again.';
   }

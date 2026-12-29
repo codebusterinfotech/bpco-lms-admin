@@ -2,6 +2,7 @@
 // OP97: the guide's topic list, in menu order. Topics are written one by one; until then they are "soon".
 import { forCertificates } from './guide-certificates';
 import { GUIDE_ROLES, GuideGroup, GuideTopic } from './guide.types';
+import { brandText } from '../../core/brand/brand';
 
 export const GUIDE_HOME_ID = 'home';
 
@@ -28,7 +29,7 @@ export const GUIDE_TOPICS: readonly GuideTopic[] = forCertificates([
   { id: 'certificates', group: 'run', icon: 'award', title: 'Certificates', roles: ['admin'], minutes: 5, lede: 'Templates, signatories, issue, re-issue, revoke and verify.', searchWords: 'certificate signatory template revoke reissue verify' },
   { id: 'people', group: 'run', icon: 'users', title: 'People', roles: ['admin', 'manager'], minutes: 5, lede: 'Users, departments, cohorts and invites.', searchWords: 'user invite department cohort deactivate team' },
   { id: 'storage', group: 'safe', icon: 'database', title: 'Storage and deleting', roles: ['admin', 'instructor'], minutes: 4, lede: 'What counts towards storage, how long deleted and replaced content is kept.', searchWords: 'storage delete deleted restore limit' },
-  { id: 'glossary', group: 'ref', icon: 'abc', title: 'Glossary', roles: GUIDE_ROLES, lede: 'The words used in ElevityHub, each in one line.' },
+  { id: 'glossary', group: 'ref', icon: 'abc', title: 'Glossary', roles: GUIDE_ROLES, lede: brandText('The words used in ElevityHub, each in one line.') },
   { id: 'whats-new', group: 'ref', icon: 'spark', title: "What's new", roles: GUIDE_ROLES, lede: 'New features and fixes, newest first.' },
 ]);
 

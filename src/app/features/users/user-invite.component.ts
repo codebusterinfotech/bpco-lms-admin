@@ -15,6 +15,7 @@ import { AssignableRole, GENDER_OPTIONS, Gender } from '../../core/api/org.types
 import { apiError } from '../../core/api/api-error';
 import { personNumberHelp, personNumberLabel } from '../../core/tenant/person-number';
 import { MessageService } from 'primeng/api';
+import { brandText, displayName } from '../../core/brand/brand';
 
 /** Same rule as the API: 8 to 72 characters, a letter and a number. */
 export function passwordOk(p: string): boolean {
@@ -37,6 +38,8 @@ interface SelectOption {
   styleUrl: './user-invite.component.scss',
 })
 export class UserInviteComponent implements OnInit {
+  /** SW60: the name people see, the client's when one is set. */
+  protected readonly product = displayName();
   protected readonly numberLabel = personNumberLabel(); // SW53
   protected readonly numberHelp = personNumberHelp();
   private router = inject(Router);
@@ -191,7 +194,7 @@ export class UserInviteComponent implements OnInit {
           severity: 'info',
           summary: 'Invite sent',
           detail:
-            'This person already has an ElevityHub login and will use their existing password.' +
+            brandText('This person already has an ElevityHub login and will use their existing password.') +
             (withPassword ? ' The password you typed was not used.' : ''),
           life: 8000,
         });

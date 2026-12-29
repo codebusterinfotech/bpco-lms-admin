@@ -11,6 +11,7 @@ import { UploadLimitsStore } from '../../core/upload/upload-limits.store';
 import { QuizSettings } from '../../core/api/course.types';
 import { QuizSettingsFieldsComponent } from '../../shared/components/quiz-settings-fields/quiz-settings-fields.component';
 import { timeZoneOptions } from '../../shared/format/time-zones';
+import { displayName } from '../../core/brand/brand';
 
 /**
  * Tenant Settings — master switches. Starts with course-content policies;
@@ -23,6 +24,8 @@ import { timeZoneOptions } from '../../shared/format/time-zones';
   styleUrl: './settings.component.scss',
 })
 export class SettingsComponent implements OnInit {
+  /** SW60: the name people see, the client's when one is set. */
+  protected readonly product = displayName();
   /** SW56: false = nothing here names certificates. */
   protected readonly certificates = certificatesShown();
   private api = inject(TenantSettingsApiService);
