@@ -100,10 +100,27 @@
         <div>
           <span class="section-icon-dot icon-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
           <span class="section-title">Audience</span>
-          <div class="section-sub">Which designations and which gender this course is for.</div>
+          <div class="section-sub">Which gender and which designations this course is for.</div>
         </div>
       </div>
       <div class="audience-note" role="note" data-testid="audience-note">{{ audienceNote }}</div>
+
+      <div class="tick-group" role="group" aria-labelledby="cst-audience-genders-label">
+        <div class="tick-group__head">
+          <span id="cst-audience-genders-label" class="field__label">Gender</span>
+          <span class="tick-group__summary" data-testid="audience-genders-summary">{{ gendersSummary() }}</span>
+        </div>
+        <div class="field__hint">{{ gendersHint }}</div>
+        <div class="tick-row" data-testid="audience-genders">
+          @for (g of genderOptions; track g.value) {
+            <label class="tick tick--short">
+              <input #gbox type="checkbox" [attr.data-testid]="'audience-gender-' + g.value" [checked]="isGenderTicked(g.value)" [disabled]="readOnly"
+                (change)="onGenderTick(g.value, gbox.checked)" />
+              <span class="tick__text"><span class="tick__name">{{ g.label }}</span></span>
+            </label>
+          }
+        </div>
+      </div>
 
       <div class="tick-group" role="group" aria-labelledby="cst-audience-designations-label">
         <div class="tick-group__head">
@@ -133,23 +150,6 @@
             }
           </div>
         }
-      </div>
-
-      <div class="tick-group" role="group" aria-labelledby="cst-audience-genders-label">
-        <div class="tick-group__head">
-          <span id="cst-audience-genders-label" class="field__label">Gender</span>
-          <span class="tick-group__summary" data-testid="audience-genders-summary">{{ gendersSummary() }}</span>
-        </div>
-        <div class="field__hint">{{ gendersHint }}</div>
-        <div class="tick-row" data-testid="audience-genders">
-          @for (g of genderOptions; track g.value) {
-            <label class="tick tick--short">
-              <input #gbox type="checkbox" [attr.data-testid]="'audience-gender-' + g.value" [checked]="isGenderTicked(g.value)" [disabled]="readOnly"
-                (change)="onGenderTick(g.value, gbox.checked)" />
-              <span class="tick__text"><span class="tick__name">{{ g.label }}</span></span>
-            </label>
-          }
-        </div>
       </div>
     </section>
 

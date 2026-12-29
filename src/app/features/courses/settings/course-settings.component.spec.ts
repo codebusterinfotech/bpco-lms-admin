@@ -217,6 +217,14 @@ describe('CourseSettingsComponent: Audience (SW24)', () => {
     expect(page.box('audience-designation-2').checked).toBe(true);
   });
 
+  it('CAU-F12 SW57: Audience shows Gender first (Male, Female), then Designations', async () => {
+    const page = await open({ admin: true });
+    const section = page.el.querySelector('#set-audience')!;
+    expect([...section.querySelectorAll('.tick-group__head .field__label')].map((l) => l.textContent?.trim())).toEqual(['Gender', 'Designations']);
+    expect([...section.querySelectorAll('[data-testid="audience-genders"] .tick__name')].map((l) => l.textContent?.trim())).toEqual(['Male', 'Female']);
+    expect(section.querySelector('.section-sub')?.textContent).toContain('Which gender and which designations');
+  });
+
   it('CAU-F11 SW56: without certificates the page has no Certificate section or link and asks nothing about them; the rest stays', async () => {
     const rail = (el: HTMLElement) => [...el.querySelectorAll('.rail-item')].map((b) => b.textContent?.trim());
     environment.certificates = false;
