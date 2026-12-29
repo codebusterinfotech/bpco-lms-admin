@@ -18,7 +18,7 @@ interface Chip {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink],
   templateUrl: './activity.component.html',
-  styleUrl: './dashboard.component.scss',
+  styleUrls: ['./dashboard.component.scss', './activity.component.scss'],
 })
 export class ActivityComponent {
   private readonly api = inject(DashboardApiService);
@@ -47,7 +47,7 @@ export class ActivityComponent {
     void this.load();
   }
 
-  private async load(): Promise<void> {
+  protected async load(): Promise<void> {
     this.loading.set(true);
     this.error.set(false);
     try {
