@@ -116,7 +116,7 @@ describe('SW48 designations by place', () => {
     environment.placeDesignations = true;
     const a = await open(UserEditComponent);
     expect(all(a.el, 'tab-designations')[0].textContent).toContain('1');
-    expect(a.el.querySelector<HTMLInputElement>('#ue-designation-optional')!.readOnly).toBe(true);
+    expect(a.el.querySelector('#ue-designation-optional')).toBeNull(); // SW54: a dropdown, not typed
     TestBed.resetTestingModule();
     const b = await open(UserEditComponent, { tab: 'designations' });
     expect(all(b.el, 'ud-row')).toHaveLength(1);

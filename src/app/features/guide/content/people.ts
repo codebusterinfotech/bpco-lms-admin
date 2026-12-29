@@ -20,7 +20,7 @@ const DESIGNATIONS: GuideSection = {
       items: [
         'One person can have designations in several mandals, xetras, zones or regions. Open `Designations`, find the person and press [[Manage]]; or open the person in `Users` and go to the **Designations** tab.',
         'Choose the designation, tick one or more places and press [[Add]]. [[Remove]] takes one away; the others stay. Each change is saved at once.',
-        'The highest designation is the one shown on the other pages. It can then not be typed on the Profile tab.',
+        'The highest designation is the one shown on the other pages. A person with one designation can also get another one from the list on the Profile tab: it replaces the old one in the same place. With several, use the **Designations** tab.',
       ],
     },
     { kind: 'cards', items: [{ icon: 'list', name: 'Designations', route: '/designations', roles: ['admin'], text: 'Everyone with their designations and places.' }] },

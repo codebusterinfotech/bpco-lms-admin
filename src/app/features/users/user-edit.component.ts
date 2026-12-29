@@ -11,6 +11,8 @@ import { SelectAutoFilterDirective } from '../../shared/select-auto-filter.direc
 import { UsersApiService } from '../../core/api/users.api.service';
 import { UserDesignationsDto } from '../../core/api/user-designations.api.service';
 import { DepartmentsApiService } from '../../core/api/departments.api.service';
+import { DesignationsApiService } from '../../core/api/designations.api.service';
+import { placeDesignations } from '../../core/tenant/place-designations';
 import { AssignableRole, GENDER_OPTIONS, Gender, UserStatus } from '../../core/api/org.types';
 import { apiError } from '../../core/api/api-error';
 import { personNumberHelp, personNumberLabel } from '../../core/tenant/person-number';
@@ -39,6 +41,15 @@ export class UserEditComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private api = inject(UsersApiService);
   private deptApi = inject(DepartmentsApiService);
+  /** SW54: Designation is a dropdown of the company's list; null = the normal product, a text field. */
+  private designationsApi = placeDesignations() ? inject(DesignationsApiService) : null;
+  readonly designationList = this.designationsApi !== null;
+  private readonly designationNames = signal<string[]>([]);
+  /** The list, and the stored text when it is not in the list. */
+  readonly designationOptions = computed(() => {
+    const names = this.designationNames(), now = this.designation();
+    return (now && !names.includes(now) ? [now, ...names] : names).map((n) => ({ label: n, value: n }));
+  });
   private confirm = inject(ConfirmationService);
 
   readonly userId = this.route.snapshot.paramMap.get('id') ?? '';
@@ -61,8 +72,16 @@ export class UserEditComponent implements OnInit {
   readonly roleAdmin = signal(false);
   readonly department = signal<string | null>(null);
   readonly designation = signal('');
-  /** SW48: the person has designations by place; the highest one is shown and not typed. */
-  readonly designationByPlace = signal(false);
+  /** SW48: the person's designations by place; the highest one is shown. */
+  private readonly heldPlaces = signal<string[]>([]);
+  readonly designationByPlace = computed(() => this.heldPlaces().length > 0);
+  /** SW54: one can be changed here, in its place; with several it is not clear which one is meant. */
+  readonly designationHelp = computed(() => {
+    const places = this.heldPlaces();
+    if (places.length > 1) return `This person has ${places.length} designations; the highest is shown. Change them on the Designations tab.`;
+    return places.length ? `Held in ${places[0]}. Another choice replaces it there when you save. Add more on the Designations tab.` : 'To give it in a mandal or another place, use the Designations tab.';
+  });
+  readonly designationLocked = computed(() => this.heldPlaces().length > 1);
   readonly employeeId = signal('');
   readonly mobile = signal('');
   /** SW45: male or female. SW49: needed to save; null = not chosen yet. */
@@ -80,6 +99,7 @@ export class UserEditComponent implements OnInit {
   readonly canSubmit = computed(() => this.fullName().trim().length > 0 && this.emailValid() && this.gender() !== null && !this.submitting());
 
   async ngOnInit(): Promise<void> {
+    void this.designationsApi?.list().then((r) => this.designationNames.set(r.items.map((d) => d.name))).catch(() => { /* the stored one stays */ });
     try {
       const [u, depts, managers] = await Promise.all([
         this.api.get(this.userId),
@@ -121,7 +141,7 @@ export class UserEditComponent implements OnInit {
 
   onDesignations(d: UserDesignationsDto): void {
     const was = this.designationByPlace();
-    this.designationByPlace.set(d.items.length > 0);
+    this.heldPlaces.set(d.items.map((i) => i.place.name));
     if (was || d.items.length > 0) this.designation.set(d.designation ?? '');
   }
 

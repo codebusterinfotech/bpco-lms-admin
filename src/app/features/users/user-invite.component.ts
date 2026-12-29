@@ -9,6 +9,8 @@ import { Select } from 'primeng/select';
 import { SelectAutoFilterDirective } from '../../shared/select-auto-filter.directive';
 import { UsersApiService } from '../../core/api/users.api.service';
 import { DepartmentsApiService } from '../../core/api/departments.api.service';
+import { DesignationsApiService } from '../../core/api/designations.api.service';
+import { placeDesignations } from '../../core/tenant/place-designations';
 import { AssignableRole, GENDER_OPTIONS, Gender } from '../../core/api/org.types';
 import { apiError } from '../../core/api/api-error';
 import { personNumberHelp, personNumberLabel } from '../../core/tenant/person-number';
@@ -40,6 +42,15 @@ export class UserInviteComponent implements OnInit {
   private router = inject(Router);
   private api = inject(UsersApiService);
   private deptApi = inject(DepartmentsApiService);
+  /** SW54: Designation is a dropdown of the company's list; null = the normal product, a text field. */
+  private designationsApi = placeDesignations() ? inject(DesignationsApiService) : null;
+  readonly designationList = this.designationsApi !== null;
+  private readonly designationNames = signal<string[]>([]);
+  /** The list, and the stored text when it is not in the list. */
+  readonly designationOptions = computed(() => {
+    const names = this.designationNames(), now = this.designation();
+    return (now && !names.includes(now) ? [now, ...names] : names).map((n) => ({ label: n, value: n }));
+  });
   private toast = inject(MessageService);
   private auth = inject(AuthService);
 
@@ -101,6 +112,7 @@ export class UserInviteComponent implements OnInit {
   );
 
   async ngOnInit(): Promise<void> {
+    void this.designationsApi?.list().then((r) => this.designationNames.set(r.items.map((d) => d.name))).catch(() => { /* the stored one stays */ });
     void this.auth.loadWorkspaceStatus(); // fresh usage for the limit message (BP-1.8)
     try {
       const res = await this.deptApi.list();

@@ -169,8 +169,17 @@
       </div>
 
       <div class="form-group">
-        <label for="ui-designation-optional" class="form-label">Designation <span class="form-label__optional">optional</span></label>
-        <input id="ui-designation-optional" type="text" class="form-input" placeholder="e.g., Senior Engineer" [ngModel]="designation()" (ngModelChange)="designation.set($event)" name="designation" />
+        @if (designationList) {
+          <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
+          <label id="ui-designation-label" class="form-label">Designation <span class="form-label__optional">optional</span></label>
+          <p-select ariaLabelledBy="ui-designation-label" data-testid="designation" styleClass="eh-select eh-select--full" [options]="designationOptions()"
+            [ngModel]="designation() || null" (onChange)="designation.set($event.value ?? '')" name="designation" optionLabel="label" optionValue="value"
+            placeholder="Select designation" [filter]="true" filterPlaceholder="Search designations…" [showClear]="true" appendTo="body" />
+          <span class="form-help">To give it in a mandal or another place, use the Designations tab after adding the person.</span>
+        } @else {
+          <label for="ui-designation-optional" class="form-label">Designation <span class="form-label__optional">optional</span></label>
+          <input id="ui-designation-optional" type="text" class="form-input" placeholder="e.g., Senior Engineer" [ngModel]="designation()" (ngModelChange)="designation.set($event)" name="designation" />
+        }
       </div>
     </div>
 
