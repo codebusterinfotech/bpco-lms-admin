@@ -105,7 +105,7 @@
           </div>
 
           <div class="picker-search">
-            <input type="text" [placeholder]="tab() === 'users' ? 'Search users by name or employee ID' : 'Search departments'"
+            <input type="text" [placeholder]="tab() === 'users' ? 'Search users by name or ' + numberText : 'Search departments'"
               [value]="pickerSearch()" (input)="onPickerSearch($any($event.target).value)" />
           </div>
 

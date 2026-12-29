@@ -176,8 +176,9 @@
 
     <div class="form-row">
       <div class="form-group">
-        <label for="ui-employee-id-optional" class="form-label">Employee ID <span class="form-label__optional">optional</span></label>
-        <input id="ui-employee-id-optional" type="text" class="form-input" placeholder="e.g., EMP-1024" [ngModel]="employeeId()" (ngModelChange)="employeeId.set($event)" name="employeeId" />
+        <label for="ui-employee-id-optional" class="form-label">{{ numberLabel }} <span class="form-label__optional">optional</span></label>
+        <input id="ui-employee-id-optional" type="text" class="form-input" [placeholder]="numberHelp ? 'e.g., 12345' : 'e.g., EMP-1024'" [ngModel]="employeeId()" (ngModelChange)="employeeId.set($event)" name="employeeId" />
+        @if (numberHelp) { <span class="form-help">{{ numberHelp }}</span> }
       </div>
       <div class="form-group">
         <label for="ui-mobile-number-optional" class="form-label">Mobile number <span class="form-label__optional">optional</span></label>

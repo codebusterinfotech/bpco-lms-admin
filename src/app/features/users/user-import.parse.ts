@@ -3,9 +3,10 @@
 // Reading an import sheet in the browser (BP-1.3, DEC-21). The file never goes
 // to the server: it is turned into rows here and only the rows are sent.
 import { ImportUserRow } from '../../core/api/org.types';
+import { personNumberLabel } from '../../core/tenant/person-number';
 
 /** Template columns, in order. Only name and email are required. */
-export const TEMPLATE_COLUMNS = ['name', 'email', 'password', 'department', 'role', 'designation', 'employee id', 'mobile'];
+export const templateColumns = (): string[] => ['name', 'email', 'password', 'department', 'role', 'designation', personNumberLabel().toLowerCase(), 'mobile'];
 
 /** An example row for the template. */
 export const TEMPLATE_EXAMPLE = ['Aanya Sharma', 'aanya@company.com', '', 'Sales', 'learner', 'Sales Executive', 'E1023', '9876543210'];
@@ -28,6 +29,8 @@ const HEADER_ALIASES: Record<string, keyof ImportUserRow> = {
   jobtitle: 'designation',
   employeeid: 'employeeId',
   empid: 'employeeId',
+  karyakarnumber: 'employeeId', // SW53
+  karyakarno: 'employeeId',
   mobile: 'mobile',
   mobilenumber: 'mobile',
   phone: 'mobile',
@@ -131,7 +134,7 @@ export function toCsv(table: string[][]): string {
 /** Rows that failed, in template layout plus an "error" column, to fix and upload again. */
 export function errorRowsTable(rows: ImportUserRow[], errors: Map<number, string>): string[][] {
   const fields: (keyof ImportUserRow)[] = ['name', 'email', 'password', 'department', 'role', 'designation', 'employeeId', 'mobile'];
-  const out: string[][] = [[...TEMPLATE_COLUMNS, 'error']];
+  const out: string[][] = [[...templateColumns(), 'error']];
   for (const [index, message] of [...errors].sort((a, b) => a[0] - b[0])) {
     const row = rows[index] ?? {};
     out.push([...fields.map((f) => row[f] ?? ''), message]);

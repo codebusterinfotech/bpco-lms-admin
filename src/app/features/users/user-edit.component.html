@@ -110,8 +110,9 @@
 
     <div class="form-row">
       <div class="form-group">
-        <label for="ue-employee-id-optional" class="form-label">Employee ID <span class="form-label__optional">optional</span></label>
+        <label for="ue-employee-id-optional" class="form-label">{{ numberLabel }} <span class="form-label__optional">optional</span></label>
         <input id="ue-employee-id-optional" type="text" class="form-input" [ngModel]="employeeId()" (ngModelChange)="employeeId.set($event)" name="employeeId" />
+        @if (numberHelp) { <span class="form-help">{{ numberHelp }}</span> }
       </div>
       <div class="form-group">
         <label for="ue-mobile-number-optional" class="form-label">Mobile number <span class="form-label__optional">optional</span></label>

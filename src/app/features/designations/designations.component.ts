@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Select } from 'primeng/select';
 import { DesignationsApiService } from '../../core/api/designations.api.service';
+import { personNumberText } from '../../core/tenant/person-number';
 import { DesignationAssignments, PlaceDto, UserDesignationsApiService } from '../../core/api/user-designations.api.service';
 import { pageWindow } from '../../shared/format/page-window';
 import { SelectAutoFilterDirective } from '../../shared/select-auto-filter.directive';
@@ -19,6 +20,7 @@ type Row = DesignationAssignments['items'][number];
   styleUrls: ['../cohorts/cohorts.component.scss', './designations.component.scss'],
 })
 export class DesignationsComponent {
+  protected readonly numberText = personNumberText(); // SW53
   private api = inject(UserDesignationsApiService);
   private designationsApi = inject(DesignationsApiService);
 

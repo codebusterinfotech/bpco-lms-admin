@@ -17,7 +17,7 @@ import {
   ParsedSheet,
   rowsFromTable,
   SheetError,
-  TEMPLATE_COLUMNS,
+  templateColumns,
   TEMPLATE_EXAMPLE,
   toCsv,
 } from './user-import.parse';
@@ -79,14 +79,14 @@ export class UserImportComponent {
   // ---- template downloads ----------------------------------------------------
 
   downloadCsvTemplate(): void {
-    downloadText('elevityhub-people-template.csv', toCsv([TEMPLATE_COLUMNS, TEMPLATE_EXAMPLE]));
+    downloadText('elevityhub-people-template.csv', toCsv([templateColumns(), TEMPLATE_EXAMPLE]));
   }
 
   async downloadExcelTemplate(): Promise<void> {
     const { default: writeXlsxFile } = await import('write-excel-file/browser');
-    const header = TEMPLATE_COLUMNS.map((value) => ({ value, fontWeight: 'bold' as const }));
+    const header = templateColumns().map((value) => ({ value, fontWeight: 'bold' as const }));
     const example = TEMPLATE_EXAMPLE.map((value) => ({ value, type: String }));
-    await writeXlsxFile([header, example], { columns: TEMPLATE_COLUMNS.map(() => ({ width: 22 })) }).toFile(
+    await writeXlsxFile([header, example], { columns: templateColumns().map(() => ({ width: 22 })) }).toFile(
       'elevityhub-people-template.xlsx',
     );
   }

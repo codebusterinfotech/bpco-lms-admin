@@ -1,5 +1,5 @@
 // Unit tests for reading import sheets in the browser (BP-1.3).
-import { errorRowsTable, parseCsv, rowsFromTable, SheetError, toCsv, TEMPLATE_COLUMNS } from './user-import.parse';
+import { errorRowsTable, parseCsv, rowsFromTable, SheetError, toCsv, templateColumns } from './user-import.parse';
 
 describe('parseCsv', () => {
   it('reads quotes, doubled quotes, commas and line breaks inside quotes, CRLF and a BOM', () => {
@@ -53,7 +53,7 @@ describe('errorRowsTable', () => {
   it('lists failed rows in template layout with the error message', () => {
     const rows = [{ name: 'Ok', email: 'ok@x.com' }, { name: 'Bad', email: 'bad', password: 'weak' }];
     expect(errorRowsTable(rows, new Map([[1, 'Email is not valid.']]))).toEqual([
-      [...TEMPLATE_COLUMNS, 'error'],
+      [...templateColumns(), 'error'],
       ['Bad', 'bad', 'weak', '', '', '', '', '', 'Email is not valid.'],
     ]);
   });

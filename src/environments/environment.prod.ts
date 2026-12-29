@@ -26,6 +26,11 @@ export const environment = {
    * copy: one person can hold designations in several mandals). false = the normal product.
    */
   placeDesignations: true as boolean,
+  /**
+   * SW53 the name of a person's number (the field Employee ID): 'Karyakar number' in this client copy,
+   * where SSO finds people by it. null = "Employee ID", the normal product.
+   */
+  personNumberLabel: 'Karyakar number' as string | null,
   apiBaseUrl: '/api/v1',
   enableMockApi: false,
 };

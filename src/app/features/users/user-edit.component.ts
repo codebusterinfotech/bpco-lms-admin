@@ -13,6 +13,7 @@ import { UserDesignationsDto } from '../../core/api/user-designations.api.servic
 import { DepartmentsApiService } from '../../core/api/departments.api.service';
 import { AssignableRole, GENDER_OPTIONS, Gender, UserStatus } from '../../core/api/org.types';
 import { apiError } from '../../core/api/api-error';
+import { personNumberHelp, personNumberLabel } from '../../core/tenant/person-number';
 import { UserTabsComponent } from './user-tabs.component';
 import * as dates from '../../shared/format/dates';
 
@@ -32,6 +33,8 @@ interface SelectOption {
   styleUrl: './user-edit.component.scss',
 })
 export class UserEditComponent implements OnInit {
+  protected readonly numberLabel = personNumberLabel(); // SW53
+  protected readonly numberHelp = personNumberHelp();
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private api = inject(UsersApiService);

@@ -11,6 +11,7 @@ import { UsersApiService } from '../../core/api/users.api.service';
 import { DepartmentsApiService } from '../../core/api/departments.api.service';
 import { PEOPLE_SHOWN, PeopleSearch } from '../../shared/people-search';
 import { apiError } from '../../core/api/api-error';
+import { personNumberText } from '../../core/tenant/person-number';
 import * as dates from '../../shared/format/dates';
 import { KeyActivateDirective } from '../../shared/a11y/key-activate.directive';
 import { ROLE_LABEL } from '../../shared/people-labels';
@@ -39,6 +40,7 @@ interface PickDept {
   styleUrl: './cohort-members.component.scss',
 })
 export class CohortMembersComponent implements OnInit, OnDestroy {
+  protected readonly numberText = personNumberText(); // SW53
   private route = inject(ActivatedRoute);
   private api = inject(CohortsApiService);
   private usersApi = inject(UsersApiService);

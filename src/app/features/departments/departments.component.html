@@ -157,7 +157,7 @@
             (onChange)="pickHead($event.value)" (onFilter)="heads.typed($event.filter ?? '')" (onHide)="heads.shownFor() ? heads.load() : null" name="head" optionLabel="label" optionValue="value"
             placeholder="Select a head" [filter]="true" serverSearch filterBy="find" [resetFilterOnHide]="true"
             [emptyFilterMessage]="heads.loading() ? 'Searching…' : 'No people found'" [emptyMessage]="heads.loading() ? 'Loading…' : heads.failed() ? 'Could not load people' : 'No people found'" [showClear]="true"
-            filterPlaceholder="Search by name or employee ID…" appendTo="body" />
+            [filterPlaceholder]="'Search by name or ' + numberText + '…'" appendTo="body" />
         </div>
       </form>
 

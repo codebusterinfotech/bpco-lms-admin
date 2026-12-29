@@ -11,6 +11,7 @@ import { UsersApiService } from '../../core/api/users.api.service';
 import { DepartmentsApiService } from '../../core/api/departments.api.service';
 import { AssignableRole, GENDER_OPTIONS, Gender } from '../../core/api/org.types';
 import { apiError } from '../../core/api/api-error';
+import { personNumberHelp, personNumberLabel } from '../../core/tenant/person-number';
 import { MessageService } from 'primeng/api';
 
 /** Same rule as the API: 8 to 72 characters, a letter and a number. */
@@ -34,6 +35,8 @@ interface SelectOption {
   styleUrl: './user-invite.component.scss',
 })
 export class UserInviteComponent implements OnInit {
+  protected readonly numberLabel = personNumberLabel(); // SW53
+  protected readonly numberHelp = personNumberHelp();
   private router = inject(Router);
   private api = inject(UsersApiService);
   private deptApi = inject(DepartmentsApiService);

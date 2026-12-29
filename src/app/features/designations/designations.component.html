@@ -9,7 +9,7 @@
 
 <div class="filter-bar">
   <div class="search-input">
-    <input type="text" aria-label="Search" placeholder="Search name, employee ID or place" [value]="typed()" (input)="onSearch($any($event.target).value)" />
+    <input type="text" aria-label="Search" [placeholder]="'Search name, ' + numberText + ' or place'" [value]="typed()" (input)="onSearch($any($event.target).value)" />
   </div>
   <p-select ariaLabel="Designation" data-testid="ds-designation" styleClass="eh-select" [options]="designationOptions()" [ngModel]="designationId()"
     (onChange)="setDesignation($event.value ?? null)" optionLabel="label" optionValue="value" placeholder="Any designation" appendTo="body" />
@@ -26,7 +26,7 @@
       } @else {
         @for (r of rows(); track r.user.id) {
           <tr data-testid="ds-row">
-            <td class="person"><strong>{{ r.user.name }}</strong><div class="meta-text">{{ r.user.employeeId || 'No employee ID' }}</div></td>
+            <td class="person"><strong>{{ r.user.name }}</strong><div class="meta-text">{{ r.user.employeeId || 'No ' + numberText }}</div></td>
             <td>
               @for (i of r.items; track i.place.id + '-' + i.designation.id) {
                 <div class="held"><strong>{{ i.designation.name }}</strong> in {{ i.place.name }} <span class="meta-text">{{ where(i.place) }}</span></div>

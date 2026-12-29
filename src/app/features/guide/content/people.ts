@@ -6,6 +6,7 @@
 // role; no delete), workspace-limits (active, pending, locked count; banner at 90%), departments (delete
 // moves people), cohorts (members at that moment, archive has no way back), My Team (direct reports).
 // OP157 (batch 40) made the cohort archive and deactivate confirms say the same as this topic.
+import { personNumberText } from '../../../core/tenant/person-number';
 import { placeDesignations } from '../../../core/tenant/place-designations';
 import { GuideSection, GuideTopicContent } from '../guide.types';
 
@@ -47,7 +48,7 @@ export const PEOPLE: GuideTopicContent = {
           kind: 'list',
           items: [
             '[[+ Invite user]]: full name, email, gender and roles (**Learner** always, plus **Instructor**, **Manager** or **Workspace Admin**). Choose **Send an invite email** (they set their own password; the link works for 7 days) or **Set a password now** (you give them the password).',
-            'Optional: department, designation, employee ID, mobile and **reporting manager**. A reporting manager must have the Manager role; their reports then show in **My Team**.',
+            `Optional: department, designation, ${personNumberText()}, mobile and **reporting manager**. A reporting manager must have the Manager role; their reports then show in **My Team**.`,
             '[[Import people]]: fill the Excel or CSV template, up to 500 people per file. Leave the password empty to send an invite. A department that doesn\'t exist yet is created. You see every row before anything is added.',
             'Row ⋮ menu: [[Edit user]], [[Resend invite]] (a fresh 7-day link), [[Reset password]] (emails a link valid for 60 minutes), [[Deactivate]] or [[Reactivate]].',
             '**Select several** people for [[Enrol in course]], [[Transfer department]], [[Change manager]], [[Activate]] or [[Deactivate]] (up to 500 at a time).',

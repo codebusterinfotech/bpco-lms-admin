@@ -8,6 +8,7 @@ import { DepartmentsApiService } from '../../core/api/departments.api.service';
 import { UsersApiService } from '../../core/api/users.api.service';
 import { PeopleSearch } from '../../shared/people-search';
 import { apiError } from '../../core/api/api-error';
+import { personNumberText } from '../../core/tenant/person-number';
 
 type SortKey = 'name' | 'users';
 type SortDir = 'asc' | 'desc';
@@ -41,6 +42,7 @@ interface HeadOption extends SelectOption {
   styleUrl: './departments.component.scss',
 })
 export class DepartmentsComponent implements OnInit, OnDestroy {
+  protected readonly numberText = personNumberText(); // SW53
   private api = inject(DepartmentsApiService);
   private usersApi = inject(UsersApiService);
   private toast = inject(MessageService);
