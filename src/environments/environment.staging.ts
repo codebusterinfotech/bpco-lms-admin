@@ -31,6 +31,12 @@ export const environment = {
    * where SSO finds people by it. null = "Employee ID", the normal product.
    */
   personNumberLabel: 'Karyakar number' as string | null,
+  /**
+   * SW56 certificates: false = no screen, number, notice or help text of the admin app names certificates
+   * (this client copy: certificates are off for the workspace). true = the normal product.
+   * Read through core/tenant/certificates.ts.
+   */
+  certificates: false as boolean,
   apiBaseUrl: '/api/v1',
   enableMockApi: false,
 };

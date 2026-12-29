@@ -20,7 +20,7 @@
     <div class="modal__body">
       @if (error()) { <div class="submit-error">{{ error() }}</div> }
       @if (prevCompleted) {
-        <div class="completed-note" role="note" data-testid="re-enrol-completed-note">This learner already completed this course. Their completion and certificate stay as a record. The new enrolment starts fresh at 0%, so they do the course again.</div>
+        <div class="completed-note" role="note" data-testid="re-enrol-completed-note">This learner already completed this course. {{ certificates ? 'Their completion and certificate stay as a record.' : 'Their completion stays as a record.' }} The new enrolment starts fresh at 0%, so they do the course again.</div>
       }
 
       <!-- Previous enrolment snapshot -->
@@ -58,7 +58,7 @@
       }
 
       <!-- OP243: "With either choice" only when the two choices above are shown (not for a completed enrolment). -->
-      <div class="warn-strip">Quiz attempts and scores never copy across enrolments. The learner will need to retake quizzes for certificate eligibility. @if (prevCompleted) {Timed unlocks (drip) count again from the re-enrol day.} @else {With either choice, timed unlocks (drip) count again from the re-enrol day.}</div>
+      <div class="warn-strip">Quiz attempts and scores never copy across enrolments. The learner will need to retake quizzes{{ certificates ? ' for certificate eligibility' : '' }}. @if (prevCompleted) {Timed unlocks (drip) count again from the re-enrol day.} @else {With either choice, timed unlocks (drip) count again from the re-enrol day.}</div>
 
       <!-- Due date -->
       <div class="section-label">New due date</div>

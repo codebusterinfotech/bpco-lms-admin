@@ -1,4 +1,5 @@
 // src/app/features/courses/enrolments/re-enrol-modal.component.ts
+import { certificatesShown } from '../../../core/tenant/certificates';
 import { PluralPipe } from '../../../shared/pipes/plural.pipe';
 import { Component, HostListener, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -13,6 +14,8 @@ import { apiError } from '../../../core/api/api-error';
   styleUrl: './re-enrol-modal.component.scss',
 })
 export class ReEnrolModalComponent implements OnInit {
+  /** SW56: false = nothing here names certificates. */
+  protected readonly certificates = certificatesShown();
   @Input({ required: true }) enrolmentId!: string;
   @Input() courseTitle = '';
   @Input() prevLessonsCompleted = 0;

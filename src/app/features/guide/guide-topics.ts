@@ -1,5 +1,6 @@
 // src/app/features/guide/guide-topics.ts
 // OP97: the guide's topic list, in menu order. Topics are written one by one; until then they are "soon".
+import { forCertificates } from './guide-certificates';
 import { GUIDE_ROLES, GuideGroup, GuideTopic } from './guide.types';
 
 export const GUIDE_HOME_ID = 'home';
@@ -12,7 +13,7 @@ export const GUIDE_GROUPS: readonly GuideGroup[] = [
   { id: 'ref', label: 'Reference' },
 ];
 
-export const GUIDE_TOPICS: readonly GuideTopic[] = [
+export const GUIDE_TOPICS: readonly GuideTopic[] = forCertificates([
   { id: GUIDE_HOME_ID, group: 'start', icon: 'home', title: 'Guide home', roles: GUIDE_ROLES, lede: 'Jobs, fixes and topics, in one place.' },
   {
     id: 'getting-around', group: 'start', icon: 'compass', title: 'Getting around', roles: GUIDE_ROLES, minutes: 3,
@@ -29,6 +30,6 @@ export const GUIDE_TOPICS: readonly GuideTopic[] = [
   { id: 'storage', group: 'safe', icon: 'database', title: 'Storage and deleting', roles: ['admin', 'instructor'], minutes: 4, lede: 'What counts towards storage, how long deleted and replaced content is kept.', searchWords: 'storage delete deleted restore limit' },
   { id: 'glossary', group: 'ref', icon: 'abc', title: 'Glossary', roles: GUIDE_ROLES, lede: 'The words used in ElevityHub, each in one line.' },
   { id: 'whats-new', group: 'ref', icon: 'spark', title: "What's new", roles: GUIDE_ROLES, lede: 'New features and fixes, newest first.' },
-];
+]);
 
 export const guideTopic = (id: string): GuideTopic | undefined => GUIDE_TOPICS.find((t) => t.id === id);

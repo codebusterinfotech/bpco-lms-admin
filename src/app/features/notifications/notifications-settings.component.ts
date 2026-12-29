@@ -1,4 +1,5 @@
 // src/app/features/notifications/notifications-settings.component.ts
+import { certificatesShown } from '../../core/tenant/certificates';
 import { Component, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { NotificationSetting, NotificationsApiService } from '../../core/api/notifications.api.service';
@@ -28,7 +29,7 @@ export class NotificationsSettingsComponent {
   protected readonly adminItems = computed(() => this.items().filter((i) => i.audience === 'admin'));
 
   protected readonly mandatoryHelp =
-    'This notice is always sent, because the person needs it (for example to find their certificate). It cannot be switched off.';
+    `This notice is always sent, because the person needs it${certificatesShown() ? ' (for example to find their certificate)' : ''}. It cannot be switched off.`;
 
   constructor() {
     void this.load();
@@ -38,7 +39,8 @@ export class NotificationsSettingsComponent {
     this.loading.set(true);
     this.loadError.set(null);
     try {
-      this.items.set((await this.api.settings()).items);
+      const { items } = await this.api.settings();
+      this.items.set(certificatesShown() ? items : items.filter((i) => !i.event_key.startsWith('certificate'))); // SW56
     } catch (err) {
       this.loadError.set(apiError(err).message ?? 'Could not load the notification settings.');
     } finally {

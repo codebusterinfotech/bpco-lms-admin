@@ -2,9 +2,10 @@
 // OP97: glossary words. Shown as dotted words with a one-line meaning, and on the Glossary page (part 5).
 // Each meaning was checked against the app (user-approved mock, 2026-11-27; module, slug and
 // collaborator from the approved topic b text, 2026-11-28).
+import { forCertificates } from './guide-certificates';
 import { GuideTerm } from './guide.types';
 
-export const GUIDE_TERMS: readonly GuideTerm[] = [
+export const GUIDE_TERMS: readonly GuideTerm[] = forCertificates([
   { key: 'archived', title: 'Archived', text: 'A course that is read-only and can no longer be assigned. Enrolled learners keep access. There is no way back.', see: 'publishing' },
   { key: 'category', title: 'Category', text: 'A group for courses, such as Safety or Onboarding. Every course has one.', see: 'getting-around' },
   { key: 'collaborator', title: 'Collaborator', text: "Someone an admin added to a course to edit its details, modules, lessons and quizzes. They cannot change Settings, publish, archive or delete the course.", see: 'courses' },
@@ -20,6 +21,6 @@ export const GUIDE_TERMS: readonly GuideTerm[] = [
   { key: 'signatory', title: 'Signatory', text: 'The person whose name and signature appear on certificates. Without one, certificates wait.', see: 'certificates' },
   { key: 'two-factor', title: 'Two-factor sign-in', text: 'A code from an authenticator app, asked for after your password. Also called 2FA.', see: 'getting-around' },
   { key: 'validity', title: 'Validity', text: "How long a completed course counts. After that the enrolment expires and the course's re-enrolment rule applies.", see: 'enrolments' },
-];
+]);
 
 export const guideTerm = (key: string): GuideTerm | undefined => GUIDE_TERMS.find((t) => t.key === key);

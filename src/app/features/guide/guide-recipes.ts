@@ -7,9 +7,10 @@
 // ("Preserve completed lessons", "Start fresh", "Re-enrol learner"; OP144 rule); signatory-modal
 // ("Full name", "Designation", optional signature, "Set as default signatory"); user-edit "Deactivate",
 // users "Show deactivated", deactivated sign-in refused (AUTH_ACCOUNT_DEACTIVATED).
+import { forCertificates } from './guide-certificates';
 import { GuideRecipe } from './guide.types';
 
-export const GUIDE_RECIPES: readonly GuideRecipe[] = [
+export const GUIDE_RECIPES: readonly GuideRecipe[] = forCertificates([
   {
     id: 'first-course', icon: 'book', title: 'Add your first course', summary: 'From empty to ready to assign.', roles: ['admin', 'instructor'], minutes: 5,
     steps: [
@@ -57,6 +58,6 @@ export const GUIDE_RECIPES: readonly GuideRecipe[] = [
     ],
     done: 'They can no longer sign in. To see deactivated people again, tick [[Show deactivated]] on Users.',
   },
-];
+]);
 
 export const guideRecipe = (id: string): GuideRecipe | undefined => GUIDE_RECIPES.find((r) => r.id === id);

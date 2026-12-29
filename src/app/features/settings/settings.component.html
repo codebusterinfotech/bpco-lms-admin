@@ -18,8 +18,10 @@
         <div class="setting-text">
           <div class="setting-title">Workspace logo</div>
           <div class="setting-desc">
-            PNG or SVG, up to {{ logoMaxLabel }}. Rendered top-left on certificates — already-issued
-            certificates keep their look until re-issued.
+            PNG or SVG, up to {{ logoMaxLabel }}.
+            @if (certificates) {
+              Rendered top-left on certificates — already-issued certificates keep their look until re-issued.
+            }
           </div>
           <div class="logo-actions">
             <label class="btn btn--secondary" [class.btn--busy]="logoBusy()" data-testid="logo-upload-btn">
@@ -106,7 +108,7 @@
             <!-- OP96: progress is kept (soft delete), not erased; wording agreed 2026-11-22. -->
             On: admins may delete such lessons after a confirmation. The learners' progress on that
             lesson is kept but no longer counts, and course percentages are recalculated. Learners who
-            have finished all the other lessons complete the course. Issued certificates are never affected.
+            have finished all the other lessons complete the course. @if (certificates) {Issued certificates are never affected.}
           </div>
         </div>
         <span class="switch" [class.switch--busy]="saving()">

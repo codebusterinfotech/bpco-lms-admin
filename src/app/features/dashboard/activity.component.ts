@@ -5,6 +5,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DashboardApiService, type ActivityEvent, type ActivityType } from '../../core/api/dashboard.api.service';
+import { certificatesShown, shownSummary } from '../../core/tenant/certificates';
 import { activityLink } from './activity-links';
 
 interface Chip {
@@ -31,7 +32,7 @@ export class ActivityComponent {
     { key: 'all', label: 'All' },
     { key: 'enrolment_created', label: 'Enrolments' },
     { key: 'course_completed', label: 'Completions' },
-    { key: 'certificate_issued', label: 'Certificates' },
+    ...(certificatesShown() ? [{ key: 'certificate_issued' as const, label: 'Certificates' }] : []), // SW56
     { key: 'quiz_passed', label: 'Quiz passed' },
     { key: 'quiz_failed', label: 'Quiz failed' },
   ];
@@ -50,7 +51,7 @@ export class ActivityComponent {
     this.loading.set(true);
     this.error.set(false);
     try {
-      const s = await this.api.getSummary();
+      const s = shownSummary(await this.api.getSummary());
       this.events.set(s.activity_feed ?? []);
     } catch {
       this.error.set(true);

@@ -1,4 +1,5 @@
 // src/app/features/courses/course-collaborators.component.ts
+import { certificatesShown } from '../../../core/tenant/certificates';
 import { Component, Input, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Select } from 'primeng/select';
@@ -22,6 +23,8 @@ interface Opt { label: string; value: string; }
   styleUrl: './course-collaborators.component.scss',
 })
 export class CourseCollaboratorsComponent implements OnInit {
+  /** SW56: false = nothing here names certificates. */
+  protected readonly certificates = certificatesShown();
   @Input({ required: true }) courseId!: string;
 
   private api = inject(CoursesApiService);

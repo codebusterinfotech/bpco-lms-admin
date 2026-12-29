@@ -1,4 +1,5 @@
 // src/app/features/audit/audit.component.ts
+import { certificatesShown } from '../../core/tenant/certificates';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -38,6 +39,8 @@ const SLOW_MS = 10_000;
   styleUrl: './audit.component.scss',
 })
 export class AuditComponent implements OnInit, OnDestroy {
+  /** SW56: false = nothing here names certificates. */
+  protected readonly certificates = certificatesShown();
   private api = inject(AuditApiService);
   private auth = inject(AuthService);
   private router = inject(Router);
@@ -75,6 +78,7 @@ export class AuditComponent implements OnInit, OnDestroy {
         : 'Sign-ins of the people who report to you, newest first.';
   readonly areas = Object.entries(AREAS)
     .filter(([value]) => this.isAdmin || COURSE_AREAS.includes(value))
+    .filter(([value]) => this.certificates || value !== 'certificate')
     .map(([value, label]) => ({ value, label }));
 
   readonly tab = signal<AuditTab>('changes');

@@ -1,4 +1,5 @@
 // src/app/features/settings/settings.component.ts
+import { certificatesShown } from '../../core/tenant/certificates';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Select } from 'primeng/select';
@@ -22,6 +23,8 @@ import { timeZoneOptions } from '../../shared/format/time-zones';
   styleUrl: './settings.component.scss',
 })
 export class SettingsComponent implements OnInit {
+  /** SW56: false = nothing here names certificates. */
+  protected readonly certificates = certificatesShown();
   private api = inject(TenantSettingsApiService);
   private toast = inject(MessageService);
   private uploadLimits = inject(UploadLimitsStore);
@@ -80,7 +83,7 @@ export class SettingsComponent implements OnInit {
       const r = await this.api.uploadLogo(file);
       this.settings.update((s) => (s ? { ...s, logo_url: r.logo_url } : s));
       this.logoTs.set(Date.now());
-      this.toast.add({ severity: 'success', summary: 'Logo updated', detail: 'New certificates will render it top-left. Re-issue older ones to refresh them.', life: 4500 });
+      this.toast.add({ severity: 'success', summary: 'Logo updated', detail: this.certificates ? 'New certificates will render it top-left. Re-issue older ones to refresh them.' : undefined, life: 4500 });
     } catch (err) {
       const msg = reasonOf(err, 'Could not upload the logo.');
       this.toast.add({ severity: 'error', summary: 'Upload failed', detail: msg, life: 4000 });

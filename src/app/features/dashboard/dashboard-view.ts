@@ -1,6 +1,7 @@
 // src/app/features/dashboard/dashboard-view.ts
 // LF49: the dashboard's wording and small rules, kept out of the component so they are
 // unit-tested on their own (dashboard-view.spec.ts).
+import { certificatesShown } from '../../core/tenant/certificates';
 import type {
   DashboardSummary,
   JoinerStatus,
@@ -48,7 +49,7 @@ export interface SetupStep {
 
 export function setupSteps(s: SetupPayload): SetupStep[] {
   return [
-    { key: 'logo', title: 'Add your logo', detail: 'Your logo goes on every certificate.', action: 'Open settings', route: '/settings', done: s.logo_set },
+    { key: 'logo', title: 'Add your logo', detail: certificatesShown() ? 'Your logo goes on every certificate.' : 'A PNG or SVG file, under Branding.', action: 'Open settings', route: '/settings', done: s.logo_set },
     { key: 'course', title: 'Create a course', detail: 'Add lessons: video, PDF, quiz and more.', action: 'Create course', route: '/courses', done: s.courses > 0 },
     { key: 'publish', title: 'Publish it', detail: 'Only published courses can be assigned.', action: 'Open courses', route: '/courses', done: s.published > 0 },
     { key: 'learners', title: 'Add learners', detail: 'Invite by email. They get a sign-in link.', action: 'Invite users', route: '/users/invite', done: s.learners > 0 },
@@ -184,7 +185,7 @@ export function pct(part: number, total: number): number {
 export interface HelpItem { label?: string; icon?: string; text: string }
 export interface HelpSection { key: string; title: string; icon: string; tone: 'blue' | 'green' | 'purple' | 'amber' | 'teal'; intro?: string; items: HelpItem[]; outro?: string }
 
-export const HELP_SECTIONS: readonly HelpSection[] = [
+const HELP_SECTIONS: readonly HelpSection[] = [
   {
     key: 'kpis', title: 'Key numbers', icon: 'pi-chart-bar', tone: 'blue',
     intro: 'This month so far, side by side with the same days of last month. A fair fight.',
@@ -229,3 +230,9 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
     ],
   },
 ];
+
+/** The help panel's sections. SW56: without the lines on certificates while those are not shown. */
+export function helpSections(): readonly HelpSection[] {
+  if (certificatesShown()) return HELP_SECTIONS;
+  return HELP_SECTIONS.map((s) => ({ ...s, items: s.items.filter((i) => !/certificate/i.test(i.text)) }));
+}

@@ -1,4 +1,5 @@
 // src/app/features/courses/list/courses.component.ts
+import { certificatesShown } from '../../../core/tenant/certificates';
 import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Select } from 'primeng/select';
@@ -91,7 +92,7 @@ export class CoursesComponent implements OnInit {
   readonly deleting = signal(false);
   readonly deleteError = signal<string | null>(null);
   readonly deleteHelp = computed(
-    () => `It is removed from the course list and from your learners' My Courses, and stops counting towards your storage at once. Certificates already issued for it stay valid and stay in learners' libraries. You can't restore it yourself. After ${this.retentionDays()} days its videos and files are removed from storage.`,
+    () => `It is removed from the course list and from your learners' My Courses, and stops counting towards your storage at once.${certificatesShown() ? " Certificates already issued for it stay valid and stay in learners' libraries." : ''} You can't restore it yourself. After ${this.retentionDays()} days its videos and files are removed from storage.`,
   );
   readonly canDelete = computed(
     () => this.deleteWord() === 'delete' && (this.deleteEnrolled() === 0 || this.deleteAck()) && !this.deleting(),

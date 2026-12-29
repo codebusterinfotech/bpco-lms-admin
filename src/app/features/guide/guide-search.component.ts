@@ -1,6 +1,7 @@
 // src/app/features/guide/guide-search.component.ts
 // OP97 part 4: the guide's search box. Results appear as you type, grouped by kind, with the matching
 // words marked. Ctrl K (or Cmd K) and "/" jump to the box; arrows move, Enter opens, Esc closes.
+import { certificatesShown } from '../../core/tenant/certificates';
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { GuideIconComponent } from './guide-icon.component';
 import { GUIDE_HIT_GROUPS, GuideHit, buildGuideIndex, searchGuide } from './guide-search';
@@ -28,7 +29,7 @@ export class GuideSearchComponent {
   readonly query = signal('');
   readonly open = signal(false);
   readonly active = signal(0);
-  readonly suggestions = ['assign', 'greyed out', 'cohort', 'certificate'];
+  readonly suggestions = ['assign', 'greyed out', 'cohort', ...(certificatesShown() ? ['certificate'] : [])];
 
   readonly hits = computed(() => {
     const a = this.audience();

@@ -1,4 +1,5 @@
 // src/app/features/courses/builder/course-builder.component.ts
+import { certificatesShown, shownReadiness } from '../../../core/tenant/certificates';
 import { Component, DestroyRef, HostListener, OnInit, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -116,6 +117,8 @@ interface UploadNote { text: string; tone: 'busy' | 'ok' | 'error'; }
   styleUrls: ['./course-builder.component.scss'],
 })
 export class CourseBuilderComponent implements OnInit, HasPendingChanges {
+  /** SW56: false = nothing here names certificates. */
+  protected readonly certificates = certificatesShown();
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private toast = inject(MessageService);
@@ -414,7 +417,7 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
 
   private async refreshReadiness(): Promise<void> {
     try {
-      this.readiness.set(await this.api.publishReadiness(this.courseId()));
+      this.readiness.set(shownReadiness(await this.api.publishReadiness(this.courseId())));
     } catch {
       /* non-fatal */
     }

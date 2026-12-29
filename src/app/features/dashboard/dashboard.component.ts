@@ -2,6 +2,7 @@
 // Admin dashboard (M6.5, redesigned in LF49): what needs the admin today, key numbers,
 // learning trend, HR and owner sections. One cached summary call; the page updates
 // itself every 5 minutes while open (no Refresh button, user 2026-11-13 Q1 a).
+import { certificatesShown, shownSummary } from '../../core/tenant/certificates';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -64,7 +65,9 @@ export class DashboardComponent {
   protected readonly hiding = signal(false);
   protected readonly helpOpen = signal(false);
   /** Sections of the "How these numbers work" panel (OP111). */
-  protected readonly helpSections = view.HELP_SECTIONS;
+  /** SW56: false = no tile, link, row or text names certificates. */
+  protected readonly certificates = certificatesShown();
+  protected readonly helpSections = view.helpSections();
   /** Ticks every 30 s so "Updated 2 min ago" and day counts stay right. */
   protected readonly now = signal(new Date());
   /** Remind buttons on New joiners: per person, while sending / after. */
@@ -108,8 +111,10 @@ export class DashboardComponent {
       { key: 'signed_in', label: 'People who signed in', value: `${k.learners_active_this_month.value}`, trend: t(k.learners_active_this_month), route: '/users' },
       { key: 'courses', label: 'Active courses', value: `${k.active_courses.value}`, trend: t(k.active_courses), route: '/courses' },
       { key: 'completions', label: 'Completions', value: `${k.course_completions_this_month.value}`, trend: t(k.course_completions_this_month), route: '/reports/learner-progress' },
-      { key: 'certs', label: 'Certificates', value: `${k.certificates_issued_this_month.value}`, trend: t(k.certificates_issued_this_month), route: '/reports/certificate-issuance' },
     ];
+    if (this.certificates) {
+      tiles.push({ key: 'certs', label: 'Certificates', value: `${k.certificates_issued_this_month.value}`, trend: t(k.certificates_issued_this_month), route: '/reports/certificate-issuance' });
+    }
     if (s.on_time_rate) {
       const r = s.on_time_rate;
       tiles.push({ key: 'on_time', label: 'On-time rate', value: r.value == null ? 'Not yet' : `${r.value}%`, trend: view.onTimeTrend(r), route: '/reports/overdue-at-risk' });
@@ -138,7 +143,7 @@ export class DashboardComponent {
     { route: '/reports', icon: 'pi-chart-bar', title: 'Reports Hub', line: 'Progress and exports' },
     { route: '/audit', icon: 'pi-history', title: 'Audit log', line: 'Who changed what' },
     { route: '/settings', icon: 'pi-cog', title: 'General', line: 'Branding and security' },
-    { route: '/settings/certificates', icon: 'pi-verified', title: 'Certificates', line: 'Template and signatories' },
+    ...(this.certificates ? [{ route: '/settings/certificates', icon: 'pi-verified', title: 'Certificates', line: 'Template and signatories' }] : []),
     { route: '/notifications-settings', icon: 'pi-bell', title: 'Notifications', line: 'Bell notices on or off' },
   ];
 
@@ -250,7 +255,7 @@ export class DashboardComponent {
     if (!quiet) this.error.set(false);
     const slowTimer = setTimeout(() => this.slow.set(true), SLOW_AFTER_MS);
     try {
-      this.summary.set(await this.api.getSummary());
+      this.summary.set(shownSummary(await this.api.getSummary()));
       this.updateFailed.set(false);
       this.error.set(false);
     } catch {

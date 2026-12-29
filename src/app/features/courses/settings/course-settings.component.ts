@@ -1,4 +1,5 @@
 // src/app/features/courses/settings/course-settings.component.ts
+import { certificatesShown } from '../../../core/tenant/certificates';
 import { Component, EventEmitter, Input, OnInit, Output, WritableSignal, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ConfirmationService } from 'primeng/api';
@@ -145,6 +146,8 @@ export class CourseSettingsComponent implements OnInit {
   readonly signatoryTitle = signal('');
 
   // M6 certificate config
+  /** SW56: off in this client copy (build setting). The saved choice of a course is left as it is. */
+  protected readonly certificates = certificatesShown();
   readonly issuesCert = signal(true);
   readonly advancedOpen = signal(false);
   readonly ovrTitle = signal('');
@@ -201,11 +204,11 @@ export class CourseSettingsComponent implements OnInit {
     this.ovrSubtitle.set(c.certificate_template_override_subtitle ?? '');
     this.ovrSignatoryId.set(c.certificate_signatory_override_id ?? '');
     this.advancedOpen.set(!!(c.certificate_template_override_title || c.certificate_template_override_subtitle || c.certificate_signatory_override_id));
-    if (this.isAdmin) try {
+    if (this.isAdmin && this.certificates) try {
       const tpl = await this.certApi.getTemplate();
       this.certTemplate.set(tpl);
     } catch { /* non-fatal */ }
-    if (this.isAdmin) try {
+    if (this.isAdmin && this.certificates) try {
       const sigs = await this.certApi.listSignatories(false);
       this.sigOptions.set(sigs.signatories.map((s) => ({ label: `${s.full_name}, ${s.designation}`, value: s.id })));
     } catch { /* non-fatal */ }

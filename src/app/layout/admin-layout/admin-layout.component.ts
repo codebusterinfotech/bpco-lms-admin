@@ -18,6 +18,7 @@ import { GuideNewsService } from '../../features/guide/guide-news';
 import { ExportToastStackComponent } from '../../shared/export-toast/export-toast-stack.component';
 import { NotificationsApiService, AdminNotification } from '../../core/api/notifications.api.service';
 import { NotificationStreamKeeper } from './notification-stream-keeper';
+import { certificatesShown } from '../../core/tenant/certificates';
 import { placeDesignations } from '../../core/tenant/place-designations';
 
 interface NavItem {
@@ -138,7 +139,7 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
         label: 'Settings',
         items: [
           { label: 'General', key: 'settings', route: '/settings' }, // LF57: same name as its breadcrumb
-          { label: 'Certificates', key: 'certificates', route: '/settings/certificates' },
+          ...(certificatesShown() ? [{ label: 'Certificates', key: 'certificates', route: '/settings/certificates' }] : []), // SW56
           { label: 'Notifications', key: 'notifsettings', route: '/notifications-settings' }, // LF15
           { label: 'Security', key: 'security', route: '/settings/security' },
         ],

@@ -4,6 +4,8 @@
 // signed out, sign-in links stop, taken out of every cohort, no longer department head;
 // enrolments, progress and certificates are kept. Reactivating puts back neither (user 2a).
 
+import { certificatesShown } from '../core/tenant/certificates';
+
 export const ROLE_LABEL: Readonly<Record<string, string>> = {
   tenant_admin: 'Workspace Admin',
   manager: 'Manager',
@@ -16,15 +18,16 @@ export function roleLabel(role: string): string {
   return ROLE_LABEL[role] ?? role;
 }
 
-const DEACTIVATE_EFFECTS =
-  'Their enrolments, progress and certificates are kept. They are taken out of every cohort and are no longer a department head. Reactivating does not put these back, so add them again by hand.';
+const deactivateEffects = () =>
+  (certificatesShown() ? 'Their enrolments, progress and certificates are kept.' : 'Their enrolments and progress are kept.') +
+  ' They are taken out of every cohort and are no longer a department head. Reactivating does not put these back, so add them again by hand.';
 
 export function deactivateOneMessage(name: string): string {
-  return `Deactivate ${name}? They are signed out at once and can't sign in until reactivated. ${DEACTIVATE_EFFECTS}`;
+  return `Deactivate ${name}? They are signed out at once and can't sign in until reactivated. ${deactivateEffects()}`;
 }
 
 export function deactivateManyMessage(count: number): string {
-  return `Deactivate ${count} selected ${count === 1 ? 'person' : 'people'}? They are signed out at once and can't sign in until reactivated. ${DEACTIVATE_EFFECTS}`;
+  return `Deactivate ${count} selected ${count === 1 ? 'person' : 'people'}? They are signed out at once and can't sign in until reactivated. ${deactivateEffects()}`;
 }
 
 /** OP157 (user 1b): there is no un-archive, so both Archive buttons (list row and Edit page) say so. */

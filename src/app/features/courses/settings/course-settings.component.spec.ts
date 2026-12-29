@@ -9,6 +9,7 @@ import { CoursesApiService } from '../../../core/api/courses.api.service';
 import { DesignationDto, DesignationsApiService } from '../../../core/api/designations.api.service';
 import { UsersApiService } from '../../../core/api/users.api.service';
 import { AuthService } from '../../../core/auth/auth.service';
+import { environment } from '../../../../environments/environment';
 import { CourseSettingsComponent } from './course-settings.component';
 
 const LIST: DesignationDto[] = [
@@ -214,5 +215,24 @@ describe('CourseSettingsComponent: Audience (SW24)', () => {
     expect(page.update).toHaveBeenNthCalledWith(2, 'c1', { audience_designation_ids: [2, 14] });
     expect(page.box('audience-designation-14').checked).toBe(true);
     expect(page.box('audience-designation-2').checked).toBe(true);
+  });
+
+  it('CAU-F11 SW56: without certificates the page has no Certificate section or link and asks nothing about them; the rest stays', async () => {
+    const rail = (el: HTMLElement) => [...el.querySelectorAll('.rail-item')].map((b) => b.textContent?.trim());
+    environment.certificates = false;
+    try {
+      const page = await open({ admin: true, course: course({ issues_certificate: true }) });
+      expect(rail(page.el)).toEqual(['General', 'Audience', 'Delivery & drip', 'Completion', 'Danger zone']);
+      expect(page.el.querySelector('#set-certificate')).toBeNull();
+      expect(page.el.textContent).not.toMatch(/certificate/i);
+      expect(TestBed.inject(CertificatesApiService).getTemplate).not.toHaveBeenCalled();
+      expect(page.el.querySelector('#set-danger')).not.toBeNull();
+    } finally {
+      environment.certificates = true;
+    }
+    TestBed.resetTestingModule();
+    const normal = await open({ admin: true });
+    expect(rail(normal.el)).toContain('Certificate');
+    expect(normal.el.querySelector('#set-certificate')).not.toBeNull();
   });
 });

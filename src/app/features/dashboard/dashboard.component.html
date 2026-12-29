@@ -79,7 +79,7 @@
     }
 
     <!-- ============ Row 1: Key numbers strip (user 2026-11-14: DEV style, 4 tiles, 1b) ============ -->
-    <section class="kpis" aria-label="Key numbers this month" data-testid="key-numbers">
+    <section class="kpis" [class.kpis--3]="!certificates" aria-label="Key numbers this month" data-testid="key-numbers">
       @if (!s.kpis) {
         <div class="card fail"><span>Could not load the key numbers.</span><button type="button" class="btn" [disabled]="loading()" (click)="retry()">Try again</button></div>
       } @else {
@@ -201,7 +201,7 @@
             @if (showSetup()) {
               <div><b>Nothing waiting yet</b><span>Overdue learners, pending invites and old drafts will show here once you have them.</span></div>
             } @else {
-              <div><b>All clear</b><span>No overdue learners, pending invites, old drafts or expiring certificates. They will show here when they come up.</span></div>
+              <div><b>All clear</b><span>No overdue learners, pending invites{{ certificates ? ', old drafts or expiring certificates' : ' or old drafts' }}. They will show here when they come up.</span></div>
             }
           </div>
         } @else {

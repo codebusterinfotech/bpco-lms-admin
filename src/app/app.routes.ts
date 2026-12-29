@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { AuthLayoutComponent } from './layout/auth-layout/auth-layout.component';
 import { AdminLayoutComponent } from './layout/admin-layout/admin-layout.component';
 import { adminRoleGuard, adminOnlyGuard, auditGuard, courseAuthorGuard, guestGuard, managerGuard, pausedPageGuard } from './core/auth/role.guard';
+import { certificatesGuard } from './core/tenant/certificates';
 import { pendingChangesGuard } from './core/guards/pending-changes.guard';
 
 export const routes: Routes = [
@@ -216,6 +217,7 @@ export const routes: Routes = [
       {
         path: 'reports/certificate-issuance',
         title: 'Certificate Issuance · ElevityHub Admin',
+        canActivate: [certificatesGuard('/reports')], // SW56
         loadComponent: () =>
           import('./features/certificates/certificate-issuance-report.component').then((m) => m.CertificateIssuanceReportComponent),
       },
@@ -237,7 +239,7 @@ export const routes: Routes = [
       {
         path: 'settings/certificates',
         title: 'Certificates · ElevityHub Admin',
-        canActivate: [adminOnlyGuard],
+        canActivate: [certificatesGuard('/settings'), adminOnlyGuard] /* SW56 */,
         loadComponent: () =>
           import('./features/certificates/certificates-settings.component').then((m) => m.CertificatesSettingsComponent),
       },

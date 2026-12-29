@@ -5,9 +5,10 @@
 // admin-enrolments.service.ts (only published courses can be assigned; Re-enrol refused while a newer
 // enrolment is active, OP144), certificate-issuer.service.ts and certificates-settings (waiting with no
 // default signatory; issued once one is set).
+import { forCertificates } from './guide-certificates';
 import { GuideFix } from './guide.types';
 
-export const GUIDE_FIXES: readonly GuideFix[] = [
+export const GUIDE_FIXES: readonly GuideFix[] = forCertificates([
   {
     id: 'cant-open-admin', topic: 'getting-around', roles: ['admin', 'instructor', 'manager'],
     question: "I can't open the admin panel",
@@ -151,9 +152,9 @@ export const GUIDE_FIXES: readonly GuideFix[] = [
     why: 'Learners have already answered it, and their attempts keep their answers.',
     fix: 'Edit its text or options instead.',
   },
-];
+]);
 
 /** Fixes shown on the Guide home. */
-export const GUIDE_HOME_FIXES: readonly string[] = ['cant-open-admin', 'cant-assign', 're-enrol-greyed', 'certificate-waiting'];
+export const GUIDE_HOME_FIXES: readonly string[] = forCertificates(['cant-open-admin', 'cant-assign', 're-enrol-greyed', 'certificate-waiting']);
 
 export const guideFix = (id: string): GuideFix | undefined => GUIDE_FIXES.find((f) => f.id === id);

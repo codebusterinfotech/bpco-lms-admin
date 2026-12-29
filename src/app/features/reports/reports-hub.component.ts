@@ -1,4 +1,5 @@
 // src/app/features/reports/reports-hub.component.ts
+import { certificatesShown } from '../../core/tenant/certificates';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { Router } from '@angular/router';
@@ -41,6 +42,7 @@ export class ReportsHubComponent implements OnInit {
     if (!this.auth.isAdminRole) {
       this.tiles.update((ts) => ts.filter((t) => t.type !== 'department-summary'));
     }
+    if (!certificatesShown()) this.tiles.update((ts) => ts.filter((t) => t.type !== 'certificate-issuance')); // SW56
     if (this.showSnapshot) await this.loadSnapshot();
     void this.loadCounts();
     void this.loadExports();
