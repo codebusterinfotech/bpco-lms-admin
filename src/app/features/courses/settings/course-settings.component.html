@@ -158,29 +158,64 @@
 
       <!-- SW62: an untick stays readable here, with who had the course. -->
       <div class="tick-log" role="region" aria-labelledby="cst-audience-history-label" data-testid="audience-history">
-        <div id="cst-audience-history-label" class="tick-log__title">History</div>
+        <div class="tick-group__head">
+          <span id="cst-audience-history-label" class="tick-log__title">History</span>
+          @if (history()?.length; as n) { <span class="tick-group__summary" data-testid="audience-history-count">{{ n }} {{ n === 1 ? 'change' : 'changes' }}</span> }
+        </div>
         <div class="field__hint">{{ historyHint }}</div>
         @if (historyFailed()) {
           <div class="tick-group__error" role="alert" data-testid="audience-history-error">Could not load the history. Reload the page to try again.</div>
         } @else if (history(); as items) {
-          <ul class="tick-log__list">
-            @for (h of historyShown(); track h.id) {
-              <li class="tick-log__item" data-testid="audience-history-item">
-                @for (line of historyLines(h); track line) { <div class="tick-log__what">{{ line }}</div> }
-                <div class="tick-log__result">{{ historyResult(h) }}</div>
-                <div class="tick-log__meta">{{ historyMeta(h) }}</div>
-                @if (h.given_to || h.taken_back_from) {
-                  <details class="tick-log__names">
-                    <summary>Show names</summary>
-                    @if (h.given_to) { <div>Given to: {{ h.given_to }}</div> }
-                    @if (h.taken_back_from) { <div>Taken back from: {{ h.taken_back_from }}</div> }
-                  </details>
-                }
-              </li>
-            } @empty {
-              <li class="tick-log__empty" data-testid="audience-history-empty">No changes yet.</li>
-            }
-          </ul>
+          @for (g of historyDays(); track g.day) {
+            <div class="tick-log__day" data-testid="audience-history-day">{{ g.day }}</div>
+            <ul class="tick-log__list">
+              @for (h of g.items; track h.id) {
+                <li class="tick-log__item" [class]="'tick-log__item--' + historyKind(h)" [attr.data-kind]="historyKind(h)" data-testid="audience-history-item">
+                  <span class="tick-log__mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+                      @switch (historyKind(h)) {
+                        @case ('on') { <path d="M12 5v14M5 12h14" /> }
+                        @case ('off') { <path d="M5 12h14" /> }
+                        @default { <path d="M12 3v10M7 8h10M7 19h10" /> }
+                      }
+                    </svg>
+                  </span>
+                  <div class="tick-log__body">
+                    <div class="tick-log__main">
+                      <div class="tick-log__what">
+                        @if (h.ticked) {
+                          <div class="tick-log__line"><span class="tick-log__verb">Ticked</span>&ngsp;@for (n of historyNames(h.ticked); track $index) {<span class="tick-log__chip tick-log__chip--on">{{ n }}</span>&ngsp;}</div>
+                        }
+                        @if (h.unticked) {
+                          <div class="tick-log__line"><span class="tick-log__verb">Tick taken off</span>&ngsp;@for (n of historyNames(h.unticked); track $index) {<span class="tick-log__chip tick-log__chip--off">{{ n }}</span>&ngsp;}</div>
+                        }
+                        @if (!h.ticked && !h.unticked) {
+                          <div class="tick-log__line"><span class="tick-log__verb">{{ h.given ? 'Given by designation' : 'Taken back by designation' }}</span></div>
+                        }
+                      </div>
+                      <div class="tick-log__effects">
+                        @if (h.given) { <span class="tick-log__effect tick-log__effect--on">Given to {{ historyPeople(h.given) }}</span> }
+                        @if (h.taken_back) { <span class="tick-log__effect tick-log__effect--off">Taken back from {{ historyPeople(h.taken_back) }}</span> }
+                        @if (!h.given && !h.taken_back) { <span class="tick-log__effect">Nobody got or lost the course</span> }
+                      </div>
+                    </div>
+                    <div class="tick-log__meta"><span class="tick-log__time">{{ historyTime(h) }}</span> · {{ h.by ?? 'Automatic' }}</div>
+                    @if (h.given_to || h.taken_back_from) {
+                      <details class="tick-log__names">
+                        <summary>Show names</summary>
+                        <div class="tick-log__people">
+                          @if (h.given_to) { <div><strong>Given to:</strong> {{ h.given_to }}</div> }
+                          @if (h.taken_back_from) { <div><strong>Taken back from:</strong> {{ h.taken_back_from }}</div> }
+                        </div>
+                      </details>
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+          } @empty {
+            <div class="tick-log__empty" data-testid="audience-history-empty">No changes yet.</div>
+          }
           @if (items.length > historyShort) {
             <button type="button" class="tick-log__more" data-testid="audience-history-more" (click)="historyAll.set(!historyAll())">{{ historyAll() ? 'Show fewer' : 'Show all ' + items.length }}</button>
           }

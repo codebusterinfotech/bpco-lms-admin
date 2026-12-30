@@ -258,16 +258,16 @@ describe('CourseSettingsComponent: Audience (SW24)', () => {
     const [auto, off, on] = items(page.el);
     expect(auto).toContain('Given by designation');
     expect(auto).toContain('Automatic');
-    expect(off).toContain('Tick taken off: SahSanyojak');
-    expect(off).toContain('Taken back from 2 people.');
+    expect(off).toContain('Tick taken off SahSanyojak');
+    expect(off).toContain('Taken back from 2 people');
     expect(off).toContain('Taken back from: P One, P Two');
-    expect(off).toMatch(/30 Dec 2026.*Asha Admin/);
-    expect(on).toContain('Ticked: Male, SahSanyojak');
-    expect(on).toContain('Nobody got or lost the course.');
+    expect(off).toContain('Asha Admin');
+    expect(on).toContain('Ticked Male SahSanyojak');
+    expect(on).toContain('Nobody got or lost the course');
     history.unshift(entry({ id: 'h4', ticked: 'Pujya Sant', given: 1, given_to: 'P Four' }));
     await page.tick('audience-designation-14', true);
-    expect(items(page.el)[0]).toContain('Ticked: Pujya Sant');
-    expect(items(page.el)[0]).toContain('Given to 1 person.');
+    expect(items(page.el)[0]).toContain('Ticked Pujya Sant');
+    expect(items(page.el)[0]).toContain('Given to 1 person');
   });
 
   it('CAU-F16 SW62: the history shows five entries until "Show all", says when it is empty and when it cannot load', async () => {
@@ -284,6 +284,32 @@ describe('CourseSettingsComponent: Audience (SW24)', () => {
     const failed = await open({ historyFails: true });
     expect(failed.text('audience-history-error')).toContain('Could not load the history');
     expect(failed.designationBoxes()).toHaveLength(3);
+  });
+
+  it('CAU-F18 SW66: the history is grouped by day, each name is a chip, and a mark says given, taken back or both', async () => {
+    const now = new Date();
+    const old = new Date(2025, 0, 5, 9, 28);
+    const page = await open({
+      history: [
+        entry({ id: 'h4', at: now.toISOString(), ticked: 'Male, SahSanyojak', given: 2, given_to: 'P One, P Two' }),
+        entry({ id: 'h3', at: now.toISOString(), unticked: 'Female', taken_back: 1, taken_back_from: 'P Three' }),
+        entry({ id: 'h2', at: old.toISOString(), ticked: 'Ayojak', unticked: 'Pujya Sant', given: 1, taken_back: 1 }),
+        entry({ id: 'h1', at: old.toISOString(), ticked: 'Male' }),
+      ],
+    });
+    const all = (sel: string, root: Element = page.el) => [...root.querySelectorAll(sel)].map((e) => e.textContent?.trim() ?? '');
+    const days = all('[data-testid="audience-history-day"]');
+    expect(days).toHaveLength(2);
+    expect(days[0]).toMatch(/^Today, /);
+    expect(days[1]).toBe('5 Jan 2025');
+    expect(page.text('audience-history-count')).toBe('4 changes');
+    const rows = [...page.el.querySelectorAll('[data-testid="audience-history-item"]')];
+    expect(rows.map((r) => r.getAttribute('data-kind'))).toEqual(['on', 'off', 'both', 'on']);
+    expect(all('.tick-log__chip--on', rows[0])).toEqual(['Male', 'SahSanyojak']);
+    expect(all('.tick-log__chip--off', rows[1])).toEqual(['Female']);
+    expect(all('.tick-log__effect', rows[2])).toEqual(['Given to 1 person', 'Taken back from 1 person']);
+    expect(all('.tick-log__effect', rows[3])).toEqual(['Nobody got or lost the course']);
+    expect(all('.tick-log__time', rows[3])[0]).toBe('9:28 am');
   });
 
   it('CAU-F17 SW64: designations without a gender tick warn that nobody gets the course; a gender tick takes the warning away', async () => {

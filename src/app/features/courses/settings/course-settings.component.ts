@@ -148,6 +148,16 @@ export class CourseSettingsComponent implements OnInit {
   readonly historyAll = signal(false);
   readonly historyShort = 5;
   readonly historyShown = computed(() => (this.historyAll() ? (this.history() ?? []) : (this.history() ?? []).slice(0, this.historyShort)));
+  /** SW66: the shown entries under their day, newest first. */
+  readonly historyDays = computed(() => {
+    const days: { day: string; items: AudienceHistoryItem[] }[] = [];
+    for (const h of this.historyShown()) {
+      const day = this.historyDay(h.at);
+      if (days.at(-1)?.day === day) days.at(-1)!.items.push(h);
+      else days.push({ day, items: [h] });
+    }
+    return days;
+  });
   readonly historyHint = 'Who ticked a designation or gender or took the tick off, when, and who got or lost the course by it. Kept for 24 months.';
   /** Audience saves go one after another, so a quick second tick never overtakes the first. */
   private audienceQueue: Promise<void> = Promise.resolve();
@@ -461,21 +471,34 @@ export class CourseSettingsComponent implements OnInit {
     }
   }
 
-  /** "Ticked: SahSanyojak" and "Tick taken off: Male"; without a tick change, what happened by itself. */
-  historyLines(h: AudienceHistoryItem): string[] {
-    const lines = [h.ticked ? `Ticked: ${h.ticked}` : '', h.unticked ? `Tick taken off: ${h.unticked}` : ''].filter(Boolean);
-    return lines.length ? lines : [h.given ? 'Given by designation' : 'Taken back by designation'];
+  /** "Today, 30 Dec 2026", "Yesterday, ..." or only the date. */
+  private historyDay(at: string): string {
+    const day = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    const date = day(new Date(at));
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    return date === day(new Date()) ? `Today, ${date}` : date === day(yesterday) ? `Yesterday, ${date}` : date;
   }
 
-  historyResult(h: AudienceHistoryItem): string {
-    const people = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
-    const parts = [h.given ? `Given to ${people(h.given)}.` : '', h.taken_back ? `Taken back from ${people(h.taken_back)}.` : ''].filter(Boolean);
-    return parts.join(' ') || 'Nobody got or lost the course.';
+  /** The mark of an entry: a tick on (or a course given by itself), a tick off (or taken back), or both. */
+  historyKind(h: AudienceHistoryItem): 'on' | 'off' | 'both' {
+    const ticks = !!h.ticked || !!h.unticked;
+    const on = ticks ? !!h.ticked : h.given > 0;
+    const off = ticks ? !!h.unticked : h.taken_back > 0;
+    return on && off ? 'both' : off ? 'off' : 'on';
   }
 
-  historyMeta(h: AudienceHistoryItem): string {
-    const at = new Date(h.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
-    return `${at} · ${h.by ?? 'Automatic'}`;
+  /** "Male, SahSanyojak" as single names, one chip each. */
+  historyNames(list: string): string[] {
+    return list.split(', ');
+  }
+
+  historyPeople(n: number): string {
+    return `${n} ${n === 1 ? 'person' : 'people'}`;
+  }
+
+  historyTime(h: AudienceHistoryItem): string {
+    return new Date(h.at).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true });
   }
 
   isDesignationTicked(id: number): boolean { return this.tickedDesignations().has(id); }
