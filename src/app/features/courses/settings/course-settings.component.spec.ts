@@ -228,7 +228,7 @@ describe('CourseSettingsComponent: Audience (SW24)', () => {
     expect(page.text('audience-result')).toBe('The course was given to 4 people.');
     answer({ added: 0, removed: 1 });
     await page.tick('audience-designation-14', false);
-    expect(page.text('audience-result')).toBe('It was taken back from 1 person who had not opened it.');
+    expect(page.text('audience-result')).toBe('It was taken back from 1 person.');
     answer({ added: 0, removed: 0 });
     await page.tick('audience-designation-2', true);
     expect(page.text('audience-result')).toBe('Saved. Nobody new got the course.');

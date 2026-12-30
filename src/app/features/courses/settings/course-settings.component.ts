@@ -138,7 +138,7 @@ export class CourseSettingsComponent implements OnInit {
   /** SW64: a designation is ticked, but without a gender it gives the course to nobody. */
   readonly genderMissing = computed(() => this.audienceDesignationIds().length > 0 && !this.audienceGenders().length);
   readonly audienceNote = 'Everybody with a ticked designation and a ticked gender gets this course, also people who get the designation later. You can still give it to other people on the Enrolments tab.';
-  readonly designationsHint = 'A tick gives the course to its people at once. Taking a tick off takes the course back from people who have not opened it; whoever opened it keeps it. No tick: nobody gets it by a designation.';
+  readonly designationsHint = 'A tick gives the course to its people at once. Taking a tick off hides the course from them, also from people who started or finished it. Their progress is kept and comes back when you tick again. No tick: nobody gets it by a designation.';
   readonly gendersHint = 'Tick Male, Female or both: only people of a ticked gender in the ticked designations get the course. No tick: nobody gets it by a designation.';
   /** SW61: what the last tick did, for the line under the note. */
   readonly audienceResult = signal<string | null>(null);
@@ -551,7 +551,7 @@ export class CourseSettingsComponent implements OnInit {
     const people = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
     const parts = [
       change.added ? `The course was given to ${people(change.added)}.` : '',
-      change.removed ? `It was taken back from ${people(change.removed)} who had not opened it.` : '',
+      change.removed ? `It was taken back from ${people(change.removed)}.` : '',
     ].filter(Boolean);
     return parts.join(' ') || 'Saved. Nobody new got the course.';
   }
