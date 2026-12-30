@@ -75,7 +75,7 @@ export interface CourseDetail extends CourseListItem {
   audience_designation_ids?: number[];
   /** SW61: only in the answer to a save of the ticks: how many people got or lost the course. */
   audience_change?: { added: number; removed: number };
-  /** SW24: the genders the course is for; empty means everyone. */
+  /** SW24: the genders the course is for; SW64: empty means nobody gets it by a tick. */
   audience_genders?: AudienceGender[];
   drip_mode: string;
   /** LF4: 'module' or 'lesson' in the scheduled modes. */
@@ -402,7 +402,7 @@ export type UpdateCoursePayload = Partial<{
   re_enrolment_policy: string;
   /** SEC69: what a cancelled or expired enrolment can still open. */
   closed_access?: 'completed_only' | 'all' | 'none';
-  /** SW24: who the course is for. A sent list takes the place of the saved one; no designation: nobody gets it by a tick, no gender: everyone. */
+  /** SW24: who the course is for. A sent list takes the place of the saved one; no designation or no gender: nobody gets it by a tick. */
   audience_designation_ids: number[];
   audience_genders: AudienceGender[];
   drip_mode: string;

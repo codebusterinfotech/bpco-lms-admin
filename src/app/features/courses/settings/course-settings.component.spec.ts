@@ -99,9 +99,9 @@ describe('CourseSettingsComponent: Audience (SW24)', () => {
     expect(labels).toEqual(['Pujya Sant પૂજ્ય સંત', 'Department Admin Aheval Admin', 'Country Coordinator']);
     expect(page.designationBoxes().map((b) => b.checked)).toEqual([false, false, false]);
     expect(page.text('audience-designations-summary')).toBe('None ticked');
-    expect(page.text('audience-genders-summary')).toBe('Everyone');
+    expect(page.text('audience-genders-summary')).toBe('None ticked');
     expect(page.text('audience-note')).toBe(
-      'Everybody with a ticked designation gets this course, also people who get the designation later. You can still give it to other people on the Enrolments tab.',
+      'Everybody with a ticked designation and a ticked gender gets this course, also people who get the designation later. You can still give it to other people on the Enrolments tab.',
     );
     // The jump-to rail has the section.
     expect([...page.el.querySelectorAll('.rail-item')].map((b) => b.textContent?.trim())).toContain('Audience');
@@ -238,7 +238,7 @@ describe('CourseSettingsComponent: Audience (SW24)', () => {
   });
 
   it('CAU-F14 SW61: a tick on a draft says the course is given when it is published', async () => {
-    const page = await open({ course: course({ status: 'draft' }) });
+    const page = await open({ course: course({ status: 'draft', audience_genders: ['male', 'female'] }) });
     await page.tick('audience-designation-14', true);
     expect(page.text('audience-result')).toBe('The course is a draft. These people get it when you publish it.');
   });
@@ -284,6 +284,20 @@ describe('CourseSettingsComponent: Audience (SW24)', () => {
     const failed = await open({ historyFails: true });
     expect(failed.text('audience-history-error')).toContain('Could not load the history');
     expect(failed.designationBoxes()).toHaveLength(3);
+  });
+
+  it('CAU-F17 SW64: designations without a gender tick warn that nobody gets the course; a gender tick takes the warning away', async () => {
+    const page = await open({ course: course({ status: 'draft', audience_designation_ids: [2] }) });
+    expect(page.text('audience-no-gender')).toBe('No gender is ticked, so nobody gets this course by a designation. Tick Male, Female or both.');
+    await page.tick('audience-designation-14', true);
+    expect(page.text('audience-result')).toBe('');
+    await page.tick('audience-gender-female', true);
+    expect(page.text('audience-no-gender')).toBeNull();
+    expect(page.text('audience-result')).toBe('The course is a draft. These people get it when you publish it.');
+    await page.tick('audience-gender-female', false);
+    expect(page.text('audience-genders-summary')).toBe('None ticked');
+    TestBed.resetTestingModule();
+    expect((await open()).text('audience-no-gender')).toBeNull();
   });
 
   it('CAU-F12 SW57: Audience shows Gender first (Male, Female), then Designations', async () => {

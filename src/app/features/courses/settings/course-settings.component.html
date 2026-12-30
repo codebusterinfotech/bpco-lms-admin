@@ -105,6 +105,9 @@
       </div>
       <div class="audience-note" role="note" data-testid="audience-note">{{ audienceNote }}</div>
       <div class="audience-result" role="status" data-testid="audience-result">{{ audienceResult() }}</div>
+      @if (genderMissing()) {
+        <div class="audience-warn" role="alert" data-testid="audience-no-gender">No gender is ticked, so nobody gets this course by a designation. Tick Male, Female or both.</div>
+      }
 
       <div class="tick-group" role="group" aria-labelledby="cst-audience-genders-label">
         <div class="tick-group__head">
