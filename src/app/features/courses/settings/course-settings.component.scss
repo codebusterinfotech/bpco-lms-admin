@@ -128,6 +128,7 @@
 
 /* SW24 Audience: tick lists for the designations and the genders a course is for */
 .audience-note { margin-bottom: 1rem; padding: 0.625rem 0.75rem; background: var(--color-surface-alt); border: 1px solid var(--color-border); border-radius: 8px; color: var(--color-text-muted); font-size: 0.8125rem; line-height: 1.45; }
+.audience-result:not(:empty) { margin-bottom: 1rem; padding: 0.625rem 0.75rem; background: var(--color-primary-soft); color: var(--color-primary); border-radius: 8px; font-size: 0.8125rem; font-weight: 600; }
 .tick-group { margin-bottom: 1.25rem; &:last-child { margin-bottom: 0; } }
 .tick-group__head { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; .field__label { margin-bottom: 0; } }
 .tick-group__summary { padding: 0.125rem 0.5rem; border-radius: 999px; background: var(--color-primary-soft); color: var(--color-primary); font-size: 0.6875rem; font-weight: 600; }

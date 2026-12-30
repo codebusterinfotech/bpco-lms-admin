@@ -94,7 +94,7 @@
       </div>
     </section>
 
-    <!-- Audience (SW24): who the course is meant for. It marks only; it does not limit enrolment. -->
+    <!-- Audience (SW24, SW61): people of a ticked designation get the course by themselves. -->
     <section class="setting-card" id="set-audience">
       <div class="section-head">
         <div>
@@ -104,6 +104,7 @@
         </div>
       </div>
       <div class="audience-note" role="note" data-testid="audience-note">{{ audienceNote }}</div>
+      <div class="audience-result" role="status" data-testid="audience-result">{{ audienceResult() }}</div>
 
       <div class="tick-group" role="group" aria-labelledby="cst-audience-genders-label">
         <div class="tick-group__head">

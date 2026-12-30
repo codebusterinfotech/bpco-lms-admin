@@ -5,7 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 export type EnrolmentStatus = 'active' | 'completed' | 'expired' | 'cancelled';
-export type EnrolmentSource = 'individual' | 'department' | 'cohort' | 'auto_renew' | 'manager' | 'self';
+export type EnrolmentSource = 'individual' | 'department' | 'cohort' | 'auto_renew' | 'manager' | 'self' | 'audience';
 export type DueDateMode = 'relative' | 'absolute' | 'course_default' | 'none';
 
 export interface EnrolmentRef {

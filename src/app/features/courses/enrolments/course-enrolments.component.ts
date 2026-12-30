@@ -92,6 +92,7 @@ export class CourseEnrolmentsComponent implements OnInit {
     { label: 'Cohort', value: 'cohort' },
     { label: 'Department', value: 'department' },
     { label: 'Auto renew', value: 'auto_renew' },
+    { label: 'By designation', value: 'audience' }, // SW61
   ];
   readonly departmentOptions = signal<Opt[]>([{ label: 'All departments', value: null }]);
 
@@ -321,12 +322,14 @@ export class CourseEnrolmentsComponent implements OnInit {
       case 'auto_renew': return 'Auto renew';
       case 'self': return 'Self';
       case 'manager': return 'Manager';
+      case 'audience': return 'By designation'; // SW61
       default: return row.source_type;
     }
   }
   sourceClass(row: EnrolmentListItem): string {
     switch (row.source_type) {
       case 'cohort': return 'src--cohort';
+      case 'audience':
       case 'department': return 'src--department';
       case 'auto_renew': return 'src--autorenew';
       default: return 'src--individual';

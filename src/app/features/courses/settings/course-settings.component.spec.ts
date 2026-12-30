@@ -97,10 +97,10 @@ describe('CourseSettingsComponent: Audience (SW24)', () => {
     // The second name is shown only when it differs from the first.
     expect(labels).toEqual(['Pujya Sant પૂજ્ય સંત', 'Department Admin Aheval Admin', 'Country Coordinator']);
     expect(page.designationBoxes().map((b) => b.checked)).toEqual([false, false, false]);
-    expect(page.text('audience-designations-summary')).toBe('Every designation');
+    expect(page.text('audience-designations-summary')).toBe('None ticked');
     expect(page.text('audience-genders-summary')).toBe('Everyone');
     expect(page.text('audience-note')).toBe(
-      'This marks who the course is meant for. It does not limit who can be enrolled, and it does not hide the course from anyone.',
+      'Everybody with a ticked designation gets this course, also people who get the designation later. You can still give it to other people on the Enrolments tab.',
     );
     // The jump-to rail has the section.
     expect([...page.el.querySelectorAll('.rail-item')].map((b) => b.textContent?.trim())).toContain('Audience');
@@ -141,7 +141,7 @@ describe('CourseSettingsComponent: Audience (SW24)', () => {
     expect(page.text('audience-genders-summary')).toBe('Male only');
   });
 
-  it('CAU-F05 SW24: "Clear all ticks" makes the course for every designation again', async () => {
+  it('CAU-F05 SW24: "Clear all ticks" leaves no designation ticked', async () => {
     const page = await open({ course: course({ audience_designation_ids: [2, 14] }) });
     const clear = page.el.querySelector<HTMLButtonElement>('[data-testid="audience-designations-clear"]')!;
     expect(clear.textContent?.trim()).toBe('Clear all ticks');
@@ -215,6 +215,31 @@ describe('CourseSettingsComponent: Audience (SW24)', () => {
     expect(page.update).toHaveBeenNthCalledWith(2, 'c1', { audience_designation_ids: [2, 14] });
     expect(page.box('audience-designation-14').checked).toBe(true);
     expect(page.box('audience-designation-2').checked).toBe(true);
+  });
+
+  it('CAU-F13 SW61: after a tick the page says how many people got the course, or lost it', async () => {
+    const page = await open({ course: course({ status: 'published' }) });
+    expect(page.text('audience-result')).toBe('');
+    const answer = (audience_change: { added: number; removed: number }) =>
+      page.update.mockImplementationOnce(async (_id: string, patch: UpdateCoursePayload) => course({ status: 'published', ...(patch as Partial<CourseDetail>), audience_change }));
+    answer({ added: 4, removed: 0 });
+    await page.tick('audience-designation-14', true);
+    expect(page.text('audience-result')).toBe('The course was given to 4 people.');
+    answer({ added: 0, removed: 1 });
+    await page.tick('audience-designation-14', false);
+    expect(page.text('audience-result')).toBe('It was taken back from 1 person who had not opened it.');
+    answer({ added: 0, removed: 0 });
+    await page.tick('audience-designation-2', true);
+    expect(page.text('audience-result')).toBe('Saved. Nobody new got the course.');
+    page.update.mockRejectedValueOnce({ code: 'x', message: 'No.' });
+    await page.tick('audience-designation-14', true);
+    expect(page.text('audience-result')).toBe('');
+  });
+
+  it('CAU-F14 SW61: a tick on a draft says the course is given when it is published', async () => {
+    const page = await open({ course: course({ status: 'draft' }) });
+    await page.tick('audience-designation-14', true);
+    expect(page.text('audience-result')).toBe('The course is a draft. These people get it when you publish it.');
   });
 
   it('CAU-F12 SW57: Audience shows Gender first (Male, Female), then Designations', async () => {

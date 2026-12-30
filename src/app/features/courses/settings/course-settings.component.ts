@@ -108,12 +108,12 @@ export class CourseSettingsComponent implements OnInit {
   readonly validityDays = signal<number | null>(null);
   readonly reEnrol = signal('none');
   readonly closedAccess = signal('completed_only');
-  // SW24 Audience: who the course is meant for. It marks only; it does not limit enrolment.
+  // SW24, SW61 Audience: the people of a ticked designation get the course by themselves (the API does it).
   /** The company's list of designations, in the order of the hierarchy number. */
   readonly designations = signal<DesignationDto[]>([]);
   readonly designationsLoading = signal(true);
   readonly designationsFailed = signal(false);
-  /** The ticked designations (the company's ids, ascending). Empty means every designation. */
+  /** The ticked designations (the company's ids, ascending). Empty: nobody gets the course by a tick. */
   readonly audienceDesignationIds = signal<number[]>([]);
   private readonly tickedDesignations = computed(() => new Set(this.audienceDesignationIds()));
   /** The ticked genders, Male first. Empty means everyone. */
@@ -124,7 +124,7 @@ export class CourseSettingsComponent implements OnInit {
   ];
   readonly designationsSummary = computed(() => {
     const ticked = this.audienceDesignationIds().length;
-    if (!ticked) return 'Every designation';
+    if (!ticked) return 'None ticked';
     const all = this.designations().length;
     return all ? `${ticked} of ${all} ticked` : `${ticked} ticked`;
   });
@@ -134,9 +134,11 @@ export class CourseSettingsComponent implements OnInit {
     if (g.length !== 1) return 'Everyone';
     return g[0] === 'male' ? 'Male only' : 'Female only';
   });
-  readonly audienceNote = 'This marks who the course is meant for. It does not limit who can be enrolled, and it does not hide the course from anyone.';
-  readonly designationsHint = 'Tick the designations this course is for. No tick means it is for every designation. Each tick is saved at once.';
-  readonly gendersHint = 'Tick one to mark the course for that gender only. No tick, or both ticked, means it is for everyone.';
+  readonly audienceNote = 'Everybody with a ticked designation gets this course, also people who get the designation later. You can still give it to other people on the Enrolments tab.';
+  readonly designationsHint = 'A tick gives the course to its people at once. Taking a tick off takes the course back from people who have not opened it; whoever opened it keeps it. No tick: nobody gets it by a designation.';
+  readonly gendersHint = 'Tick one to give the course only to that gender in the ticked designations. No tick, or both ticked, means everyone.';
+  /** SW61: what the last tick did, for the line under the note. */
+  readonly audienceResult = signal<string | null>(null);
   /** Audience saves go one after another, so a quick second tick never overtakes the first. */
   private audienceQueue: Promise<void> = Promise.resolve();
   private audienceSeq = 0;
@@ -473,8 +475,22 @@ export class CourseSettingsComponent implements OnInit {
     const seq = ++this.audienceSeq;
     this.audienceQueue = this.audienceQueue.then(async () => {
       await this.savePatch(patch); // never throws: it shows the error itself
+      this.audienceResult.set(this.error() ? null : this.audienceText());
       if (seq === this.audienceSeq) this.syncAudience();
     });
+  }
+
+  /** SW61: "The course was given to 4 people." after a tick; on a draft, when it will be given. */
+  private audienceText(): string | null {
+    if (this.course.status === 'draft') return this.course.audience_designation_ids?.length ? 'The course is a draft. These people get it when you publish it.' : null;
+    const change = this.course.audience_change;
+    if (!change) return null;
+    const people = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
+    const parts = [
+      change.added ? `The course was given to ${people(change.added)}.` : '',
+      change.removed ? `It was taken back from ${people(change.removed)} who had not opened it.` : '',
+    ].filter(Boolean);
+    return parts.join(' ') || 'Saved. Nobody new got the course.';
   }
 
   /** Shows the ticks the course holds. */

@@ -80,6 +80,7 @@ export class LearnerProgressReportComponent implements OnInit {
   readonly sourceOptions: Opt[] = [
     { label: 'Any source', value: 'any' }, { label: 'Individual', value: 'individual' }, { label: 'Department', value: 'department' },
     { label: 'Cohort', value: 'cohort' }, { label: 'Manager', value: 'manager' }, { label: 'Self', value: 'self' }, { label: 'Auto renew', value: 'auto_renew' },
+    { label: 'By designation', value: 'audience' }, // SW61
   ];
   readonly deptOptions = signal<Opt[]>([{ label: 'All departments', value: 'all' }]);
   readonly courseOptions = signal<Opt[]>([{ label: 'All courses', value: 'all' }]);
@@ -175,8 +176,8 @@ export class LearnerProgressReportComponent implements OnInit {
     const h = Math.floor(mins / 60); if (h < 24) return `${h}h ago`;
     const d = Math.floor(h / 24); return d === 1 ? 'Yesterday' : `${d} days ago`;
   }
-  srcClass(t: string): string { return `src-badge--${t === 'auto_renew' ? 'autorenew' : t}`; }
-  srcLabel(t: string): string { return t === 'auto_renew' ? 'Auto renew' : t.charAt(0).toUpperCase() + t.slice(1); }
+  srcClass(t: string): string { if (t === 'audience') return 'src-badge--department'; return `src-badge--${t === 'auto_renew' ? 'autorenew' : t}`; }
+  srcLabel(t: string): string { if (t === 'audience') return 'By designation'; return t === 'auto_renew' ? 'Auto renew' : t.charAt(0).toUpperCase() + t.slice(1); }
   estatus(r: Row): string { return r.is_overdue && r.status === 'active' ? 'overdue' : r.status; }
   estatusLabel(r: Row): string { const s = this.estatus(r); return s.charAt(0).toUpperCase() + s.slice(1); }
   progClass(r: Row): string { return r.is_overdue ? 'progress__fill--danger' : (r.progress_percent >= 100 ? 'progress__fill--done' : ''); }

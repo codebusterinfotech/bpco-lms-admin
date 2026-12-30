@@ -42,9 +42,9 @@
       <span class="snap-value">
         @if (d.enrolment.source) {
           <span class="src src--cohort"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><path d="M3 21v-1a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v1"/></svg>{{ d.enrolment.source.name }}</span>
-        } @else { {{ d.enrolment.source_type | titlecase }} }
+        } @else { {{ d.enrolment.source_type === 'audience' ? 'By designation' : (d.enrolment.source_type | titlecase) }} }
       </span>
-      <span class="snap-sub">{{ d.enrolment.source_type | titlecase }} assignment@if (d.enrolment.enrolled_by) { by {{ d.enrolment.enrolled_by.name }} }</span>
+      <span class="snap-sub">{{ d.enrolment.source_type === 'audience' ? 'Ticked in the course audience' : (d.enrolment.source_type | titlecase) + ' assignment' }}@if (d.enrolment.enrolled_by) { by {{ d.enrolment.enrolled_by.name }} }</span>
     </div>
     <div class="snap-cell">
       <span class="snap-label">Enrolled</span>

@@ -88,6 +88,7 @@ export function areaWord(category: string): string {
 
 const ACTIONS: Record<string, string> = {
   'enrolment.assigned': 'Learners enrolled',
+  'enrolment.audience_changed': 'Course given by designation',
   'enrolment.cancelled': 'Enrolment cancelled',
   'enrolment.due_date_changed': 'Due date changed',
   'enrolment.due_date_changed_bulk': 'Due dates changed',

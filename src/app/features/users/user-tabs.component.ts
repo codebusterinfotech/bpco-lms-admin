@@ -145,8 +145,8 @@ export class UserTabsComponent implements OnInit {
     return String.fromCodePoint(A + (cc.toUpperCase().charCodeAt(0) - 65), A + (cc.toUpperCase().charCodeAt(1) - 65));
   }
   isDone(pos: string): boolean { return pos === 'Completed'; }
-  srcClass(t: string): string { return `src-badge--${t === 'auto_renew' ? 'autorenew' : t}`; }
-  srcLabel(t: string): string { return t === 'auto_renew' ? 'Auto renew' : t.charAt(0).toUpperCase() + t.slice(1); }
+  srcClass(t: string): string { if (t === 'audience') return 'src-badge--department'; return `src-badge--${t === 'auto_renew' ? 'autorenew' : t}`; }
+  srcLabel(t: string): string { if (t === 'audience') return 'By designation'; return t === 'auto_renew' ? 'Auto renew' : t.charAt(0).toUpperCase() + t.slice(1); }
   estatusLabel(r: UserEnrolmentRow): string { return r.is_overdue && r.status === 'active' ? 'Overdue' : r.status.charAt(0).toUpperCase() + r.status.slice(1); }
   estatusClass(r: UserEnrolmentRow): string { return `estatus--${r.is_overdue && r.status === 'active' ? 'overdue' : r.status}`; }
   progressClass(r: UserEnrolmentRow): string { return r.is_overdue ? 'progress__fill--danger' : (r.progress_percent >= 100 ? 'progress__fill--done' : ''); }
