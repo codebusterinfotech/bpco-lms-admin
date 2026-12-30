@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { ConfirmationService } from 'primeng/api';
 import { CategoriesApiService } from '../../../core/api/categories.api.service';
 import { CertificatesApiService } from '../../../core/api/certificates.api.service';
-import { CourseDetail, UpdateCoursePayload } from '../../../core/api/course.types';
+import { AudienceHistoryItem, CourseDetail, UpdateCoursePayload } from '../../../core/api/course.types';
 import { CoursesApiService } from '../../../core/api/courses.api.service';
 import { DesignationDto, DesignationsApiService } from '../../../core/api/designations.api.service';
 import { UsersApiService } from '../../../core/api/users.api.service';
@@ -40,7 +40,7 @@ function course(over: Partial<CourseDetail> = {}): CourseDetail {
 }
 
 describe('CourseSettingsComponent: Audience (SW24)', () => {
-  async function open(opts: { course?: CourseDetail; userId?: string; admin?: boolean; listFails?: boolean } = {}) {
+  async function open(opts: { course?: CourseDetail; userId?: string; admin?: boolean; listFails?: boolean; history?: AudienceHistoryItem[]; historyFails?: boolean } = {}) {
     let held = opts.course ?? course();
     // The mocked API keeps the course as the real one does: a sent list takes the place of the old one.
     const update = vi.fn(async (_id: string, patch: UpdateCoursePayload) => {
@@ -48,11 +48,12 @@ describe('CourseSettingsComponent: Audience (SW24)', () => {
       return held;
     });
     const list = opts.listFails ? vi.fn().mockRejectedValue(new Error('down')) : vi.fn().mockResolvedValue({ items: LIST });
+    const audienceHistory = opts.historyFails ? vi.fn().mockRejectedValue(new Error('down')) : vi.fn(async () => ({ items: [...(opts.history ?? [])] }));
     TestBed.configureTestingModule({
       imports: [CourseSettingsComponent],
       providers: [
         ConfirmationService,
-        { provide: CoursesApiService, useValue: { update, get: vi.fn() } },
+        { provide: CoursesApiService, useValue: { update, audienceHistory, get: vi.fn() } },
         { provide: DesignationsApiService, useValue: { list } },
         { provide: CategoriesApiService, useValue: { list: vi.fn().mockResolvedValue({ items: [{ id: 'cat1', name: 'General' }] }) } },
         { provide: UsersApiService, useValue: { listAuthors: vi.fn().mockResolvedValue([]) } },
@@ -83,7 +84,7 @@ describe('CourseSettingsComponent: Audience (SW24)', () => {
       await settle();
     };
     return {
-      fixture, el, update, settle, box, tick,
+      fixture, el, audienceHistory, update, settle, box, tick,
       section: () => el.querySelector<HTMLElement>('#set-audience')!,
       designationBoxes: () => [...el.querySelectorAll<HTMLInputElement>('[data-testid^="audience-designation-"]')].filter((b) => b.type === 'checkbox'),
       text: (testId: string) => el.querySelector(`[data-testid="${testId}"]`)?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
@@ -240,6 +241,49 @@ describe('CourseSettingsComponent: Audience (SW24)', () => {
     const page = await open({ course: course({ status: 'draft' }) });
     await page.tick('audience-designation-14', true);
     expect(page.text('audience-result')).toBe('The course is a draft. These people get it when you publish it.');
+  });
+
+  const entry = (over: Partial<AudienceHistoryItem>): AudienceHistoryItem => ({
+    id: 'h1', at: '2026-12-30T03:36:00Z', by: 'Asha Admin', ticked: null, unticked: null, given: 0, given_to: null, taken_back: 0, taken_back_from: null, ...over,
+  });
+  const items = (el: HTMLElement) => [...el.querySelectorAll('[data-testid="audience-history-item"]')].map((i) => i.textContent?.replace(/\s+/g, ' ').trim() ?? '');
+
+  it('CAU-F15 SW62: the history shows ticks and unticks with who, when and who got or lost the course, and loads again after a tick', async () => {
+    const history = [
+      entry({ id: 'h3', by: null, given: 1, given_to: 'P Three' }),
+      entry({ id: 'h2', unticked: 'SahSanyojak', taken_back: 2, taken_back_from: 'P One, P Two' }),
+      entry({ id: 'h1', ticked: 'Male, SahSanyojak' }),
+    ];
+    const page = await open({ history });
+    const [auto, off, on] = items(page.el);
+    expect(auto).toContain('Given by designation');
+    expect(auto).toContain('Automatic');
+    expect(off).toContain('Tick taken off: SahSanyojak');
+    expect(off).toContain('Taken back from 2 people.');
+    expect(off).toContain('Taken back from: P One, P Two');
+    expect(off).toMatch(/30 Dec 2026.*Asha Admin/);
+    expect(on).toContain('Ticked: Male, SahSanyojak');
+    expect(on).toContain('Nobody got or lost the course.');
+    history.unshift(entry({ id: 'h4', ticked: 'Pujya Sant', given: 1, given_to: 'P Four' }));
+    await page.tick('audience-designation-14', true);
+    expect(items(page.el)[0]).toContain('Ticked: Pujya Sant');
+    expect(items(page.el)[0]).toContain('Given to 1 person.');
+  });
+
+  it('CAU-F16 SW62: the history shows five entries until "Show all", says when it is empty and when it cannot load', async () => {
+    const page = await open({ history: Array.from({ length: 7 }, (_, i) => entry({ id: `h${i}`, ticked: `D${i}` })) });
+    expect(items(page.el)).toHaveLength(5);
+    const more = page.el.querySelector<HTMLButtonElement>('[data-testid="audience-history-more"]')!;
+    expect(more.textContent?.trim()).toBe('Show all 7');
+    more.click();
+    await page.settle();
+    expect(items(page.el)).toHaveLength(7);
+    TestBed.resetTestingModule();
+    expect((await open()).text('audience-history-empty')).toBe('No changes yet.');
+    TestBed.resetTestingModule();
+    const failed = await open({ historyFails: true });
+    expect(failed.text('audience-history-error')).toContain('Could not load the history');
+    expect(failed.designationBoxes()).toHaveLength(3);
   });
 
   it('CAU-F12 SW57: Audience shows Gender first (Male, Female), then Designations', async () => {

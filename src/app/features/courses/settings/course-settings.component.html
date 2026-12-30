@@ -152,6 +152,39 @@
           </div>
         }
       </div>
+
+      <!-- SW62: an untick stays readable here, with who had the course. -->
+      <div class="tick-log" role="region" aria-labelledby="cst-audience-history-label" data-testid="audience-history">
+        <div id="cst-audience-history-label" class="tick-log__title">History</div>
+        <div class="field__hint">{{ historyHint }}</div>
+        @if (historyFailed()) {
+          <div class="tick-group__error" role="alert" data-testid="audience-history-error">Could not load the history. Reload the page to try again.</div>
+        } @else if (history(); as items) {
+          <ul class="tick-log__list">
+            @for (h of historyShown(); track h.id) {
+              <li class="tick-log__item" data-testid="audience-history-item">
+                @for (line of historyLines(h); track line) { <div class="tick-log__what">{{ line }}</div> }
+                <div class="tick-log__result">{{ historyResult(h) }}</div>
+                <div class="tick-log__meta">{{ historyMeta(h) }}</div>
+                @if (h.given_to || h.taken_back_from) {
+                  <details class="tick-log__names">
+                    <summary>Show names</summary>
+                    @if (h.given_to) { <div>Given to: {{ h.given_to }}</div> }
+                    @if (h.taken_back_from) { <div>Taken back from: {{ h.taken_back_from }}</div> }
+                  </details>
+                }
+              </li>
+            } @empty {
+              <li class="tick-log__empty" data-testid="audience-history-empty">No changes yet.</li>
+            }
+          </ul>
+          @if (items.length > historyShort) {
+            <button type="button" class="tick-log__more" data-testid="audience-history-more" (click)="historyAll.set(!historyAll())">{{ historyAll() ? 'Show fewer' : 'Show all ' + items.length }}</button>
+          }
+        } @else {
+          <div class="tick-group__loading">Loading the history…</div>
+        }
+      </div>
     </section>
 
     <!-- Delivery & drip -->

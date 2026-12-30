@@ -13,7 +13,7 @@ import { CategoriesApiService } from '../../../core/api/categories.api.service';
 import { UsersApiService } from '../../../core/api/users.api.service';
 import { CertificatesApiService, CertTemplate } from '../../../core/api/certificates.api.service';
 import { DesignationDto, DesignationsApiService } from '../../../core/api/designations.api.service';
-import { AudienceGender, CourseDetail, UpdateCoursePayload } from '../../../core/api/course.types';
+import { AudienceGender, AudienceHistoryItem, CourseDetail, UpdateCoursePayload } from '../../../core/api/course.types';
 import { UserDto } from '../../../core/api/org.types';
 import { apiError } from '../../../core/api/api-error';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -139,6 +139,13 @@ export class CourseSettingsComponent implements OnInit {
   readonly gendersHint = 'Tick one to give the course only to that gender in the ticked designations. No tick, or both ticked, means everyone.';
   /** SW61: what the last tick did, for the line under the note. */
   readonly audienceResult = signal<string | null>(null);
+  /** SW62: what was ticked and taken off before, newest first; the first few until "Show all". */
+  readonly history = signal<AudienceHistoryItem[] | null>(null);
+  readonly historyFailed = signal(false);
+  readonly historyAll = signal(false);
+  readonly historyShort = 5;
+  readonly historyShown = computed(() => (this.historyAll() ? (this.history() ?? []) : (this.history() ?? []).slice(0, this.historyShort)));
+  readonly historyHint = 'Who ticked a designation or gender or took the tick off, when, and who got or lost the course by it. Kept for 24 months.';
   /** Audience saves go one after another, so a quick second tick never overtakes the first. */
   private audienceQueue: Promise<void> = Promise.resolve();
   private audienceSeq = 0;
@@ -200,6 +207,7 @@ export class CourseSettingsComponent implements OnInit {
     this.reEnrol.set(c.re_enrolment_policy);
     this.closedAccess.set(c.closed_access ?? 'completed_only');
     this.syncAudience();
+    void this.loadHistory();
     void this.loadDesignations(); // not awaited: the rest of the page does not wait for the list
     this.issuesCert.set(c.issues_certificate ?? true);
     this.ovrTitle.set(c.certificate_template_override_title ?? '');
@@ -441,6 +449,32 @@ export class CourseSettingsComponent implements OnInit {
     }
   }
 
+  private async loadHistory(): Promise<void> {
+    try {
+      this.history.set((await this.api.audienceHistory(this.course.id)).items);
+      this.historyFailed.set(false);
+    } catch {
+      this.historyFailed.set(true);
+    }
+  }
+
+  /** "Ticked: SahSanyojak" and "Tick taken off: Male"; without a tick change, what happened by itself. */
+  historyLines(h: AudienceHistoryItem): string[] {
+    const lines = [h.ticked ? `Ticked: ${h.ticked}` : '', h.unticked ? `Tick taken off: ${h.unticked}` : ''].filter(Boolean);
+    return lines.length ? lines : [h.given ? 'Given by designation' : 'Taken back by designation'];
+  }
+
+  historyResult(h: AudienceHistoryItem): string {
+    const people = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
+    const parts = [h.given ? `Given to ${people(h.given)}.` : '', h.taken_back ? `Taken back from ${people(h.taken_back)}.` : ''].filter(Boolean);
+    return parts.join(' ') || 'Nobody got or lost the course.';
+  }
+
+  historyMeta(h: AudienceHistoryItem): string {
+    const at = new Date(h.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
+    return `${at} · ${h.by ?? 'Automatic'}`;
+  }
+
   isDesignationTicked(id: number): boolean { return this.tickedDesignations().has(id); }
   isGenderTicked(gender: AudienceGender): boolean { return this.audienceGenders().includes(gender); }
 
@@ -476,7 +510,10 @@ export class CourseSettingsComponent implements OnInit {
     this.audienceQueue = this.audienceQueue.then(async () => {
       await this.savePatch(patch); // never throws: it shows the error itself
       this.audienceResult.set(this.error() ? null : this.audienceText());
-      if (seq === this.audienceSeq) this.syncAudience();
+      if (seq === this.audienceSeq) {
+        this.syncAudience();
+        await this.loadHistory();
+      }
     });
   }
 

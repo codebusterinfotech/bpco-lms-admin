@@ -34,7 +34,7 @@ export const ENROLMENTS: GuideTopicContent = {
             { icon: 'team', name: 'My Team', route: '/my-team', roles: ['manager'], text: '[[Enrol team]]: your direct reports, with an optional due date.' },
           ],
         },
-        { kind: 'p', text: 'Without choosing people: tick designations in the course under **Settings › Audience**. Everybody with a ticked designation gets the course, also people who get the designation later. Taking the tick off takes it back only from people who have not opened it.' },
+        { kind: 'p', text: 'Without choosing people: tick designations in the course under **Settings › Audience**. Everybody with a ticked designation gets the course, also people who get the designation later. Taking the tick off takes it back only from people who have not opened it. **History** at the end of that card shows who changed a tick, when, and who got or lost the course.' },
         { kind: 'p', text: 'Only {{published}} courses can be assigned. Deactivated people are always left out.' },
       ],
     },

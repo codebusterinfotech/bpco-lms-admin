@@ -9,6 +9,7 @@ import { environment } from '../../../environments/environment';
 import {
   CategoryDto,
   CollaboratorsResponse,
+  AudienceHistoryItem,
   CourseDetail,
   CourseListItem,
   CourseListQuery,
@@ -66,6 +67,11 @@ export class CoursesApiService {
 
   get(id: string): Promise<CourseDetail> {
     return firstValueFrom(this.http.get<CourseDetail>(`${this.base}/${id}`));
+  }
+
+  /** SW62: who changed the Audience ticks and when, and who got or lost the course by it. */
+  audienceHistory(id: string): Promise<{ items: AudienceHistoryItem[] }> {
+    return firstValueFrom(this.http.get<{ items: AudienceHistoryItem[] }>(`${this.base}/${id}/audience-history`));
   }
 
   /** Module/lesson tree for the builder (GET /admin/courses/{id}/tree). */

@@ -49,6 +49,20 @@ export interface CourseListItem {
 /** SW24: a gender a course can be marked for. */
 export type AudienceGender = 'male' | 'female';
 
+/** SW62: one change of the Audience ticks, or of the people they mean, newest first. */
+export interface AudienceHistoryItem {
+  id: string;
+  at: string;
+  /** Null: the hourly run did it. */
+  by: string | null;
+  ticked: string | null;
+  unticked: string | null;
+  given: number;
+  given_to: string | null;
+  taken_back: number;
+  taken_back_from: string | null;
+}
+
 export interface CourseDetail extends CourseListItem {
   full_description: string | null;
   estimated_duration_minutes: number | null;
