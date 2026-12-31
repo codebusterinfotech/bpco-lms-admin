@@ -123,4 +123,46 @@ describe('Quiz questions save by themselves (OP160 step 3)', () => {
     await settle();
     expect(seen.at(-1)).toBe(true);
   });
+
+  const boxes = (el: HTMLElement) => [...el.querySelectorAll<HTMLInputElement>('.opt-text')].map((b) => b.value);
+  const addOption = (el: HTMLElement) => [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Add option')!.click();
+
+  it('E-05 SW68: a new empty option on a saved question stays after the save, and is saved once it has text', async () => {
+    const { api, add, el, settle, type } = await render();
+    await add('Capital of India?', ['Delhi', 'Mumbai']);
+    await settle(SAVE_WAIT);
+    addOption(el);
+    await settle(SAVE_WAIT);
+    expect(boxes(el)).toEqual(['Delhi', 'Mumbai', '']);
+    await type('.opt-text', 'Surat', 2);
+    await settle(SAVE_WAIT);
+    expect(boxes(el)).toEqual(['Delhi', 'Mumbai', 'Surat']);
+    expect(api.updateQuestion.mock.calls.at(-1)![2].options.map((o: { option_text: string }) => o.option_text)).toEqual(['Delhi', 'Mumbai', 'Surat']);
+  });
+
+  it('E-06 SW68: an option emptied to be written again stays in its place, and is saved in that place', async () => {
+    const { api, add, el, settle, type } = await render();
+    await add('Pick', ['One', 'Two']);
+    addOption(el);
+    await settle();
+    await type('.opt-text', 'Three', 2);
+    await settle(SAVE_WAIT);
+    await type('.opt-text', '', 1);
+    await settle(SAVE_WAIT);
+    expect(boxes(el)).toEqual(['One', '', 'Three']);
+    await type('.opt-text', 'Two again', 1);
+    await settle(SAVE_WAIT);
+    expect(api.updateQuestion.mock.calls.at(-1)![2].options.map((o: { option_text: string }) => o.option_text)).toEqual(['One', 'Two again', 'Three']);
+  });
+
+  it('E-07 SW68: an empty option stays when another question is saved', async () => {
+    const { cmp, add, el, settle } = await render();
+    await add('First', ['A', 'B']);
+    await settle(SAVE_WAIT);
+    addOption(el);
+    await settle(SAVE_WAIT);
+    await add('Second', ['C', 'D']);
+    await settle(SAVE_WAIT);
+    expect(cmp.questions().map((q) => q.options.map((o) => o.option_text))).toEqual([['A', 'B', ''], ['C', 'D']]);
+  });
 });

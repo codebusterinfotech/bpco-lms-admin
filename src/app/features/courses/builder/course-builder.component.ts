@@ -8,6 +8,8 @@ import { Select } from 'primeng/select';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ConfirmDialog } from 'primeng/confirmdialog';
 import { SelectAutoFilterDirective } from '../../../shared/select-auto-filter.directive';
+import { CourseChanges } from '../course-changes';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CoursesApiService } from '../../../core/api/courses.api.service';
 import { ModulesApiService } from '../../../core/api/modules.api.service';
 import { LessonsApiService } from '../../../core/api/lessons.api.service';
@@ -150,6 +152,8 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
 
   // selection: which canvas to show
   readonly selKind = signal<SelKind>('basics');
+  // SW69: every save in the lesson and quiz editors, also one that ends after its lesson was closed.
+  private readonly lessonSaves = inject(CourseChanges).saved$.pipe(takeUntilDestroyed()).subscribe(() => void this.onLessonChanged());
   /** LF4: the unlock field shows in the scheduled modes, on modules or lessons per the granularity. */
   readonly unlockLevel = computed<'module' | 'lesson' | null>(() => {
     const c = this.course();
@@ -415,9 +419,13 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     this.lastSentDesc = null;
   }
 
+  private readinessSeq = 0;
+  /** The one check behind both the button's "N to go" and the panel. SW69: only the newest answer counts. */
   private async refreshReadiness(): Promise<void> {
+    const seq = ++this.readinessSeq;
     try {
-      this.readiness.set(shownReadiness(await this.api.publishReadiness(this.courseId())));
+      const r = await this.api.publishReadiness(this.courseId());
+      if (seq === this.readinessSeq) this.readiness.set(shownReadiness(r));
     } catch {
       /* non-fatal */
     }
@@ -1028,7 +1036,10 @@ export class CourseBuilderComponent implements OnInit, HasPendingChanges {
     this.savedAt.set(Date.now());
     void this.refreshReadiness();
     try {
-      this.applyCourse(await this.api.get(this.courseId()));
+      const c = await this.api.get(this.courseId());
+      // SW69: a save can end after the admin went on to the course basics; keep what is typed there.
+      if (this.selKind() === 'basics') this.course.set(c);
+      else this.applyCourse(c);
     } catch {
       /* non-fatal — status/pill just stays as-is */
     }

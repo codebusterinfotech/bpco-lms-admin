@@ -15,6 +15,7 @@ import {
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -30,6 +31,7 @@ import { UploadLimitsStore } from '../../../core/upload/upload-limits.store';
 import { QuizEditorComponent } from '../quiz-editor/quiz-editor.component';
 import { PdfPreviewComponent } from './pdf-preview.component';
 import { EncodeWatcher } from './encode-watcher';
+import { CourseChanges } from '../course-changes';
 import Quill from 'quill';
 import { installLinkBox } from '../../../shared/editor/quill-link';
 import { HelpTipComponent } from '../../../shared/components/help-tip/help-tip.component';
@@ -101,7 +103,7 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
   @Input({ required: true }) contentType!: LessonContentType;
   /** OP219: the course is archived; everything shows, nothing can be changed (the API refuses edits). */
   @Input() readOnly = false;
-  @Output() changed = new EventEmitter<void>();
+  private readonly changed = inject(CourseChanges);
   /** True whenever a save/upload is in flight — lets the builder show "Saving…". */
   @Output() busyChange = new EventEmitter<boolean>();
   /** Whole-minute duration read from an uploaded video/audio — auto-fills the lesson's estimated time. */
@@ -481,6 +483,13 @@ export class LessonEditorComponent implements OnChanges, OnDestroy {
     // and won't refresh itself — reload it now that the video is ready to play.
     (wasEncoding) => { if (wasEncoding) this.videoReloadKey.update((k) => k + 1); },
   );
+  /** SW69: a video that fails while it is processed blocks publishing, and the admin saves nothing at that moment. */
+  private wasEncodingVideo = false;
+  private readonly reportEncodeEnd = effect(() => {
+    const phase = this.videoEncodePhase();
+    if (this.wasEncodingVideo && (phase === 'error' || phase === 'ready')) untracked(() => this.changed.emit());
+    this.wasEncodingVideo = this.videoEncoding();
+  });
   readonly videoEncodePhase = computed(() => this.encode.view().phase);
   readonly videoEncodePct = computed(() => this.encode.view().progress);
   /** Bunny is working on it: the player shows the overlay. */

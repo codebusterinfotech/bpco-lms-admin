@@ -7,6 +7,7 @@ import { SelectAutoFilterDirective } from '../../../shared/select-auto-filter.di
 import { QuizApiService } from '../../../core/api/quiz.api.service';
 import { QuestionType, QuizContent, QuizQuestion } from '../../../core/api/course.types';
 import { apiError } from '../../../core/api/api-error';
+import { CourseChanges } from '../course-changes';
 import { KeyActivateDirective } from '../../../shared/a11y/key-activate.directive';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ConfirmDialog } from 'primeng/confirmdialog';
@@ -59,6 +60,7 @@ export class QuizEditorComponent implements OnChanges, OnDestroy {
   @Output() unfinishedChange = new EventEmitter<boolean>();
 
   private api = inject(QuizApiService);
+  private readonly changes = inject(CourseChanges); // SW69: the builder's "N to go"
 
   readonly typeOptions = [
     { label: 'Single choice', value: 'single_choice' },
@@ -335,7 +337,7 @@ export class QuizEditorComponent implements OnChanges, OnDestroy {
         if (local.version !== saved.version) {
           next.push({ ...local, id: saved.serverId }); // typed more during the save: keep it, save again
         } else if (s) {
-          next.push({ ...this.toDraft(s), version: local.version });
+          next.push(this.fromServer(local, s));
         }
         continue;
       }
@@ -344,7 +346,7 @@ export class QuizEditorComponent implements OnChanges, OnDestroy {
         continue;
       }
       const s = server.get(local.id);
-      if (s) next.push({ ...this.toDraft(s), version: local.version });
+      if (s) next.push(this.fromServer(local, s));
     }
     this.questions.set(next);
     if (!saved) return;
@@ -360,6 +362,20 @@ export class QuizEditorComponent implements OnChanges, OnDestroy {
     }
     const again = next.find((x) => x.id === saved.serverId);
     if (again?.dirty && !this.timers.has(again.id)) this.schedule(again.id);
+  }
+
+  /**
+   * SW68: the server's copy of a question, with the options that are still empty on this page kept in
+   * their place. The server never holds an empty option, so without this a new one went away about a
+   * second after "Add option", while the admin was still thinking.
+   */
+  private fromServer(local: DraftQuestion, s: QuizQuestion): DraftQuestion {
+    const draft: DraftQuestion = { ...this.toDraft(s), version: local.version };
+    if (draft.question_type === 'true_false' || local.options.every((o) => o.option_text.trim())) return draft;
+    const saved = [...draft.options];
+    // An emptied option is gone on the server, so it goes on without its old id.
+    const options = local.options.flatMap((o) => (o.option_text.trim() ? saved.splice(0, 1) : [{ option_text: o.option_text, is_correct: o.is_correct }]));
+    return { ...draft, options: [...options, ...saved] };
   }
 
   /** OP251 (wording agreed 2026-12-10): true = Delete. */
@@ -502,6 +518,7 @@ export class QuizEditorComponent implements OnChanges, OnDestroy {
     try {
       const result = await op();
       this.savedAt.set(Date.now());
+      this.changes.emit();
       return result;
     } finally {
       this.inflight.update((n) => n - 1);
