@@ -1,0 +1,1 @@
+import{a as o}from"./chunk-FHOJOI3F.js";import{A as r,Vb as n,h as e,x as i}from"./chunk-QUMO2K5I.js";var a=class t{http=r(n);base=`${o.apiBaseUrl}/designations`;list(){return e(this.http.get(this.base))}static \u0275fac=function(s){return new(s||t)};static \u0275prov=i({token:t,factory:t.\u0275fac,providedIn:"root"})};export{a};

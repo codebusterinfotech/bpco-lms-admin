@@ -1,0 +1,1 @@
+async function n(a){let t=await a(1);if(t.totalPages<=1)return t.items;let s=await Promise.all(Array.from({length:t.totalPages-1},(e,o)=>a(o+2)));return[...t.items,...s.flatMap(e=>e.items)]}function i(a){let t=a.pagination;return{items:a.data,totalPages:t.total_pages??Math.ceil(t.total/(t.page_size||100))}}export{n as a,i as b};

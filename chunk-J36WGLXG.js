@@ -1,0 +1,1 @@
+import{fa as i}from"./chunk-QUMO2K5I.js";var p=class e{transform(n,r,s){let t=n??0;return`${t} ${t===1?r:s??`${r}s`}`}static \u0275fac=function(r){return new(r||e)};static \u0275pipe=i({name:"plural",type:e,pure:!0})};export{p as a};

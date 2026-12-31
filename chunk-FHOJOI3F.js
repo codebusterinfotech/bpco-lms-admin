@@ -1,0 +1,1 @@
+var a={production:!0,appDomain:"elevityhub.com",singleWorkspace:"bpco",brandName:"BPCO",googleSignIn:!1,placeDesignations:!0,personNumberLabel:"Karyakar number",certificates:!1,apiBaseUrl:"/api/v1",enableMockApi:!1};export{a};

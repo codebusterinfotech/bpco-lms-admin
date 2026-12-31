@@ -1,0 +1,1 @@
+import{a as e}from"./chunk-FHOJOI3F.js";function r(){return e.personNumberLabel??"Employee ID"}function o(){let n=r();return n.charAt(0).toLowerCase()+n.slice(1)}function i(){return e.personNumberLabel?"The person signs in from the client's app with this number. Without it they cannot sign in there.":null}export{r as a,o as b,i as c};
